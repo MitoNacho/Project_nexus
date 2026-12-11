@@ -7,6 +7,9 @@ const CardViewScene = preload("res://scenes/components/card_view.tscn")
 const CardDatabaseScript = preload("res://scripts/cards/card_database.gd")
 const CombatEngineScript = preload("res://scripts/core/combat_engine.gd")
 const AIControllerScript = preload("res://scripts/ai/ai_controller.gd")
+const DeckSystemScript = preload("res://scripts/systems/deck_system.gd")
+const EconomySystemScript = preload("res://scripts/systems/economy_system.gd")
+const ProgressionSystemScript = preload("res://scripts/systems/progression_system.gd")
 
 var engine
 var db
@@ -17,6 +20,8 @@ var ai_enabled: bool = true
 var ai_difficulty: String = "normal"
 var status_text: String = ""
 var log_lines: Array = []
+var match_id: String = ""
+var reward_granted: bool = false
 
 # UI refs
 var top_bar: HBoxContainer
@@ -185,16 +190,31 @@ func _start_new_game() -> void:
 	selected_hand_index = -1
 	selected_attacker_index = -1
 	log_lines.clear()
+	match_id = "m_%d_%d" % [Time.get_unix_time_from_system(), randi() % 100000]
+	reward_granted = false
 
-	var p0_deck := _build_deck_for_faction("UNE")
+	var p0_deck := _load_player_deck()
 	var p1_deck := _build_deck_for_faction("XENOS")
-	var sr: Dictionary = engine.setup_game(p0_deck, p1_deck, 12345, 0)
+	var sr: Dictionary = engine.setup_game(p0_deck, p1_deck, int(Time.get_unix_time_from_system()) % 100000, 0)
 	if not sr.get("ok", false):
 		status_text = "No se pudo iniciar partida: %s" % str(sr.get("reason", ""))
 	else:
 		status_text = "Partida iniciada. Tu turno. Dificultad: %s" % ai_difficulty
 		_log("Partida iniciada. UNE vs XENOS. IA: %s" % ai_difficulty)
 	_update_ui()
+
+
+func _load_player_deck() -> Array:
+	var ds = DeckSystemScript.new()
+	ds.load_state()
+	var deck_def: Dictionary = ds.get_selected_deck()
+	if deck_def.is_empty():
+		return _build_deck_for_faction("UNE")
+	var runtime: Array = ds.build_runtime_deck(deck_def, db)
+	if runtime.size() != 30:
+		# fallback
+		return _build_deck_for_faction(str(deck_def.get("faction", "UNE")))
+	return runtime
 
 
 func _build_deck_for_faction(faction: String) -> Array:
@@ -247,6 +267,7 @@ func _update_ui() -> void:
 		else:
 			status_label.text = "Derrota. Tu comandante ha caído."
 		target_hint_label.text = "Partida finalizada."
+		_grant_match_rewards_if_needed(winner)
 	elif selected_attacker_index >= 0:
 		target_hint_label.text = "Atacante seleccionado: slot %d. Toca una unidad enemiga o el comandante enemigo." % selected_attacker_index
 	elif selected_hand_index >= 0:
@@ -514,6 +535,26 @@ func _maybe_run_ai() -> void:
 			engine.end_turn(1)
 			break
 	_update_ui()
+
+
+func _grant_match_rewards_if_needed(winner: int) -> void:
+	if reward_granted or match_id == "":
+		return
+	reward_granted = true
+	var eco = EconomySystemScript.new()
+	eco.load_config("res://data/economy_config.json")
+	eco.load_state()
+	var result := "win" if winner == 0 else "loss"
+	var reward_res: Dictionary = eco.reward_match(result, match_id)
+	eco.save_state()
+	var prog = ProgressionSystemScript.new()
+	prog.load_state()
+	prog.record_match(result)
+	prog.save_state()
+	if reward_res.get("ok", false):
+		_log("Recompensa: +%d CG (%s)" % [int(reward_res.get("amount", 0)) if reward_res.has("amount") else (100 if result == "win" else 35), result])
+	else:
+		_log("Recompensa no aplicada: %s" % str(reward_res.get("reason","")))
 
 
 func _on_back() -> void:
