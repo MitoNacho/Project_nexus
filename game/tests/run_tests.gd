@@ -1,4 +1,4 @@
-﻿extends SceneTree
+extends SceneTree
 
 ## Headless test runner for Project Nexus.
 ## Usage: Godot --headless --path game -s res://tests/run_tests.gd
@@ -28,6 +28,10 @@ func _init() -> void:
 	_run_suite("phase1_effects", _test_phase1_effects)
 	_run_suite("phase1_full_game_simulation", _test_phase1_full_game_simulation)
 	_run_suite("phase2_cards", _test_phase2_cards)
+	await _run_suite_async("phase3_ui_smoke", _test_phase3_ui_smoke)
+	_run_suite("phase5_ai", _test_phase5_ai)
+	_run_suite("phase6_collection_deck", _test_phase6_collection_deck)
+	_run_suite("phase7_economy_packs", _test_phase7_economy_packs)
 
 	print("")
 	print("=== RESULTS: %d passed, %d failed ===" % [_passed, _failed])
@@ -44,6 +48,11 @@ func _init() -> void:
 func _run_suite(name: String, fn: Callable) -> void:
 	print("-- suite: %s" % name)
 	fn.call()
+
+
+func _run_suite_async(name: String, fn: Callable) -> void:
+	print("-- suite: %s" % name)
+	await fn.call()
 
 
 func _assert(condition: bool, message: String) -> void:
@@ -637,3 +646,243 @@ func _pick_target_for_card(engine: Object, pidx: int, card: Dictionary) -> Dicti
 					return {"type":"unit","player_index":pidx,"board_index":0}
 				return {"type":"commander","player_index":pidx}
 	return {}
+
+func _test_phase3_ui_smoke() -> void:
+	# Headless load/instantiate checks for UI scenes
+	var menu = load("res://scenes/main_menu.tscn")
+	_assert_true(menu != null, "main menu scene loads")
+	var combat = load("res://scenes/combat.tscn")
+	_assert_true(combat != null, "combat scene loads")
+	var card_view = load("res://scenes/components/card_view.tscn")
+	_assert_true(card_view != null, "card view scene loads")
+	if combat != null:
+		var c = combat.instantiate()
+		_assert_true(c != null, "combat scene instantiates")
+		# allow ready to run
+		# In headless script runner we can add to root? SceneTree root exists.
+		get_root().add_child(c)
+		await create_timer(0.05).timeout
+		_assert_true(c.engine != null, "combat ui initialized engine")
+		_assert_true(c.db != null, "combat ui initialized db")
+		_assert_eq(c.engine.state.players[0].hand.size(), 3, "combat ui game started with hand")
+		c.queue_free()
+		await create_timer(0.01).timeout
+
+func _test_phase5_ai() -> void:
+	var db_script = load("res://scripts/cards/card_database.gd")
+	var db = db_script.new()
+	db.load_from_file("res://data/cards/core_set.json")
+	var une_cards: Array = db.cards_by_faction("UNE")
+	var xenos_cards: Array = db.cards_by_faction("XENOS")
+	var neutral: Array = db.cards_by_faction("NEUTRAL")
+	for c in neutral:
+		une_cards.append(c)
+		xenos_cards.append(c)
+	var deck0: Array = []
+	var deck1: Array = []
+	for i in range(30):
+		deck0.append((une_cards[i % une_cards.size()] as Dictionary).duplicate(true))
+		deck1.append((xenos_cards[i % xenos_cards.size()] as Dictionary).duplicate(true))
+
+	var ai_script = load("res://scripts/ai/ai_controller.gd")
+	var ai = ai_script.new()
+
+	for difficulty in ["easy", "normal", "hard"]:
+		var engine: Object = _new_engine()
+		var sr: Dictionary = engine.setup_game(deck0, deck1, 5000 + difficulty.length(), 0)
+		_assert_true(sr.get("ok", false), "AI setup ok (%s)" % difficulty)
+		var guard := 0
+		while not engine.state.is_ended() and guard < 600:
+			guard += 1
+			var pidx: int = engine.state.current_player_index
+			if pidx == 0:
+				# simple baseline for player 0
+				_play_simple_turn(engine, 0)
+				if engine.state.is_ended():
+					break
+				engine.end_turn(0)
+			else:
+				var safety := 0
+				while not engine.state.is_ended() and engine.state.current_player_index == 1 and safety < 60:
+					safety += 1
+					var action: Dictionary = ai.choose_action(engine, 1, difficulty)
+					if action.is_empty() or str(action.get("type", "")) == "end_turn":
+						var er: Dictionary = engine.end_turn(1)
+						_assert_true(er.get("ok", false), "AI end_turn ok (%s)" % difficulty)
+						break
+					var t := str(action.get("type", ""))
+					if t == "play_card":
+						var pr: Dictionary = engine.play_card(1, int(action.get("hand_index", -1)), action.get("target", {}))
+						_assert_true(pr.get("ok", false), "AI play_card legal (%s)" % difficulty)
+					elif t == "attack":
+						var ar: Dictionary = engine.attack(1, int(action.get("attacker_board_index", -1)), action.get("target", {}))
+						_assert_true(ar.get("ok", false), "AI attack legal (%s)" % difficulty)
+					else:
+						engine.end_turn(1)
+						break
+		_assert_true(engine.state.is_ended(), "AI game ends (%s)" % difficulty)
+		_assert_true(engine.state.winner_index in [0, 1], "AI game has winner (%s)" % difficulty)
+
+func _test_phase6_collection_deck() -> void:
+	var SaveSystem = load("res://scripts/systems/save_system.gd")
+	# clean test saves
+	SaveSystem.delete_save("collection_test")
+	SaveSystem.delete_save("decks_test")
+
+	var db_script = load("res://scripts/cards/card_database.gd")
+	var db = db_script.new()
+	db.load_from_file("res://data/cards/core_set.json")
+
+	var CollectionSystem = load("res://scripts/systems/collection_system.gd")
+	var col = CollectionSystem.new()
+	# use real save path names by adjusting; easier test directly
+	col.owned = {}
+	col.grant_starter_collection(["une_soldier", "xenos_larva", "nexus_drone"])
+	_assert_eq(col.get_count("une_soldier"), 2, "starter grants 2 copies")
+	col.add_card("une_soldier", 1)
+	_assert_eq(col.get_count("une_soldier"), 3, "add_card increases count")
+	_assert_true(col.has_card("xenos_larva"), "has_card true")
+	_assert_true(col.remove_card("xenos_larva", 1), "remove_card works")
+	_assert_eq(col.get_count("xenos_larva"), 1, "remove_card decreases")
+
+	var DeckSystem = load("res://scripts/systems/deck_system.gd")
+	var ds = DeckSystem.new()
+	ds.decks = []
+	ds.selected_deck_id = ""
+	var deck: Dictionary = ds.create_deck("UNE Test", "UNE", [])
+	_assert_true(str(deck.get("id", "")) != "", "deck created with id")
+
+	# build valid deck from owned + catalog (allow by setting owned counts high for test)
+	for c in db.all_cards():
+		col.add_card(str((c as Dictionary).get("id", "")), 2)
+	var une_cards: Array = db.cards_by_faction("UNE")
+	var neutral: Array = db.cards_by_faction("NEUTRAL")
+	var card_ids: Array = []
+	var idx := 0
+	var pool: Array = []
+	for c in une_cards: pool.append(c)
+	for c in neutral: pool.append(c)
+	while card_ids.size() < 30:
+		var card: Dictionary = pool[idx % pool.size()]
+		var id := str(card.get("id", ""))
+		var copies := 0
+		for x in card_ids:
+			if str(x) == id: copies += 1
+		var max_copies := 1 if str(card.get("rarity", "")) == "legendary" else 2
+		if copies < max_copies:
+			card_ids.append(id)
+		idx += 1
+		if idx > 300: break
+	deck["cards"] = card_ids
+	var v: Dictionary = ds.validate_deck(deck, db, col)
+	_assert_true(v.get("ok", false), "valid deck passes validation")
+	_assert_eq((deck["cards"] as Array).size(), 30, "deck has 30 cards")
+
+	# invalid size
+	var bad: Dictionary = deck.duplicate(true)
+	bad["cards"] = (deck["cards"] as Array).slice(0, 10)
+	var v2: Dictionary = ds.validate_deck(bad, db, col)
+	_assert_eq(v2.get("ok", true), false, "deck wrong size rejected")
+
+	# too many copies
+	var bad2: Dictionary = deck.duplicate(true)
+	var arr: Array = (deck["cards"] as Array).duplicate()
+	# force 3 copies of a non-legendary
+	var target := str(arr[0])
+	arr[1] = target
+	arr[2] = target
+	bad2["cards"] = arr
+	var v3: Dictionary = ds.validate_deck(bad2, db, col)
+	_assert_eq(v3.get("ok", true), false, "too many copies rejected")
+
+	# faction mismatch
+	var bad3: Dictionary = deck.duplicate(true)
+	var arr3: Array = (deck["cards"] as Array).duplicate()
+	arr3[0] = "xenos_larva"
+	bad3["cards"] = arr3
+	var v4: Dictionary = ds.validate_deck(bad3, db, col)
+	_assert_eq(v4.get("ok", true), false, "faction mismatch rejected")
+
+	# not owned
+	var col2 = CollectionSystem.new()
+	col2.owned = {}
+	var v5: Dictionary = ds.validate_deck(deck, db, col2)
+	_assert_eq(v5.get("ok", true), false, "unowned cards rejected")
+
+	# save/load collection
+	var save_name := "collection"
+	SaveSystem.delete_save(save_name)
+	col.owned = {"une_soldier": 2}
+	var sr: Dictionary = SaveSystem.save_json(save_name, {"owned": col.owned})
+	_assert_true(sr.get("ok", false), "collection save ok")
+	var lr: Dictionary = SaveSystem.load_json(save_name, {"owned": {}})
+	_assert_eq(int(((lr.get("data", {}) as Dictionary).get("owned", {}) as Dictionary).get("une_soldier", 0)), 2, "collection load ok")
+
+func _test_phase7_economy_packs() -> void:
+	var SaveSystem = load("res://scripts/systems/save_system.gd")
+	SaveSystem.delete_save("economy")
+	var Economy = load("res://scripts/systems/economy_system.gd")
+	var eco = Economy.new()
+	var cfg_res: Dictionary = eco.load_config("res://data/economy_config.json")
+	_assert_true(cfg_res.get("ok", false), "economy config loads")
+	eco.balance = 0
+	eco.transactions = []
+	var add_res: Dictionary = eco.add_credits(100, "test")
+	_assert_true(add_res.get("ok", false), "add credits ok")
+	_assert_eq(eco.get_balance(), 100, "balance increased")
+	var spend_fail: Dictionary = eco.spend_credits(200, "test")
+	_assert_eq(spend_fail.get("ok", true), false, "cannot overspend")
+	_assert_eq(eco.get_balance(), 100, "balance unchanged on failed spend")
+	var spend_ok: Dictionary = eco.spend_credits(40, "test")
+	_assert_true(spend_ok.get("ok", false), "spend ok")
+	_assert_eq(eco.get_balance(), 60, "balance reduced")
+
+	# match reward no duplicate
+	eco.balance = 0
+	eco.transactions = []
+	var r1: Dictionary = eco.reward_match("win", "m1")
+	_assert_true(r1.get("ok", false), "win reward granted")
+	_assert_eq(eco.get_balance(), 100, "win gives 100")
+	var rdup: Dictionary = eco.reward_match("win", "m1")
+	_assert_eq(rdup.get("ok", true), false, "duplicate match reward rejected")
+	_assert_eq(eco.get_balance(), 100, "balance unchanged on duplicate reward")
+	var rloss: Dictionary = eco.reward_match("loss", "m2")
+	_assert_true(rloss.get("ok", false), "loss reward granted")
+	_assert_eq(eco.get_balance(), 135, "loss gives 35")
+
+	# packs
+	var db_script = load("res://scripts/cards/card_database.gd")
+	var db = db_script.new()
+	db.load_from_file("res://data/cards/core_set.json")
+	var PackSystem = load("res://scripts/systems/pack_system.gd")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 42
+	var pack: Dictionary = PackSystem.open_pack(db, eco.config, rng)
+	_assert_true(pack.get("ok", false), "pack opens")
+	var cards: Array = pack.get("cards", [])
+	_assert_eq(cards.size(), 5, "pack has 5 cards")
+	var has_rare_plus := false
+	for c in cards:
+		var rarity := str((c as Dictionary).get("rarity", ""))
+		if rarity in ["rare", "epic", "legendary"]:
+			has_rare_plus = true
+		_assert_true(db.has_card(str((c as Dictionary).get("id", ""))), "pack card exists in db")
+	_assert_true(has_rare_plus, "pack guarantees rare+ (seeded)")
+
+	# buy pack flow
+	eco.balance = 500
+	var price: int = eco.pack_price()
+	_assert_eq(price, 500, "pack price 500")
+	var can_buy: bool = eco.can_afford(price)
+	_assert_true(can_buy, "can afford pack")
+	var spend_pack: Dictionary = eco.spend_credits(price, "buy_pack")
+	_assert_true(spend_pack.get("ok", false), "pack purchase debited")
+	_assert_eq(eco.get_balance(), 0, "balance 0 after buying pack")
+
+	# save/load
+	var s: Dictionary = eco.save_state()
+	_assert_true(s.get("ok", false), "economy save ok")
+	var eco2 = Economy.new()
+	eco2.load_config("res://data/economy_config.json")
+	eco2.load_state()
+	_assert_eq(eco2.get_balance(), 0, "economy load restores balance")

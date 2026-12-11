@@ -1,0 +1,22 @@
+{
+  "currency_name": "Galactic Credits",
+  "currency_code": "CG",
+  "rewards": {
+    "win": 100,
+    "loss": 35,
+    "daily_mission": 150,
+    "weekly_mission": 500
+  },
+  "pack_basic": {
+    "name": "Sobre Básico",
+    "price": 500,
+    "cards_per_pack": 5,
+    "min_rare_or_better": 1,
+    "rarity_weights": {
+      "common": 70,
+      "rare": 22,
+      "epic": 7,
+      "legendary": 1
+    }
+  }
+}

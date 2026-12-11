@@ -1,4 +1,4 @@
-﻿class_name CardDatabase
+class_name CardDatabase
 extends RefCounted
 
 ## Loads and validates card definitions from JSON.

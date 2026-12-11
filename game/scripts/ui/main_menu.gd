@@ -1,12 +1,11 @@
 extends Control
 
-## Main menu - Phase 0 skeleton.
-## Navigation to other screens will be wired in later phases.
+## Main menu.
 
-@onready var play_button: Button = $VBox/PlayButton
-@onready var collection_button: Button = $VBox/CollectionButton
-@onready var packs_button: Button = $VBox/PacksButton
-@onready var quit_button: Button = $VBox/QuitButton
+@onready var play_button: Button = /PlayButton
+@onready var collection_button: Button = /CollectionButton
+@onready var packs_button: Button = /PacksButton
+@onready var quit_button: Button = /QuitButton
 
 
 func _ready() -> void:
@@ -17,15 +16,21 @@ func _ready() -> void:
 
 
 func _on_play_pressed() -> void:
-	_show_placeholder("Combate (próximamente - Fase 3)")
+	var err := get_tree().change_scene_to_file("res://scenes/combat.tscn")
+	if err != OK:
+		_show_placeholder("No se pudo abrir combate (error %d)" % err)
 
 
 func _on_collection_pressed() -> void:
-	_show_placeholder("Colección / Mazos (próximamente - Fase 6)")
+	var err := get_tree().change_scene_to_file("res://scenes/meta.tscn")
+	if err != OK:
+		_show_placeholder("No se pudo abrir coleccion (%d)" % err)
 
 
 func _on_packs_pressed() -> void:
-	_show_placeholder("Sobres (próximamente - Fase 7)")
+	var err := get_tree().change_scene_to_file("res://scenes/meta.tscn")
+	if err != OK:
+		_show_placeholder("No se pudo abrir sobres (%d)" % err)
 
 
 func _on_quit_pressed() -> void:
@@ -33,8 +38,7 @@ func _on_quit_pressed() -> void:
 
 
 func _show_placeholder(msg: String) -> void:
-	# Lightweight placeholder feedback without extra scenes.
-	var dlg = AcceptDialog.new()
+	var dlg := AcceptDialog.new()
 	dlg.dialog_text = msg
 	dlg.title = "Project Nexus"
 	add_child(dlg)

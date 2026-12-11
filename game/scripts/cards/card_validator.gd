@@ -1,4 +1,4 @@
-﻿class_name CardValidator
+class_name CardValidator
 extends RefCounted
 
 const VALID_FACTIONS := ["UNE", "XENOS", "NEXUS", "NEUTRAL"]

@@ -1,4 +1,4 @@
-﻿class_name CombatEngine
+class_name CombatEngine
 extends RefCounted
 
 ## Core combat engine. Validates and applies actions. No UI dependencies.

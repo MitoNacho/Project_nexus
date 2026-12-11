@@ -1,4 +1,4 @@
-﻿class_name GameState
+class_name GameState
 extends RefCounted
 
 ## Explicit, serializable-friendly game state.

@@ -1,4 +1,4 @@
-﻿class_name CardData
+class_name CardData
 extends RefCounted
 
 ## Data-driven card definition. No per-card scripts.

@@ -1,4 +1,4 @@
-﻿class_name EffectResolver
+class_name EffectResolver
 extends RefCounted
 
 ## Resolves card effects against GameState. Pure logic.

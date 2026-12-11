@@ -18,3 +18,10 @@
 - CardValidator y CardDatabase (carga/validación/índices JSON).
 - Catálogo game/data/cards/core_set.json (50 cartas, 3 facciones + neutral, 6 efectos).
 - Tests Fase 2 (carga, validación, rechazo inválidos, integración con motor).
+
+- AIController (easy/normal/hard) y pruebas de legalidad/finalización.
+- UI de combate básica conectada al motor (scenes/combat.tscn, scripts/ui/combat_ui.gd, card_view).
+- UI meta básica (scenes/meta.tscn, scripts/ui/meta_ui.gd) para colección/mazos/sobres/progresión.
+- Sistemas base: SaveSystem, CollectionSystem, DeckSystem, EconomySystem, PackSystem, ProgressionSystem.
+- Config economía game/data/economy_config.json.
+- Tests parciales para UI smoke, AI, colección/mazos, economía/sobres.

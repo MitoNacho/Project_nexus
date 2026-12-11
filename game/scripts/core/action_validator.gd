@@ -1,4 +1,4 @@
-﻿class_name ActionValidator
+class_name ActionValidator
 extends RefCounted
 
 ## Validates actions against game rules. No side effects.

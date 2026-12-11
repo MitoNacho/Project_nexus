@@ -1,4 +1,4 @@
-﻿class_name BoardManager
+class_name BoardManager
 extends RefCounted
 
 ## Battlefield / unit instance management.

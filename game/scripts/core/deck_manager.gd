@@ -1,4 +1,4 @@
-﻿class_name DeckManager
+class_name DeckManager
 extends RefCounted
 
 ## Deck/hand operations. Pure logic, no UI.

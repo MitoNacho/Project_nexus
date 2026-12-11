@@ -11,3 +11,6 @@
 
 - **D-011 (Catálogo):** Se creó game/data/cards/core_set.json con 50 cartas (14 UNE, 14 XENOS, 14 NEXUS, 8 NEUTRAL), coste 0-10, 6 efectos cubiertos. Las cartas son originales y funcionales con el motor actual.
 - **D-012 (Validación):** CardValidator rechaza IDs faltantes/duplicados, facción/tipo/rareza inválidos, coste fuera de rango, stats inválidos, efectos/targets desconocidos.
+- **D-013 (UI/IA parcial):** Se implementó UI de combate y AI básica para desbloquear integración, pero las fases no se cierran hasta validar aceptación completa (UX/manual, integración total, exports).
+- **D-014 (Persistencia):** SaveSystem usa JSON en user://save/ con escritura temp+backup. Falta auditoría de corrupción/interrupción sobre todos los flujos.
+- **D-015 (Export):** Sin SDK/JDK/export templates en entorno; Fase 11 queda bloqueada por entorno. Se prioriza preparación y documentación.

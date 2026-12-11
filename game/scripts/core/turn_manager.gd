@@ -1,4 +1,4 @@
-﻿class_name TurnManager
+class_name TurnManager
 extends RefCounted
 
 ## Thin helper around CombatEngine turn flow (kept explicit for architecture clarity).
