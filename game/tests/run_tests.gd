@@ -27,6 +27,7 @@ func _init() -> void:
 	_run_suite("phase1_victory_fatigue", _test_phase1_victory_and_fatigue)
 	_run_suite("phase1_effects", _test_phase1_effects)
 	_run_suite("phase1_full_game_simulation", _test_phase1_full_game_simulation)
+	_run_suite("phase2_cards", _test_phase2_cards)
 
 	print("")
 	print("=== RESULTS: %d passed, %d failed ===" % [_passed, _failed])
@@ -483,3 +484,156 @@ func _test_phase1_full_game_simulation() -> void:
 	_assert_true(engine.state.is_ended(), "full sim ends with a winner")
 	_assert_true(engine.state.winner_index in [0,1], "full sim has valid winner")
 	_assert_true(guard < 400, "full sim did not infinite loop")
+
+func _test_phase2_cards() -> void:
+	var db_script = load("res://scripts/cards/card_database.gd")
+	var db = db_script.new()
+	var res: Dictionary = db.load_from_file("res://data/cards/core_set.json")
+	_assert_true(res.get("ok", false), "core_set.json loads")
+	_assert_eq(int(res.get("count", 0)), 50, "catalog has 50 cards")
+	_assert_true(db.errors().is_empty(), "catalog has no validation errors")
+	_assert_true(db.has_card("une_soldier"), "contains une_soldier")
+	_assert_true(db.has_card("xenos_queen"), "contains xenos_queen")
+	_assert_true(db.has_card("nexus_prime_core"), "contains nexus_prime_core")
+	_assert_true(db.has_card("neutral_war_machine"), "contains neutral_war_machine")
+
+	# Faction counts
+	_assert_eq(db.cards_by_faction("UNE").size(), 14, "UNE has 14 cards")
+	_assert_eq(db.cards_by_faction("XENOS").size(), 14, "XENOS has 14 cards")
+	_assert_eq(db.cards_by_faction("NEXUS").size(), 14, "NEXUS has 14 cards")
+	_assert_eq(db.cards_by_faction("NEUTRAL").size(), 8, "NEUTRAL has 8 cards")
+
+	# Types
+	_assert_true(db.cards_by_type("unit").size() >= 20, "has at least 20 units")
+	_assert_true(db.cards_by_type("technology").size() >= 10, "has at least 10 technologies")
+
+	# All 6 effects present
+	var found := {}
+	for c in db.all_cards():
+		for eff in (c as Dictionary).get("effects", []):
+			found[str((eff as Dictionary).get("type", ""))] = true
+	for t in ["damage", "aoe_damage", "heal", "draw", "shield", "buff"]:
+		_assert_true(found.has(t), "catalog includes effect %s" % t)
+
+	# No duplicate IDs
+	var ids := {}
+	var dup := false
+	for c in db.all_cards():
+		var id := str((c as Dictionary).get("id", ""))
+		if ids.has(id):
+			dup = true
+		ids[id] = true
+	_assert_true(not dup, "no duplicate card IDs")
+
+	# Validate each card has required fields and sane values
+	var all_ok := true
+	for c in db.all_cards():
+		var d: Dictionary = c
+		if str(d.get("id", "")) == "" or str(d.get("name", "")) == "":
+			all_ok = false
+		if int(d.get("cost", -1)) < 0 or int(d.get("cost", 99)) > 10:
+			all_ok = false
+		if str(d.get("type", "")) == "unit":
+			if int(d.get("health", 0)) < 1:
+				all_ok = false
+	_assert_true(all_ok, "all cards have sane basic fields")
+
+	# Invalid card rejection
+	var db2 = db_script.new()
+	var bad := "[{\"id\":\"\",\"name\":\"X\",\"faction\":\"BAD\",\"type\":\"unit\",\"rarity\":\"common\",\"cost\":1,\"attack\":1,\"health\":1,\"effects\":[]}]"
+	var bad_res: Dictionary = db2.load_from_text(bad)
+	_assert_eq(bad_res.get("ok", true), false, "invalid card is rejected")
+	_assert_true(db2.count() == 0, "invalid card not loaded")
+
+	# Duplicate ID rejection
+	var db3 = db_script.new()
+	var dup_json := "[{\"id\":\"a\",\"name\":\"A\",\"faction\":\"UNE\",\"type\":\"unit\",\"rarity\":\"common\",\"cost\":1,\"attack\":1,\"health\":1,\"effects\":[]},{\"id\":\"a\",\"name\":\"A2\",\"faction\":\"UNE\",\"type\":\"unit\",\"rarity\":\"common\",\"cost\":1,\"attack\":1,\"health\":1,\"effects\":[]}]"
+	var dup_res: Dictionary = db3.load_from_text(dup_json)
+	_assert_eq(db3.count(), 1, "duplicate ID second entry rejected")
+	_assert_true((dup_res.get("errors", []) as Array).size() > 0, "duplicate produces error")
+
+	# Unknown effect rejection
+	var db4 = db_script.new()
+	var bad_eff := "[{\"id\":\"b\",\"name\":\"B\",\"faction\":\"UNE\",\"type\":\"technology\",\"rarity\":\"common\",\"cost\":1,\"effects\":[{\"type\":\"mind_control\"}]}]"
+	db4.load_from_text(bad_eff)
+	_assert_eq(db4.count(), 0, "unknown effect rejected")
+
+	# Catalog cards can be used in combat engine
+	var engine: Object = _new_engine()
+	var deck0: Array = []
+	var deck1: Array = []
+	var une_cards: Array = db.cards_by_faction("UNE")
+	var xenos_cards: Array = db.cards_by_faction("XENOS")
+	# build 30-card decks from catalog
+	for i in range(30):
+		deck0.append((une_cards[i % une_cards.size()] as Dictionary).duplicate(true))
+		deck1.append((xenos_cards[i % xenos_cards.size()] as Dictionary).duplicate(true))
+	var setup: Dictionary = engine.setup_game(deck0, deck1, 2026, 0)
+	_assert_true(setup.get("ok", false), "game starts with catalog decks")
+	# play a few turns
+	for turn in range(10):
+		if engine.state.is_ended():
+			break
+		var pidx: int = engine.state.current_player_index
+		_play_simple_turn(engine, pidx)
+		if engine.state.is_ended():
+			break
+		engine.end_turn(pidx)
+	_assert_true(engine.state.turn_number >= 2, "catalog game progressed multiple turns")
+	_assert_true(not engine.state.is_ended() or engine.state.winner_index in [0,1], "catalog game state valid")
+
+
+func _play_simple_turn(engine: Object, pidx: int) -> void:
+	var played := true
+	while played:
+		played = false
+		var p = engine.state.players[pidx]
+		for i in range(p.hand.size()):
+			var card: Dictionary = p.hand[i]
+			var check: Dictionary = engine.validator.can_play_card(pidx, i, {})
+			if check.get("ok", false):
+				var pr: Dictionary = engine.play_card(pidx, i, {})
+				if pr.get("ok", false):
+					played = true
+					break
+			elif str(check.get("reason", "")) == "target_required":
+				var tgt := _pick_target_for_card(engine, pidx, card)
+				if not tgt.is_empty():
+					var pr2: Dictionary = engine.play_card(pidx, i, tgt)
+					if pr2.get("ok", false):
+						played = true
+						break
+		if engine.state.is_ended():
+			return
+	var p2 = engine.state.players[pidx]
+	for i in range(p2.board.size()):
+		if engine.state.is_ended():
+			return
+		var unit: Dictionary = p2.board[i]
+		if bool(unit.get("can_attack", false)) and int(unit.get("attacks_this_turn", 0)) < 1:
+			engine.attack(pidx, i, {"type":"commander","player_index":1-pidx})
+
+
+func _pick_target_for_card(engine: Object, pidx: int, card: Dictionary) -> Dictionary:
+	for eff in card.get("effects", []):
+		var ts: String = str((eff as Dictionary).get("target", ""))
+		match ts:
+			"enemy_commander":
+				return {"type":"commander","player_index":1-pidx}
+			"friendly_commander":
+				return {"type":"commander","player_index":pidx}
+			"enemy_unit_or_commander":
+				if engine.state.players[1-pidx].board.size() > 0:
+					return {"type":"unit","player_index":1-pidx,"board_index":0}
+				return {"type":"commander","player_index":1-pidx}
+			"enemy_unit":
+				if engine.state.players[1-pidx].board.size() > 0:
+					return {"type":"unit","player_index":1-pidx,"board_index":0}
+			"friendly_unit":
+				if engine.state.players[pidx].board.size() > 0:
+					return {"type":"unit","player_index":pidx,"board_index":0}
+			"friendly_unit_or_commander":
+				if engine.state.players[pidx].board.size() > 0:
+					return {"type":"unit","player_index":pidx,"board_index":0}
+				return {"type":"commander","player_index":pidx}
+	return {}

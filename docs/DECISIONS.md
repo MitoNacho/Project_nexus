@@ -8,3 +8,6 @@
 - **D-005 (Combate):** Jugador 1 comienza por defecto; seed RNG configurable. Fatiga incremental (1,2,3...). Mano llena quema carta robada.
 - **D-006 (Persistencia):** JSON en `user://save/` con escritura atómica y backup.
 - **D-007 (Assets):** Placeholders originales generados por código/colores; sin assets con copyright.
+
+- **D-011 (Catálogo):** Se creó game/data/cards/core_set.json con 50 cartas (14 UNE, 14 XENOS, 14 NEXUS, 8 NEUTRAL), coste 0-10, 6 efectos cubiertos. Las cartas son originales y funcionales con el motor actual.
+- **D-012 (Validación):** CardValidator rechaza IDs faltantes/duplicados, facción/tipo/rareza inválidos, coste fuera de rango, stats inválidos, efectos/targets desconocidos.

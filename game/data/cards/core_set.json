@@ -1,0 +1,814 @@
+[
+  {
+    "id": "une_soldier",
+    "name": "Soldado U.N.E.",
+    "faction": "UNE",
+    "type": "unit",
+    "rarity": "common",
+    "cost": 1,
+    "attack": 2,
+    "health": 1,
+    "effects": [],
+    "text": "Infantería básica."
+  },
+  {
+    "id": "une_marine",
+    "name": "Marine Orbital",
+    "faction": "UNE",
+    "type": "unit",
+    "rarity": "common",
+    "cost": 2,
+    "attack": 2,
+    "health": 3,
+    "effects": [],
+    "text": "Tropas entrenadas para combate espacial."
+  },
+  {
+    "id": "une_sniper",
+    "name": "Francotirador U.N.E.",
+    "faction": "UNE",
+    "type": "unit",
+    "rarity": "common",
+    "cost": 2,
+    "attack": 3,
+    "health": 2,
+    "effects": [],
+    "text": "Precisión letal a distancia."
+  },
+  {
+    "id": "une_shield_guard",
+    "name": "Guardia de Escudo",
+    "faction": "UNE",
+    "type": "unit",
+    "rarity": "common",
+    "cost": 3,
+    "attack": 2,
+    "health": 4,
+    "effects": [
+      {
+        "type": "shield",
+        "amount": 1,
+        "target": "friendly_unit"
+      }
+    ],
+    "text": "Entra con protección táctica."
+  },
+  {
+    "id": "une_tactical_officer",
+    "name": "Oficial Táctico",
+    "faction": "UNE",
+    "type": "unit",
+    "rarity": "rare",
+    "cost": 3,
+    "attack": 2,
+    "health": 3,
+    "effects": [
+      {
+        "type": "buff",
+        "attack": 1,
+        "health": 1,
+        "target": "friendly_unit"
+      }
+    ],
+    "text": "Ordena: da +1/+1 a una unidad aliada."
+  },
+  {
+    "id": "une_field_medic",
+    "name": "Médico de Campo",
+    "faction": "UNE",
+    "type": "unit",
+    "rarity": "rare",
+    "cost": 3,
+    "attack": 1,
+    "health": 4,
+    "effects": [
+      {
+        "type": "heal",
+        "amount": 2,
+        "target": "friendly_commander"
+      }
+    ],
+    "text": "Al entrar cura 2 a tu comandante."
+  },
+  {
+    "id": "une_battle_tank",
+    "name": "Tanque de Batalla",
+    "faction": "UNE",
+    "type": "unit",
+    "rarity": "rare",
+    "cost": 5,
+    "attack": 5,
+    "health": 5,
+    "effects": [],
+    "text": "Blindaje pesado U.N.E."
+  },
+  {
+    "id": "une_commando",
+    "name": "Comando Estelar",
+    "faction": "UNE",
+    "type": "unit",
+    "rarity": "epic",
+    "cost": 4,
+    "attack": 4,
+    "health": 3,
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 2,
+        "target": "enemy_unit_or_commander"
+      }
+    ],
+    "text": "Al entrar inflige 2 de daño."
+  },
+  {
+    "id": "une_fleet_admiral",
+    "name": "Almirante de Flota",
+    "faction": "UNE",
+    "type": "unit",
+    "rarity": "legendary",
+    "cost": 7,
+    "attack": 5,
+    "health": 6,
+    "effects": [
+      {
+        "type": "draw",
+        "amount": 2
+      }
+    ],
+    "text": "Al entrar roba 2 cartas."
+  },
+  {
+    "id": "une_orbital_strike",
+    "name": "Ataque Orbital",
+    "faction": "UNE",
+    "type": "technology",
+    "rarity": "common",
+    "cost": 2,
+    "attack": 0,
+    "health": 0,
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 2,
+        "target": "enemy_unit_or_commander"
+      }
+    ],
+    "text": "Inflige 2 de daño."
+  },
+  {
+    "id": "une_supply_drop",
+    "name": "Suministros",
+    "faction": "UNE",
+    "type": "technology",
+    "rarity": "common",
+    "cost": 2,
+    "attack": 0,
+    "health": 0,
+    "effects": [
+      {
+        "type": "draw",
+        "amount": 2
+      }
+    ],
+    "text": "Roba 2 cartas."
+  },
+  {
+    "id": "une_defense_matrix",
+    "name": "Matriz Defensiva",
+    "faction": "UNE",
+    "type": "technology",
+    "rarity": "rare",
+    "cost": 3,
+    "attack": 0,
+    "health": 0,
+    "effects": [
+      {
+        "type": "shield",
+        "amount": 3,
+        "target": "friendly_commander"
+      }
+    ],
+    "text": "Tu comandante gana escudo 3."
+  },
+  {
+    "id": "une_repair_nanites",
+    "name": "Nanobots de Reparación",
+    "faction": "UNE",
+    "type": "technology",
+    "rarity": "common",
+    "cost": 1,
+    "attack": 0,
+    "health": 0,
+    "effects": [
+      {
+        "type": "heal",
+        "amount": 3,
+        "target": "friendly_commander"
+      }
+    ],
+    "text": "Cura 3 a tu comandante."
+  },
+  {
+    "id": "une_emp_blast",
+    "name": "Explosión EMP",
+    "faction": "UNE",
+    "type": "technology",
+    "rarity": "epic",
+    "cost": 4,
+    "attack": 0,
+    "health": 0,
+    "effects": [
+      {
+        "type": "aoe_damage",
+        "amount": 2,
+        "target": "all_enemy_units"
+      }
+    ],
+    "text": "Inflige 2 de daño a todas las unidades enemigas."
+  },
+  {
+    "id": "xenos_larva",
+    "name": "Larva Xenos",
+    "faction": "XENOS",
+    "type": "unit",
+    "rarity": "common",
+    "cost": 1,
+    "attack": 2,
+    "health": 1,
+    "effects": [],
+    "text": "Rápida y agresiva."
+  },
+  {
+    "id": "xenos_stinger",
+    "name": "Aguijón Xenos",
+    "faction": "XENOS",
+    "type": "unit",
+    "rarity": "common",
+    "cost": 2,
+    "attack": 3,
+    "health": 2,
+    "effects": [],
+    "text": "Ataca antes de ser visto."
+  },
+  {
+    "id": "xenos_hunter",
+    "name": "Cazador de Enjambre",
+    "faction": "XENOS",
+    "type": "unit",
+    "rarity": "common",
+    "cost": 3,
+    "attack": 4,
+    "health": 2,
+    "effects": [],
+    "text": "Nacido para cazar."
+  },
+  {
+    "id": "xenos_broodling",
+    "name": "Cría de Enjambre",
+    "faction": "XENOS",
+    "type": "unit",
+    "rarity": "common",
+    "cost": 1,
+    "attack": 1,
+    "health": 2,
+    "effects": [
+      {
+        "type": "buff",
+        "attack": 1,
+        "health": 0,
+        "target": "friendly_unit"
+      }
+    ],
+    "text": "Inspira +1 ataque a una unidad aliada."
+  },
+  {
+    "id": "xenos_spitter",
+    "name": "Escupidor Ácido",
+    "faction": "XENOS",
+    "type": "unit",
+    "rarity": "rare",
+    "cost": 3,
+    "attack": 2,
+    "health": 3,
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 1,
+        "target": "enemy_unit_or_commander"
+      }
+    ],
+    "text": "Al entrar inflige 1 de daño."
+  },
+  {
+    "id": "xenos_ravager",
+    "name": "Devastador",
+    "faction": "XENOS",
+    "type": "unit",
+    "rarity": "rare",
+    "cost": 4,
+    "attack": 5,
+    "health": 3,
+    "effects": [],
+    "text": "Furia pura del enjambre."
+  },
+  {
+    "id": "xenos_carapace",
+    "name": "Coraza Viviente",
+    "faction": "XENOS",
+    "type": "unit",
+    "rarity": "rare",
+    "cost": 4,
+    "attack": 3,
+    "health": 6,
+    "effects": [
+      {
+        "type": "shield",
+        "amount": 1,
+        "target": "friendly_unit"
+      }
+    ],
+    "text": "Caparazón con bioprotección."
+  },
+  {
+    "id": "xenos_alpha",
+    "name": "Alfa del Enjambre",
+    "faction": "XENOS",
+    "type": "unit",
+    "rarity": "epic",
+    "cost": 6,
+    "attack": 6,
+    "health": 5,
+    "effects": [
+      {
+        "type": "buff",
+        "attack": 1,
+        "health": 1,
+        "target": "friendly_unit"
+      }
+    ],
+    "text": "Lidera: da +1/+1 a una unidad aliada."
+  },
+  {
+    "id": "xenos_queen",
+    "name": "Reina Xenos",
+    "faction": "XENOS",
+    "type": "unit",
+    "rarity": "legendary",
+    "cost": 8,
+    "attack": 7,
+    "health": 7,
+    "effects": [
+      {
+        "type": "draw",
+        "amount": 1
+      }
+    ],
+    "text": "Al entrar roba 1 carta."
+  },
+  {
+    "id": "xenos_acid_spray",
+    "name": "Rocío Ácido",
+    "faction": "XENOS",
+    "type": "technology",
+    "rarity": "common",
+    "cost": 1,
+    "attack": 0,
+    "health": 0,
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 1,
+        "target": "enemy_unit_or_commander"
+      }
+    ],
+    "text": "Inflige 1 de daño."
+  },
+  {
+    "id": "xenos_swarm_frenzy",
+    "name": "Frenesí de Enjambre",
+    "faction": "XENOS",
+    "type": "technology",
+    "rarity": "common",
+    "cost": 2,
+    "attack": 0,
+    "health": 0,
+    "effects": [
+      {
+        "type": "buff",
+        "attack": 2,
+        "health": 0,
+        "target": "friendly_unit"
+      }
+    ],
+    "text": "Da +2 ataque a una unidad aliada."
+  },
+  {
+    "id": "xenos_corrosive_cloud",
+    "name": "Nube Corrosiva",
+    "faction": "XENOS",
+    "type": "technology",
+    "rarity": "rare",
+    "cost": 3,
+    "attack": 0,
+    "health": 0,
+    "effects": [
+      {
+        "type": "aoe_damage",
+        "amount": 1,
+        "target": "all_enemy_units"
+      }
+    ],
+    "text": "Inflige 1 de daño a todas las unidades enemigas."
+  },
+  {
+    "id": "xenos_regeneration",
+    "name": "Regeneración",
+    "faction": "XENOS",
+    "type": "technology",
+    "rarity": "common",
+    "cost": 2,
+    "attack": 0,
+    "health": 0,
+    "effects": [
+      {
+        "type": "heal",
+        "amount": 3,
+        "target": "friendly_commander"
+      }
+    ],
+    "text": "Cura 3 a tu comandante."
+  },
+  {
+    "id": "xenos_overrun",
+    "name": "Invasión",
+    "faction": "XENOS",
+    "type": "technology",
+    "rarity": "epic",
+    "cost": 5,
+    "attack": 0,
+    "health": 0,
+    "effects": [
+      {
+        "type": "aoe_damage",
+        "amount": 3,
+        "target": "all_enemy_units"
+      }
+    ],
+    "text": "Inflige 3 de daño a todas las unidades enemigas."
+  },
+  {
+    "id": "nexus_drone",
+    "name": "Dron NEXUS",
+    "faction": "NEXUS",
+    "type": "unit",
+    "rarity": "common",
+    "cost": 1,
+    "attack": 1,
+    "health": 2,
+    "effects": [],
+    "text": "Dron básico de vigilancia."
+  },
+  {
+    "id": "nexus_sentinel",
+    "name": "Centinela NEXUS",
+    "faction": "NEXUS",
+    "type": "unit",
+    "rarity": "common",
+    "cost": 2,
+    "attack": 2,
+    "health": 3,
+    "effects": [
+      {
+        "type": "shield",
+        "amount": 1,
+        "target": "friendly_unit"
+      }
+    ],
+    "text": "Protocolo defensivo activo."
+  },
+  {
+    "id": "nexus_assembler",
+    "name": "Ensamblador",
+    "faction": "NEXUS",
+    "type": "unit",
+    "rarity": "common",
+    "cost": 2,
+    "attack": 1,
+    "health": 3,
+    "effects": [
+      {
+        "type": "draw",
+        "amount": 1
+      }
+    ],
+    "text": "Al entrar roba 1 carta."
+  },
+  {
+    "id": "nexus_guardian",
+    "name": "Guardián de Red",
+    "faction": "NEXUS",
+    "type": "unit",
+    "rarity": "common",
+    "cost": 3,
+    "attack": 2,
+    "health": 5,
+    "effects": [],
+    "text": "Defensor de nodos."
+  },
+  {
+    "id": "nexus_shield_bot",
+    "name": "Bot de Escudo",
+    "faction": "NEXUS",
+    "type": "unit",
+    "rarity": "rare",
+    "cost": 3,
+    "attack": 1,
+    "health": 4,
+    "effects": [
+      {
+        "type": "shield",
+        "amount": 2,
+        "target": "friendly_commander"
+      }
+    ],
+    "text": "Proyecta escudo 2 a tu comandante."
+  },
+  {
+    "id": "nexus_hacker",
+    "name": "Hacker de Núcleo",
+    "faction": "NEXUS",
+    "type": "unit",
+    "rarity": "rare",
+    "cost": 4,
+    "attack": 3,
+    "health": 3,
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 2,
+        "target": "enemy_unit_or_commander"
+      }
+    ],
+    "text": "Sabotaje: inflige 2 de daño."
+  },
+  {
+    "id": "nexus_fortress",
+    "name": "Fortaleza Móvil",
+    "faction": "NEXUS",
+    "type": "unit",
+    "rarity": "rare",
+    "cost": 5,
+    "attack": 3,
+    "health": 7,
+    "effects": [],
+    "text": "Plataforma defensiva pesada."
+  },
+  {
+    "id": "nexus_replicator",
+    "name": "Replicador",
+    "faction": "NEXUS",
+    "type": "unit",
+    "rarity": "epic",
+    "cost": 5,
+    "attack": 4,
+    "health": 4,
+    "effects": [
+      {
+        "type": "draw",
+        "amount": 2
+      }
+    ],
+    "text": "Al entrar roba 2 cartas."
+  },
+  {
+    "id": "nexus_prime_core",
+    "name": "Núcleo Prime",
+    "faction": "NEXUS",
+    "type": "unit",
+    "rarity": "legendary",
+    "cost": 8,
+    "attack": 6,
+    "health": 8,
+    "effects": [
+      {
+        "type": "shield",
+        "amount": 3,
+        "target": "friendly_commander"
+      }
+    ],
+    "text": "Al entrar da escudo 3 a tu comandante."
+  },
+  {
+    "id": "nexus_pulse",
+    "name": "Pulso Energético",
+    "faction": "NEXUS",
+    "type": "technology",
+    "rarity": "common",
+    "cost": 2,
+    "attack": 0,
+    "health": 0,
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 2,
+        "target": "enemy_unit_or_commander"
+      }
+    ],
+    "text": "Inflige 2 de daño."
+  },
+  {
+    "id": "nexus_reboot",
+    "name": "Reinicio",
+    "faction": "NEXUS",
+    "type": "technology",
+    "rarity": "common",
+    "cost": 1,
+    "attack": 0,
+    "health": 0,
+    "effects": [
+      {
+        "type": "heal",
+        "amount": 2,
+        "target": "friendly_commander"
+      }
+    ],
+    "text": "Cura 2 a tu comandante."
+  },
+  {
+    "id": "nexus_firewall",
+    "name": "Firewall",
+    "faction": "NEXUS",
+    "type": "technology",
+    "rarity": "rare",
+    "cost": 3,
+    "attack": 0,
+    "health": 0,
+    "effects": [
+      {
+        "type": "shield",
+        "amount": 4,
+        "target": "friendly_commander"
+      }
+    ],
+    "text": "Tu comandante gana escudo 4."
+  },
+  {
+    "id": "nexus_data_surge",
+    "name": "Oleada de Datos",
+    "faction": "NEXUS",
+    "type": "technology",
+    "rarity": "common",
+    "cost": 3,
+    "attack": 0,
+    "health": 0,
+    "effects": [
+      {
+        "type": "draw",
+        "amount": 2
+      }
+    ],
+    "text": "Roba 2 cartas."
+  },
+  {
+    "id": "nexus_system_purge",
+    "name": "Purga del Sistema",
+    "faction": "NEXUS",
+    "type": "technology",
+    "rarity": "epic",
+    "cost": 5,
+    "attack": 0,
+    "health": 0,
+    "effects": [
+      {
+        "type": "aoe_damage",
+        "amount": 2,
+        "target": "all_enemy_units"
+      }
+    ],
+    "text": "Inflige 2 de daño a todas las unidades enemigas."
+  },
+  {
+    "id": "neutral_mercenary",
+    "name": "Mercenario Espacial",
+    "faction": "NEUTRAL",
+    "type": "unit",
+    "rarity": "common",
+    "cost": 2,
+    "attack": 2,
+    "health": 2,
+    "effects": [],
+    "text": "Trabaja para cualquiera."
+  },
+  {
+    "id": "neutral_smuggler",
+    "name": "Contrabandista",
+    "faction": "NEUTRAL",
+    "type": "unit",
+    "rarity": "common",
+    "cost": 3,
+    "attack": 3,
+    "health": 3,
+    "effects": [],
+    "text": "Siempre tiene un plan."
+  },
+  {
+    "id": "neutral_drone_trader",
+    "name": "Comerciante de Drones",
+    "faction": "NEUTRAL",
+    "type": "unit",
+    "rarity": "rare",
+    "cost": 4,
+    "attack": 2,
+    "health": 5,
+    "effects": [
+      {
+        "type": "draw",
+        "amount": 1
+      }
+    ],
+    "text": "Al entrar roba 1 carta."
+  },
+  {
+    "id": "neutral_bounty_hunter",
+    "name": "Cazarrecompensas",
+    "faction": "NEUTRAL",
+    "type": "unit",
+    "rarity": "epic",
+    "cost": 5,
+    "attack": 5,
+    "health": 4,
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 2,
+        "target": "enemy_unit_or_commander"
+      }
+    ],
+    "text": "Al entrar inflige 2 de daño."
+  },
+  {
+    "id": "neutral_war_machine",
+    "name": "Máquina de Guerra Antigua",
+    "faction": "NEUTRAL",
+    "type": "unit",
+    "rarity": "legendary",
+    "cost": 7,
+    "attack": 7,
+    "health": 7,
+    "effects": [],
+    "text": "Poder antiguo sin lealtad."
+  },
+  {
+    "id": "neutral_supply_cache",
+    "name": "Cargamento Perdido",
+    "faction": "NEUTRAL",
+    "type": "technology",
+    "rarity": "common",
+    "cost": 1,
+    "attack": 0,
+    "health": 0,
+    "effects": [
+      {
+        "type": "draw",
+        "amount": 1
+      }
+    ],
+    "text": "Roba 1 carta."
+  },
+  {
+    "id": "neutral_field_repair",
+    "name": "Reparación de Campo",
+    "faction": "NEUTRAL",
+    "type": "technology",
+    "rarity": "common",
+    "cost": 2,
+    "attack": 0,
+    "health": 0,
+    "effects": [
+      {
+        "type": "heal",
+        "amount": 3,
+        "target": "friendly_commander"
+      }
+    ],
+    "text": "Cura 3 a tu comandante."
+  },
+  {
+    "id": "neutral_meteor_strike",
+    "name": "Impacto Meteórico",
+    "faction": "NEUTRAL",
+    "type": "technology",
+    "rarity": "rare",
+    "cost": 4,
+    "attack": 0,
+    "health": 0,
+    "effects": [
+      {
+        "type": "aoe_damage",
+        "amount": 2,
+        "target": "all_enemy_units"
+      }
+    ],
+    "text": "Inflige 2 de daño a todas las unidades enemigas."
+  }
+]

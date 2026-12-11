@@ -14,3 +14,7 @@
 ### Fixed
 - Normalizados archivos a UTF-8 sin BOM para compatibilidad con parser de Godot.
 - Tipado explícito en test runner para evitar error de inferencia en GDScript.
+
+- CardValidator y CardDatabase (carga/validación/índices JSON).
+- Catálogo game/data/cards/core_set.json (50 cartas, 3 facciones + neutral, 6 efectos).
+- Tests Fase 2 (carga, validación, rechazo inválidos, integración con motor).

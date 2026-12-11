@@ -1,21 +1,21 @@
 # PROJECT STATUS — Project Nexus
 
 ## Estado general
-- Fase actual: Fase 2 — Sistema de cartas data-driven (iniciando)
+- Fase actual: Fase 3 — Interfaz visual de combate (iniciando)
 - Estado global: EN PROGRESO
-- Última actualización: 2026-12-11
-- Último test exitoso: 2026-12-11 — Fase 1 completa (92 passed, 0 failed), Godot 4.3-stable headless
+- Última actualización: 2026-12-12
+- Último test exitoso: 2026-12-12 — Fase 2 completa (121 passed, 0 failed), Godot 4.3-stable headless
 
 ## Resumen
-Fase 0 completada (estructura/docs/proyecto Godot/smoke tests). Fase 1 completada: motor de combate core independiente de UI con validación de acciones, turnos, energía, mazo/mano/tablero, combate, efectos base, fatiga, victoria y simulación completa headless.
+Fases 0-2 completadas. Motor de combate core validado, sistema de cartas data-driven con validador y catálogo de 50 cartas (UNE/XENOS/NEXUS/NEUTRAL) cargando correctamente.
 
 ## Fases
 | Fase | Estado | Notas |
 |---:|---|---|
-| 0. Inicialización y arquitectura | COMPLETED | Smoke + estructura + docs. 11/11 PASS. |
-| 1. Motor de combate | COMPLETED | Core engine + 92/92 tests PASS (incluye regresión smoke). |
-| 2. Sistema de cartas data-driven | IN_PROGRESS | Próximo: CardDatabase, validador JSON, catálogo 50 cartas, efectos. |
-| 3. Interfaz visual de combate | NOT_STARTED | |
+| 0. Inicialización y arquitectura | COMPLETED | Smoke + estructura + docs. |
+| 1. Motor de combate | COMPLETED | Core engine + tests PASS. |
+| 2. Sistema de cartas data-driven | COMPLETED | CardDatabase/Validator + core_set.json (50 cartas) + tests PASS. |
+| 3. Interfaz visual de combate | IN_PROGRESS | Siguiente implementación. |
 | 4. Arte y presentación | NOT_STARTED | |
 | 5. IA | NOT_STARTED | |
 | 6. Colección y constructor de mazos | NOT_STARTED | |
@@ -30,13 +30,13 @@ Fase 0 completada (estructura/docs/proyecto Godot/smoke tests). Fase 1 completad
 - SO: Windows (win32)
 - Git: 2.46.0.windows.1
 - Python: 3.14.5
-- Godot: 4.3-stable official (win64) descargado en %TEMP%\opencode\godot para pruebas headless; no incluido en repo.
-- Android SDK / export templates: NO verificados/instalados (bloqueo potencial para Fase 11).
+- Godot: 4.3-stable official (win64) en %TEMP%\opencode\godot (headless tests). No en PATH.
+- Android SDK / export templates: NO verificados/instalados.
 
 ## Issues abiertos
-- No hay Godot instalado en PATH del sistema (se usa binario temporal descargado).
-- Export Android/PC bloqueado hasta disponer de export templates/SDK/JDK.
-- Los assets son placeholders.
+- Godot no instalado en PATH; se usa binario temporal.
+- Export Android/PC bloqueado por falta de export templates/SDK/JDK.
+- Assets placeholders.
 
 ## Próxima acción
-Fase 2: implementar CardDatabase (carga/índice/validación JSON), esquema de efectos, catálogo inicial >=40 cartas (objetivo 50) para U.N.E./XENOS/NEXUS/NEUTRAL, y tests de carga/validación/efectos/regresión.
+Fase 3: crear escena de combate UI, conectar con CombatEngine, selección/jugada/ataque, feedback, pantallas victoria/derrota, pruebas de integración.

@@ -3,10 +3,10 @@
 ## Nivel 1 (objetivo actual)
 | Fase | Nombre | Estado |
 |---:|---|---|
-| 0 | Inicialización y arquitectura | IN_PROGRESS |
-| 1 | Motor de combate | NOT_STARTED |
-| 2 | Sistema de cartas data-driven | NOT_STARTED |
-| 3 | Interfaz visual de combate | NOT_STARTED |
+| 0 | Inicialización y arquitectura | COMPLETED |
+| 1 | Motor de combate | COMPLETED |
+| 2 | Sistema de cartas data-driven | COMPLETED |
+| 3 | Interfaz visual de combate | IN_PROGRESS |
 | 4 | Arte y presentación | NOT_STARTED |
 | 5 | IA | NOT_STARTED |
 | 6 | Colección y constructor de mazos | NOT_STARTED |
