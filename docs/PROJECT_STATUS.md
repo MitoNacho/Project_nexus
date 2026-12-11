@@ -42,4 +42,10 @@ Fases 0-2 completadas y validadas por tests. Se implementaron bases parciales de
 - Faltan simulador Python de balance, QA integral de persistencia, export real y auditoría final.
 
 ## Próxima acción
-Completar Fase 3/4: pulir UI combate (feedback/animaciones/estados), conectar selección de mazo y resultados; luego cerrar gates 5-8 con integración real, añadir simulador balance (F9), QA persistencia (F10), preparar export (F11) y auditoría (F12).
+Completar Fase 3/4: pulir UI combate (feedback/animaciones/estados), validar flujo manual jugable; cerrar gates 5-8 con integración real (selección de mazo en combate ya conectada, recompensas/progresión básicas conectadas al final de partida), añadir simulador balance (F9), QA persistencia integral (F10), preparar/ejecutar export (F11, bloqueado por entorno) y auditoría (F12).
+
+## Checkpoints Git
+- 7c783c6 checkpoint: phase 0-1 baseline (docs, godot project, core combat engine, tests)
+- e9b1bf7 checkpoint: phase 2 card database, validator, core catalog, tests
+- 3d6c02 checkpoint: partial phase3-7 systems/ui (combat meta ai economy collection save) + tests
+- c8ef39a checkpoint: integrate deck selection and match rewards into combat flow
