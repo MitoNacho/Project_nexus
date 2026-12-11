@@ -1,0 +1,16 @@
+.git/
+.godot/
+.import/
+*.tmp
+*.import
+export/
+build/
+*.translation
+.mono/
+__pycache__/
+*.pyc
+# Local Godot binary (downloaded for tests)
+/tools/godot/
+# OS
+Thumbs.db
+.DS_Store

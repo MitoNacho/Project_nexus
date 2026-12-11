@@ -1,0 +1,16 @@
+﻿# CHANGELOG — Project Nexus
+
+## [Unreleased]
+### Added
+- Estructura inicial del repositorio y carpetas de `game/`, `docs/`, `tools/`.
+- Documentación autoritativa: GDD, TDD, GAME_RULES, CARD_DESIGN, ECONOMY, ART_DIRECTION, ROADMAP.
+- Documentación de gestión: PROJECT_STATUS, TEST_REPORT, DECISIONS, CHANGELOG.
+- Proyecto Godot 4.3 (`game/project.godot`) con configuración mobile portrait.
+- Escena de menú principal placeholder (`scenes/main_menu.tscn`) y script UI.
+- Icono placeholder SVG.
+- Runner de tests headless GDScript (`game/tests/run_tests.gd`) y smoke tests de Fase 0.
+- `.gitignore` para Godot/temporales.
+
+### Fixed
+- Normalizados archivos a UTF-8 sin BOM para compatibilidad con parser de Godot.
+- Tipado explícito en test runner para evitar error de inferencia en GDScript.

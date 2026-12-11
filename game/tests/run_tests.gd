@@ -1,0 +1,485 @@
+﻿extends SceneTree
+
+## Headless test runner for Project Nexus.
+## Usage: Godot --headless --path game -s res://tests/run_tests.gd
+
+const CardDataScript = preload("res://scripts/cards/card_data.gd")
+const PlayerStateScript = preload("res://scripts/core/player_state.gd")
+const GameStateScript = preload("res://scripts/core/game_state.gd")
+const DeckManagerScript = preload("res://scripts/core/deck_manager.gd")
+const BoardManagerScript = preload("res://scripts/core/board_manager.gd")
+const ActionValidatorScript = preload("res://scripts/core/action_validator.gd")
+const EffectResolverScript = preload("res://scripts/cards/effect_resolver.gd")
+const CombatEngineScript = preload("res://scripts/core/combat_engine.gd")
+
+var _passed: int = 0
+var _failed: int = 0
+var _errors: Array[String] = []
+
+
+func _init() -> void:
+	print("=== PROJECT NEXUS TEST RUNNER ===")
+	_run_suite("smoke", _test_smoke)
+	_run_suite("core_sanity", _test_core_sanity)
+	_run_suite("phase1_setup", _test_phase1_setup)
+	_run_suite("phase1_play_card", _test_phase1_play_card)
+	_run_suite("phase1_combat", _test_phase1_combat)
+	_run_suite("phase1_victory_fatigue", _test_phase1_victory_and_fatigue)
+	_run_suite("phase1_effects", _test_phase1_effects)
+	_run_suite("phase1_full_game_simulation", _test_phase1_full_game_simulation)
+
+	print("")
+	print("=== RESULTS: %d passed, %d failed ===" % [_passed, _failed])
+	if _failed > 0:
+		print("FAILURES:")
+		for e in _errors:
+			print(" - " + e)
+		quit(1)
+	else:
+		print("ALL TESTS PASSED")
+		quit(0)
+
+
+func _run_suite(name: String, fn: Callable) -> void:
+	print("-- suite: %s" % name)
+	fn.call()
+
+
+func _assert(condition: bool, message: String) -> void:
+	if condition:
+		_passed += 1
+		print("  [PASS] %s" % message)
+	else:
+		_failed += 1
+		_errors.append(message)
+		print("  [FAIL] %s" % message)
+
+
+func _assert_eq(actual: Variant, expected: Variant, message: String) -> void:
+	var ok: bool = (actual == expected)
+	if ok:
+		_passed += 1
+		print("  [PASS] %s" % message)
+	else:
+		_failed += 1
+		var msg := "%s (expected=%s actual=%s)" % [message, str(expected), str(actual)]
+		_errors.append(msg)
+		print("  [FAIL] %s" % msg)
+
+
+func _assert_true(condition: bool, message: String) -> void:
+	_assert(condition, message)
+
+
+# ---------- helpers ----------
+
+func _make_unit(id: String, cost: int, atk: int, hp: int, faction: String = "UNE", effects: Array = [], rarity: String = "common") -> Dictionary:
+	return {
+		"id": id,
+		"name": id,
+		"faction": faction,
+		"type": "unit",
+		"rarity": rarity,
+		"cost": cost,
+		"attack": atk,
+		"health": hp,
+		"effects": effects.duplicate(true),
+		"text": "",
+	}
+
+
+func _make_tech(id: String, cost: int, effects: Array, faction: String = "UNE", rarity: String = "common") -> Dictionary:
+	return {
+		"id": id,
+		"name": id,
+		"faction": faction,
+		"type": "technology",
+		"rarity": rarity,
+		"cost": cost,
+		"attack": 0,
+		"health": 0,
+		"effects": effects.duplicate(true),
+		"text": "",
+	}
+
+
+func _make_deck(card: Dictionary, n: int = 30) -> Array[Dictionary]:
+	var deck: Array[Dictionary] = []
+	for i in range(n):
+		var c := card.duplicate(true)
+		c["uid"] = "%s_%d" % [str(card.get("id", "card")), i]
+		deck.append(c)
+	return deck
+
+
+func _make_mixed_deck() -> Array[Dictionary]:
+	var deck: Array[Dictionary] = []
+	for i in range(10):
+		deck.append(_make_unit("u1_%d" % i, 1, 1, 2))
+	for i in range(10):
+		deck.append(_make_unit("u2_%d" % i, 2, 2, 3))
+	for i in range(10):
+		deck.append(_make_unit("u3_%d" % i, 3, 3, 3))
+	return deck
+
+
+func _new_engine() -> Object:
+	return CombatEngineScript.new()
+
+
+# ---------- smoke / baseline ----------
+
+func _test_smoke() -> void:
+	_assert(true, "test runner executes")
+	_assert(Engine.is_editor_hint() == false, "running outside editor")
+	_assert(ProjectSettings.get_setting("application/config/name") == "Project Nexus", "project name is set")
+	_assert(FileAccess.file_exists("res://scenes/main_menu.tscn"), "main menu scene exists")
+	_assert(FileAccess.file_exists("res://scripts/ui/main_menu.gd"), "main menu script exists")
+	_assert(DirAccess.dir_exists_absolute("res://scripts/core"), "core dir exists")
+	_assert(DirAccess.dir_exists_absolute("res://scripts/cards"), "cards dir exists")
+	_assert(DirAccess.dir_exists_absolute("res://data/cards"), "data/cards dir exists")
+
+
+func _test_core_sanity() -> void:
+	var autoloads := []
+	for key in ProjectSettings.get_property_list():
+		var n: String = key.get("name", "")
+		if n.begins_with("autoload/"):
+			autoloads.append(n)
+	_assert_eq(autoloads.size(), 0, "no autoloads configured (explicit instantiation)")
+	_assert_eq(int(ProjectSettings.get_setting("display/window/size/viewport_width")), 720, "viewport width 720")
+	_assert_eq(int(ProjectSettings.get_setting("display/window/size/viewport_height")), 1280, "viewport height 1280")
+
+
+# ---------- Phase 1 ----------
+
+func _test_phase1_setup() -> void:
+	var engine: Object = _new_engine()
+	var d0 := _make_mixed_deck()
+	var d1 := _make_mixed_deck()
+	var r: Dictionary = engine.setup_game(d0, d1, 12345, 0)
+	_assert_true(r.get("ok", false), "setup_game succeeds")
+	_assert_eq(engine.state.phase, "main", "phase is main after setup")
+	_assert_eq(engine.state.current_player_index, 0, "starting player is 0")
+	_assert_eq(engine.state.players[0].hp, 30, "player 0 starts with 30 HP")
+	_assert_eq(engine.state.players[1].hp, 30, "player 1 starts with 30 HP")
+	_assert_eq(engine.state.players[0].hand.size(), 3, "player 0 draws starting hand 3")
+	_assert_eq(engine.state.players[1].hand.size(), 3, "player 1 draws starting hand 3")
+	_assert_eq(engine.state.players[0].deck.size(), 27, "player 0 deck reduced by 3")
+	_assert_eq(engine.state.players[1].deck.size(), 27, "player 1 deck reduced by 3")
+	_assert_eq(engine.state.players[0].max_energy, 1, "player 0 gains 1 max energy on first turn")
+	_assert_eq(engine.state.players[0].energy, 1, "player 0 energy refilled")
+	_assert_eq(engine.state.players[1].max_energy, 0, "player 1 has no energy before turn")
+
+	# Determinism: same seed => same hand order
+	var engine2: Object = _new_engine()
+	engine2.setup_game(_make_mixed_deck(), _make_mixed_deck(), 12345, 0)
+	var ids_a: Array = engine.state.players[0].hand.map(func(c: Dictionary): return c.get("uid", ""))
+	var ids_b: Array = engine2.state.players[0].hand.map(func(c: Dictionary): return c.get("uid", ""))
+	_assert_eq(str(ids_a), str(ids_b), "same seed gives same starting hand")
+
+
+func _test_phase1_play_card() -> void:
+	var engine: Object = _new_engine()
+	# Decks where p0 will draw low-cost units.
+	var d0 := _make_deck(_make_unit("cheap", 1, 2, 1), 30)
+	var d1 := _make_deck(_make_unit("cheap2", 1, 1, 1), 30)
+	engine.setup_game(d0, d1, 99, 0)
+	var p0: Object = engine.state.players[0]
+	_assert_eq(p0.energy, 1, "p0 has 1 energy")
+
+	# Play valid card
+	var play: Dictionary = engine.play_card(0, 0)
+	_assert_true(play.get("ok", false), "playing valid 1-cost unit succeeds")
+	_assert_eq(p0.board.size(), 1, "unit is on board")
+	_assert_eq(p0.hand.size(), 2, "card removed from hand")
+	_assert_eq(p0.energy, 0, "energy spent")
+	_assert_eq(bool(p0.board[0].get("can_attack", true)), false, "summoning sickness applied")
+
+	# Cannot play without energy
+	var no_energy: Dictionary = engine.play_card(0, 0)
+	_assert_eq(no_energy.get("ok", true), false, "cannot play without energy")
+	_assert_eq(str(no_energy.get("reason", "")), "not_enough_energy", "reason is not_enough_energy")
+
+	# Wrong turn
+	var wrong_turn: Dictionary = engine.play_card(1, 0)
+	_assert_eq(wrong_turn.get("ok", true), false, "cannot play on opponent turn")
+	_assert_eq(str(wrong_turn.get("reason", "")), "not_your_turn", "reason is not_your_turn")
+
+	# End turn, p1 gets energy and draws
+	var endr: Dictionary = engine.end_turn(0)
+	_assert_true(endr.get("ok", false), "end_turn succeeds")
+	_assert_eq(engine.state.current_player_index, 1, "turn passes to player 1")
+	_assert_eq(engine.state.players[1].max_energy, 1, "p1 max energy 1")
+	_assert_eq(engine.state.players[1].energy, 1, "p1 energy refilled")
+	_assert_eq(engine.state.players[1].hand.size(), 4, "p1 drew a card (3 starting + 1)")
+
+	# Board limit
+	var engine2: Object = _new_engine()
+	engine2.setup_game(_make_deck(_make_unit("cheap", 0, 1, 1), 30), _make_deck(_make_unit("x", 0, 1, 1), 30), 1, 0)
+	# give enough energy
+	engine2.state.players[0].energy = 10
+	engine2.state.players[0].max_energy = 10
+	# fill hand with 0-cost units
+	engine2.state.players[0].hand.clear()
+	for i in range(6):
+		engine2.state.players[0].hand.append(_make_unit("filler_%d" % i, 0, 1, 1))
+	for i in range(5):
+		var pr: Dictionary = engine2.play_card(0, 0)
+		_assert_true(pr.get("ok", false), "can play unit %d" % (i + 1))
+	_assert_eq(engine2.state.players[0].board.size(), 5, "board has 5 units")
+	var sixth: Dictionary = engine2.play_card(0, 0)
+	_assert_eq(sixth.get("ok", true), false, "6th unit rejected")
+	_assert_eq(str(sixth.get("reason", "")), "board_full", "reason board_full")
+
+
+func _test_phase1_combat() -> void:
+	var engine: Object = _new_engine()
+	var d0 := _make_deck(_make_unit("atk", 1, 3, 2), 30)
+	var d1 := _make_deck(_make_unit("def", 1, 1, 4), 30)
+	engine.setup_game(d0, d1, 7, 0)
+
+	# Play attacker
+	engine.play_card(0, 0)
+	# Can't attack same turn (summoning sickness)
+	var early: Dictionary = engine.attack(0, 0, {"type": "commander", "player_index": 1})
+	_assert_eq(early.get("ok", true), false, "cannot attack with summoning sickness")
+	_assert_eq(str(early.get("reason", "")), "attacker_cannot_attack", "reason attacker_cannot_attack")
+
+	# End turn, opponent plays, end turn, now can attack
+	engine.end_turn(0)
+	engine.play_card(1, 0) # p1 plays defender
+	engine.end_turn(1)
+	_assert_eq(bool(engine.state.players[0].board[0].get("can_attack", false)), true, "unit can attack after turn passes")
+
+	# Attack enemy unit (3 atk into 4 hp defender that deals 1 back)
+	var atk: Dictionary = engine.attack(0, 0, {"type": "unit", "player_index": 1, "board_index": 0})
+	_assert_true(atk.get("ok", false), "attack succeeds")
+	_assert_eq(int(engine.state.players[1].board[0].get("health", -1)), 1, "defender took 3 damage (4-3=1)")
+	_assert_eq(int(engine.state.players[0].board[0].get("health", -1)), 1, "attacker took 1 damage (2-1=1)")
+	_assert_eq(bool(engine.state.players[0].board[0].get("can_attack", true)), false, "attacker cannot attack again")
+
+	# Cannot attack twice
+	var twice: Dictionary = engine.attack(0, 0, {"type": "unit", "player_index": 1, "board_index": 0})
+	_assert_eq(twice.get("ok", true), false, "cannot attack twice")
+
+	# Kill unit and verify removal
+	engine.end_turn(0)
+	engine.end_turn(1) # back to p0, refresh attack
+	var kill: Dictionary = engine.attack(0, 0, {"type": "unit", "player_index": 1, "board_index": 0})
+	_assert_true(kill.get("ok", false), "killing attack succeeds")
+	_assert_eq(engine.state.players[1].board.size(), 0, "defender removed from board")
+	_assert_eq(engine.state.players[1].graveyard.size() >= 1, true, "defender in graveyard")
+
+	# Attack commander with a fresh attacker (previous attacker died in lethal trade)
+	engine.state.players[0].hand.clear()
+	engine.state.players[0].hand.append(_make_unit("face", 0, 3, 2))
+	engine.state.players[0].energy = 1
+	var play_face: Dictionary = engine.play_card(0, 0)
+	_assert_true(play_face.get("ok", false), "play face attacker")
+	engine.end_turn(0)
+	engine.end_turn(1)
+	var hp_before: int = engine.state.players[1].hp
+	var face: Dictionary = engine.attack(0, 0, {"type": "commander", "player_index": 1})
+	_assert_true(face.get("ok", false), "can attack commander")
+	_assert_eq(engine.state.players[1].hp, hp_before - 3, "commander took attack damage")
+
+
+func _test_phase1_victory_and_fatigue() -> void:
+	# Victory by commander damage
+	var engine: Object = _new_engine()
+	engine.setup_game(_make_deck(_make_unit("big", 0, 10, 10), 30), _make_deck(_make_unit("x", 0, 1, 1), 30), 1, 0)
+	engine.state.players[0].energy = 10
+	engine.state.players[0].hand.clear()
+	engine.state.players[0].hand.append(_make_unit("big", 0, 10, 10))
+	engine.play_card(0, 0)
+	engine.end_turn(0); engine.end_turn(1)
+	engine.attack(0, 0, {"type": "commander", "player_index": 1})
+	engine.end_turn(0); engine.end_turn(1)
+	engine.attack(0, 0, {"type": "commander", "player_index": 1})
+	engine.end_turn(0); engine.end_turn(1)
+	var fin: Dictionary = engine.attack(0, 0, {"type": "commander", "player_index": 1})
+	_assert_true(fin.get("ok", false), "final attack resolves")
+	_assert_eq(engine.state.is_ended(), true, "game ended")
+	_assert_eq(engine.state.winner_index, 0, "player 0 wins")
+
+	# Actions rejected after game end
+	var after: Dictionary = engine.end_turn(0)
+	_assert_eq(after.get("ok", true), false, "cannot act after game end")
+
+	# Fatigue
+	var engine2: Object = _new_engine()
+	engine2.setup_game(_make_deck(_make_unit("x", 1, 1, 1), 5), _make_deck(_make_unit("x", 1, 1, 1), 5), 2, 0)
+	# empty deck
+	engine2.state.players[0].deck.clear()
+	engine2.state.players[0].hand.clear()
+	var hp_before: int = engine2.state.players[0].hp
+	# End turn so p1 plays, then back to p0 triggers draw + fatigue
+	engine2.end_turn(0) # p1 turn starts, draws
+	engine2.end_turn(1) # p0 turn starts, draws from empty deck => fatigue 1
+	_assert_eq(engine2.state.players[0].hp, hp_before - 1, "fatigue deals 1 damage")
+	# next fatigue
+	engine2.end_turn(0)
+	engine2.end_turn(1)
+	_assert_eq(engine2.state.players[0].hp, hp_before - 1 - 2, "fatigue increments to 2")
+
+	# Fatigue can kill
+	var engine3: Object = _new_engine()
+	engine3.setup_game(_make_deck(_make_unit("x", 1, 1, 1), 5), _make_deck(_make_unit("x", 1, 1, 1), 5), 3, 0)
+	engine3.state.players[0].deck.clear()
+	engine3.state.players[0].hp = 1
+	engine3.state.players[0].fatigue_damage = 0
+	engine3.end_turn(0)
+	engine3.end_turn(1) # draws from empty -> fatigue 1 -> hp 0
+	_assert_eq(engine3.state.is_ended(), true, "fatigue kills player")
+	_assert_eq(engine3.state.winner_index, 1, "opponent wins on fatigue death")
+
+func _test_phase1_effects() -> void:
+	# Damage spell to commander
+	var engine: Object = _new_engine()
+	var bolt := _make_tech("bolt", 1, [{"type": "damage", "amount": 3, "target": "enemy_commander"}])
+	engine.setup_game(_make_deck(bolt, 30), _make_deck(_make_unit("x", 1, 1, 1), 30), 10, 0)
+	engine.state.players[0].energy = 5
+	var r: Dictionary = engine.play_card(0, 0, {"type": "commander", "player_index": 1})
+	_assert_true(r.get("ok", false), "damage spell can be played")
+	_assert_eq(engine.state.players[1].hp, 27, "damage spell dealt 3 to commander")
+
+	# AOE damage
+	var engine2: Object = _new_engine()
+	var aoe := _make_tech("nova", 2, [{"type": "aoe_damage", "amount": 2, "target": "all_enemy_units"}])
+	engine2.setup_game(_make_deck(aoe, 30), _make_deck(_make_unit("m", 1, 1, 3), 30), 11, 0)
+	# put two enemy units on board manually
+	engine2.state.players[1].board.append({"instance_id": 100, "card_id": "m1", "name": "m1", "attack": 1, "health": 3, "max_health": 3, "can_attack": false, "attacks_this_turn": 0, "shield": 0})
+	engine2.state.players[1].board.append({"instance_id": 101, "card_id": "m2", "name": "m2", "attack": 1, "health": 2, "max_health": 2, "can_attack": false, "attacks_this_turn": 0, "shield": 0})
+	engine2.state.players[0].energy = 5
+	engine2.state.players[0].hand.clear()
+	engine2.state.players[0].hand.append(aoe.duplicate(true))
+	var r2: Dictionary = engine2.play_card(0, 0)
+	_assert_true(r2.get("ok", false), "aoe spell resolves")
+	# one should be at 1 hp, other dead (2 hp - 2 = 0)
+	_assert_eq(engine2.state.players[1].board.size(), 1, "one enemy unit survived aoe")
+	_assert_eq(int(engine2.state.players[1].board[0].get("health", -1)), 1, "survivor has 1 hp")
+
+	# Heal
+	var engine3: Object = _new_engine()
+	var heal := _make_tech("heal", 1, [{"type": "heal", "amount": 5, "target": "friendly_commander"}])
+	engine3.setup_game(_make_deck(heal, 30), _make_deck(_make_unit("x", 1, 1, 1), 30), 12, 0)
+	engine3.state.players[0].hp = 20
+	engine3.state.players[0].energy = 5
+	engine3.state.players[0].hand.clear()
+	engine3.state.players[0].hand.append(heal.duplicate(true))
+	var r3: Dictionary = engine3.play_card(0, 0, {"type": "commander", "player_index": 0})
+	_assert_true(r3.get("ok", false), "heal resolves")
+	_assert_eq(engine3.state.players[0].hp, 25, "heal restored 5 hp")
+	# heal cap
+	engine3.state.players[0].hand.append(heal.duplicate(true))
+	engine3.state.players[0].energy = 5
+	engine3.play_card(0, 0, {"type": "commander", "player_index": 0})
+	_assert_eq(engine3.state.players[0].hp, 30, "heal capped at max hp")
+
+	# Draw
+	var engine4: Object = _new_engine()
+	var draw := _make_tech("draw2", 1, [{"type": "draw", "amount": 2}])
+	engine4.setup_game(_make_deck(_make_unit("x", 1, 1, 1), 30), _make_deck(_make_unit("x", 1, 1, 1), 30), 13, 0)
+	var hand_before: int = engine4.state.players[0].hand.size()
+	engine4.state.players[0].energy = 5
+	engine4.state.players[0].hand.clear()
+	engine4.state.players[0].hand.append(draw.duplicate(true))
+	var r4: Dictionary = engine4.play_card(0, 0)
+	_assert_true(r4.get("ok", false), "draw spell resolves")
+	_assert_eq(engine4.state.players[0].hand.size(), 2, "drew 2 cards (hand was cleared then drew 2)")
+
+	# Shield
+	var engine5: Object = _new_engine()
+	var shield_spell := _make_tech("shield", 1, [{"type": "shield", "amount": 3, "target": "friendly_commander"}])
+	engine5.setup_game(_make_deck(shield_spell, 30), _make_deck(_make_unit("x", 1, 1, 1), 30), 14, 0)
+	engine5.state.players[0].energy = 5
+	engine5.state.players[0].hand.clear()
+	engine5.state.players[0].hand.append(shield_spell.duplicate(true))
+	var r5: Dictionary = engine5.play_card(0, 0, {"type": "commander", "player_index": 0})
+	_assert_true(r5.get("ok", false), "shield spell resolves")
+	_assert_eq(engine5.state.players[0].shield, 3, "commander gained shield 3")
+	engine5.effects.apply_damage_to_commander(0, 2)
+	_assert_eq(engine5.state.players[0].shield, 1, "shield absorbed 2")
+	_assert_eq(engine5.state.players[0].hp, 30, "hp intact after partial shield")
+	engine5.effects.apply_damage_to_commander(0, 5)
+	_assert_eq(engine5.state.players[0].shield, 0, "shield depleted")
+	_assert_eq(engine5.state.players[0].hp, 26, "remaining damage went to hp")
+
+	# Buff
+	var engine6: Object = _new_engine()
+	var buff := _make_tech("buff", 1, [{"type": "buff", "attack": 2, "health": 2, "target": "friendly_unit"}])
+	engine6.setup_game(_make_deck(_make_unit("soldier", 1, 1, 1), 30), _make_deck(_make_unit("x", 1, 1, 1), 30), 15, 0)
+	engine6.state.players[0].energy = 10
+	engine6.play_card(0, 0) # summon 1/1
+	engine6.state.players[0].hand.clear()
+	engine6.state.players[0].hand.append(buff.duplicate(true))
+	var r6: Dictionary = engine6.play_card(0, 0, {"type": "unit", "player_index": 0, "board_index": 0})
+	_assert_true(r6.get("ok", false), "buff resolves")
+	_assert_eq(int(engine6.state.players[0].board[0].get("attack", 0)), 3, "buff increased attack")
+	_assert_eq(int(engine6.state.players[0].board[0].get("health", 0)), 3, "buff increased health")
+
+func _test_phase1_full_game_simulation() -> void:
+	var engine: Object = _new_engine()
+	var d0 := _make_mixed_deck()
+	var d1 := _make_mixed_deck()
+	var r: Dictionary = engine.setup_game(d0, d1, 777, 0)
+	_assert_true(r.get("ok", false), "full sim setup ok")
+	var guard := 0
+	while not engine.state.is_ended() and guard < 400:
+		guard += 1
+		var pidx: int = engine.state.current_player_index
+		# play any affordable cards
+		var played := true
+		while played:
+			played = false
+			var p = engine.state.players[pidx]
+			for i in range(p.hand.size()):
+				var card: Dictionary = p.hand[i]
+				var check: Dictionary = engine.validator.can_play_card(pidx, i, {})
+				if check.get("ok", false):
+					var pr: Dictionary = engine.play_card(pidx, i, {})
+					if pr.get("ok", false):
+						played = true
+						break
+				elif str(check.get("reason", "")) == "target_required":
+					# provide a simple valid target
+					var tgt := {}
+					for eff in card.get("effects", []):
+						var ts: String = str((eff as Dictionary).get("target", ""))
+						if ts == "enemy_commander":
+							tgt = {"type":"commander","player_index":1-pidx}
+						elif ts == "friendly_commander":
+							tgt = {"type":"commander","player_index":pidx}
+						elif ts == "enemy_unit_or_commander":
+							tgt = {"type":"commander","player_index":1-pidx}
+						elif ts == "enemy_unit":
+							if engine.state.players[1-pidx].board.size() > 0:
+								tgt = {"type":"unit","player_index":1-pidx,"board_index":0}
+						elif ts == "friendly_unit":
+							if engine.state.players[pidx].board.size() > 0:
+								tgt = {"type":"unit","player_index":pidx,"board_index":0}
+						elif ts == "friendly_unit_or_commander":
+							tgt = {"type":"commander","player_index":pidx}
+					if not tgt.is_empty():
+						var pr2: Dictionary = engine.play_card(pidx, i, tgt)
+						if pr2.get("ok", false):
+							played = true
+							break
+			if engine.state.is_ended():
+				break
+		# attack face with all ready units
+		if not engine.state.is_ended():
+			var p2 = engine.state.players[pidx]
+			for i in range(p2.board.size()):
+				var unit: Dictionary = p2.board[i]
+				if bool(unit.get("can_attack", false)) and int(unit.get("attacks_this_turn", 0)) < 1:
+					engine.attack(pidx, i, {"type":"commander","player_index":1-pidx})
+					if engine.state.is_ended():
+						break
+		if engine.state.is_ended():
+			break
+		engine.end_turn(pidx)
+	_assert_true(engine.state.is_ended(), "full sim ends with a winner")
+	_assert_true(engine.state.winner_index in [0,1], "full sim has valid winner")
+	_assert_true(guard < 400, "full sim did not infinite loop")
