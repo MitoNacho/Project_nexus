@@ -37,10 +37,16 @@
 - Limitaci?n: validaci?n automatizada de render/arranque de escenas y acciones b?sicas; **no** sustituye playtest manual humano completo ni prueba en Android t?ctil real.
 
 ## Exportaci?n
-- Intento Windows export: `--headless --path game --export-release "Windows Desktop" C:\Users\Nacho\project_nexus\build\windows\ProjectNexus.exe`
-- Resultado: **FALL? por entorno**. Falta plantilla `windows_release_x86_64.exe` en `%APPDATA%\Godot\export_templates\4.3.stable\` y falta configurar `rcedit`.
-- Android: **NO EJECUTADO**. Faltan export templates Android, JDK/`javac` y Android SDK/`adb`.
-- Estado: no existe artefacto `.exe`/`.apk` validado.
+- Templates oficiales instalados: `%APPDATA%\Godot\export_templates\4.3.stable` (Godot 4.3.stable).
+- Windows export (real): `Godot_v4.3-stable_win64_console.exe --headless --path game --export-release "Windows Desktop" C:\Users\Nacho\project_nexus\build\windows\ProjectNexus.exe`
+  - Resultado: **OK** (artefacto generado).
+  - Artefacto: `build/windows/ProjectNexus.exe` (84,301,792 bytes, 2026-12-12 17:16:21).
+  - Smoke: lanzamiento GUI manual completo no automatizado en este entorno; no se reclama playtest humano completo.
+- Android export (real): `Godot_v4.3-stable_win64_console.exe --headless --path game --export-debug "Android" C:\Users\Nacho\project_nexus\build\android\ProjectNexus-debug.apk`
+  - Resultado: **OK** (APK generado y firmado con debug keystore).
+  - Artefacto: `build/android/ProjectNexus-debug.apk` (24,556,035 bytes, 2026-12-12 17:17:25).
+  - Verificaci?n herramienta: `aapt dump badging` OK (`package: name='com.projectnexus.level1' versionCode='1' versionName='0.1.0' ... application-label:'Project Nexus'`).
+  - Dispositivos/emulador: `adb devices` sin dispositivos adjuntos; no se ejecut? en emulador/dispositivo real.
 
 ## Historial
 | Fecha | Fase | Suite | Resultado | Detalle |
@@ -50,3 +56,4 @@
 | 2026-12-12 | 2 | + phase2_cards | PASS | 121/121 |
 | 2026-12-12 | 3/5/6/7 parcial | + phase3_ui_smoke + phase5_ai + phase6_collection_deck + phase7_economy_packs | PASS | 307/307 |
 | 2026-12-12 | 9/10 + integraci?n | + phase9_sim_equivalence_fixture + phase10_persistence_audit + python sim tests | PASS | 340/340 GDScript, 12/12 Python |
+| 2026-12-12 | 11 cierre | export Windows + Android debug | PASS (artefactos) | `.exe` y `.apk` generados; smoke dispositivo/emulador no disponible |

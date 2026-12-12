@@ -14,3 +14,8 @@ __pycache__/
 # OS
 Thumbs.db
 .DS_Store
+
+# local export tools
+/tools/bin/
+/tools/reports/test15*.json
+/tools/reports/test15*.csv

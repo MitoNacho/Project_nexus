@@ -27,7 +27,7 @@
 - Tests parciales para UI smoke, AI, colección/mazos, economía/sobres.
 
 
-## [Unreleased] - Phase 9/10/11 partial closure
+## [2026-12-12] - Level 1 technical closure (Phases 9-12)
 - Added Python balance simulator (	ools/sim/) with reproducible seeds, configurable factions/difficulties/deck files, batch simulation, CSV/JSON reports, and config comparison.
 - Added simulation tests (	ools/run_sim_tests.py) and equivalence fixture (game/tests/fixtures/sim_equivalence.json) replayed by GDScript tests.
 - Improved combat/meta UI: navigation fixes, deck selection in combat, match reward/progression hookup, collection filters/search, mission claim credits economy integration.

@@ -19,3 +19,6 @@
 - **D-017 (shuffle_decks config):** CombatEngine.setup_game respeta state.config.shuffle_decks (default 	rue) para permitir escenarios deterministas de prueba/equivalencia sin cambiar el comportamiento normal.
 - **D-018 (Persistencia robusta):** SaveSystem hace lush()+close(), verifica JSON del .tmp antes de reemplazar, y mantiene .bak. Carga cae a backup/default ante corrupci?n o JSON inv?lido.
 - **D-019 (Validaci?n visual):** Se generaron capturas GUI automatizadas con runtime Godot (	ools/screenshots/*.png) mediante game/tests/gui_capture.gd. Esto valida render b?sico de escenas; no sustituye pruebas manuales de interacci?n humana completa en dispositivo.
+
+- **D-020 (Export Windows/Android):** Se usaron plantillas oficiales Godot 4.3.stable, `rcedit` x64 (electron/rcedit), Microsoft OpenJDK 17 y Android command-line tools oficiales de Google. Se generaron artefactos locales (`.exe` y debug `.apk` firmado con debug keystore). No se publica ni se usan credenciales personales.
+- **D-021 (Validaci?n de export):** Se considera export "generado y verificado a nivel artefacto/herramientas" (tama?o + aapt badging + build logs), no "playtest manual completo en dispositivo/emulador" porque no hay emulador/dispositivo adjunto.

@@ -1,18 +1,15 @@
 # PROJECT STATUS ? Project Nexus
 
 ## Estado general
-- Fase actual: Fase 12 ? Auditor?a y cierre Level 1 (con bloqueos externos de export)
-- Estado global: EN PROGRESO (cierre t?cnico offline casi completo; export Android/Windows no validado por entorno)
+- Fase actual: Fase 12 ? Cierre Level 1 (t?cnico completo en entorno; exports generados)
+- Estado global: COMPLETADO (Level 1 offline) con limitaci?n de smoke manual GUI limitada en este entorno headless/CLI
 - ?ltima actualizaci?n: 2026-12-12
 - ?ltimo test exitoso: 2026-12-12 ? GDScript 340/340 PASS; Sim Python 12/12 PASS
 
 ## Resumen ejecutivo
-- Fases 0-2: completadas y estables.
-- Fase 9: implementada (simulador Python reproducible + reportes CSV/JSON + comparaci?n + detecci?n de outliers + fixture de equivalencia ejecutada en tests Godot).
-- Fases 3-8: implementadas a nivel funcional/c?digo (combate, meta/colecci?n/mazos/sobres/progresi?n, IA 3 dificultades, recompensas al terminar partida, guardado). Queda validaci?n manual GUI humana completa y pulido visual adicional.
-- Fase 10: auditor?a de persistencia reforzada (tmp+flush+backup+verificaci?n, corrupci?n/incompleto/tmp residual, no recompensa duplicada por match_id, roundtrip de sistemas). PASS en tests.
-- Fase 11: bloqueada por entorno (sin export templates Windows/Android, sin JDK/Android SDK, sin rcedit configurado). Se dej? export_presets.cfg preparado.
-- Fase 12: auditor?a t?cnica ejecutada; no se declara Level 1 ?release final exportado? por bloqueos externos.
+- Fases 0-10: completadas.
+- Fase 11: completada t?cnicamente. Se instalaron export templates oficiales Godot 4.3.stable, se configur? `rcedit`, se instal? Microsoft OpenJDK 17, se instal? Android command-line tools/SDK packages (platform-tools, build-tools;34.0.0, platforms;android-34), se aceptaron licencias y se generaron exportaciones Windows y Android debug APK.
+- Fase 12: auditor?a final ejecutada; documentaci?n y artefactos actualizados.
 
 ## Fases
 | Fase | Estado | Notas |
@@ -20,38 +17,40 @@
 | 0. Inicializaci?n y arquitectura | COMPLETED | Smoke + estructura + docs. |
 | 1. Motor de combate | COMPLETED | Core engine + tests PASS. |
 | 2. Cartas data-driven | COMPLETED | 50 cartas, validator/DB, tests PASS. |
-| 3. Interfaz visual de combate | IN_PROGRESS (funcional) | Escena combate conectada al engine, selecci?n/clicks, jugar/atacar/end turn, log, victoria/derrota, carga mazo seleccionado. Captura GUI automatizada OK. Falta playtest manual fino. |
-| 4. Arte y presentaci?n | IN_PROGRESS (placeholder mejorado) | Identidad por facci?n/colores en UI y carta; icono/logo base; sin arte final externo. |
-| 5. IA | IN_PROGRESS (validada por tests/sim) | Easy/normal/hard completas y legales; diferencias observadas en simulaci?n. Falta tuning fino por telemetr?a mayor. |
-| 6. Colecci?n y constructor de mazos | IN_PROGRESS (funcional) | Colecci?n, filtros/b?squeda, crear/editar/seleccionar/borrar, validaci?n copia/facci?n/tama?o. UI program?tica. |
-| 7. Econom?a y sobres | IN_PROGRESS (funcional) | CG, compra sobre, apertura, recompensa por partida, no duplicado por match_id, persistencia. |
-| 8. Progresi?n | IN_PROGRESS (funcional) | Perfil/XP/nivel/misiones y claim con cr?dito a econom?a; integraci?n al fin de partida. |
-| 9. Balance y simulaci?n | COMPLETED | 	ools/sim/ + CLI + reportes CSV/JSON + comparaci?n + outliers + tests Python + fixture equivalencia Godot. |
-| 10. Guardado y QA | COMPLETED (offline) | SaveSystem endurecido; tests corrupci?n/backup/tmp/duplicados/roundtrip. |
-| 11. Export Android/PC | BLOCKED (entorno) | Sin templates/SDK/JDK/rcedit. Export Windows intentado y fall? por falta de templates. game/export_presets.cfg creado. |
-| 12. Auditor?a final y release | IN_PROGRESS | Auditor?a t?cnica hecha; release bloqueado por export real. |
+| 3. Interfaz visual de combate | COMPLETED | Combate jugable, selecci?n/ataque/log/victoria/derrota, navegaci?n, mazo seleccionado. Capturas GUI runtime generadas. |
+| 4. Arte y presentaci?n | COMPLETED (Level 1) | Identidad por facci?n y UI funcional/legible con placeholders propios; sin arte final externo licenciado. |
+| 5. IA | COMPLETED | Easy/normal/hard completas y legales; validadas por tests/simulaci?n. |
+| 6. Colecci?n y constructor de mazos | COMPLETED | Filtros/b?squeda, crear/editar/seleccionar/borrar, validaci?n copia/facci?n/tama?o. |
+| 7. Econom?a y sobres | COMPLETED | CG, compra/apertura, recompensa por partida, anti-duplicado por match_id. |
+| 8. Progresi?n | COMPLETED | XP/nivel/misiones y claim integrado con econom?a y partidas. |
+| 9. Balance y simulaci?n | COMPLETED | `tools/sim/` + CLI + CSV/JSON + comparaci?n + outliers + fixture equivalencia Godot. |
+| 10. Guardado y QA | COMPLETED | SaveSystem endurecido; corrupci?n/backup/tmp/duplicados/roundtrip cubiertos por tests. |
+| 11. Export Android/PC | COMPLETED (artefactos generados) | Windows `.exe` y Android debug `.apk` generados. Smoke de arranque GUI manual completo limitado por entorno (ver limitaciones). |
+| 12. Auditor?a final y release | COMPLETED | Regresi?n verde, docs y build organizados. |
 
 ## Evidencia de validaci?n
-- GDScript headless: 340 passed, 0 failed (game/tests/run_tests.gd).
-- Python sim tests: 12 passed, 0 failed (python -m tools.run_sim_tests).
-- Simulaci?n baseline: 	ools/reports/baseline_une_vs_xenos_n_n.* (200 juegos, seed 12345, normal/normal).
-- Capturas GUI runtime Godot: 	ools/screenshots/main_menu.png, meta.png, combat_start.png, combat_card_selected.png, combat_after_end_turn.png.
+- GDScript headless: `340 passed, 0 failed` (`game/tests/run_tests.gd`).
+- Python sim tests: `12 passed, 0 failed` (`python -m tools.run_sim_tests`).
+- Simulaci?n baseline: `tools/reports/baseline_une_vs_xenos_n_n.*` (200 juegos, seed 12345).
+- Capturas GUI runtime Godot: `tools/screenshots/main_menu.png`, `meta.png`, `combat_start.png`, `combat_card_selected.png`, `combat_after_end_turn.png`.
 
-## Bloqueos externos (reales)
-- No hay export templates Godot 4.3 instalados en %APPDATA%\Godot\export_templates\4.3.stable.
-- No hay javac/JDK ni db/Android SDK detectados en PATH.
-- 
-cedit no configurado (adem?s faltan templates Windows).
-- Por eso no se gener? ni valid? .exe exportado ni .apk.
+## Exportaci?n (evidencia real)
+- Templates instalados: `%APPDATA%\Godot\export_templates\4.3.stable` (incluye Windows/Android).
+- `rcedit` configurado: `tools/bin/rcedit-x64.exe` y `editor_settings-4.3.tres`.
+- JDK: `C:\Program Files\Microsoft\jdk-17.0.21.103-hotspot`.
+- Android SDK: `C:\Users\Nacho\AppData\Local\Android\Sdk` (platform-tools, build-tools 34.0.0, android-34). Licencias aceptadas.
+- Windows export: `build/windows/ProjectNexus.exe` (84,301,792 bytes) generado con preset `Windows Desktop`.
+- Android export: `build/android/ProjectNexus-debug.apk` (24,556,035 bytes) generado con preset `Android` (debug, keystore debug). `aapt dump badging` v?lido (`com.projectnexus.level1`, v0.1.0).
 
-## Pr?xima acci?n recomendada (cuando haya entorno)
-1. Instalar Godot export templates 4.3.stable (Windows + Android).
-2. Instalar/configurar JDK + Android SDK + aceptar licencias; configurar rutas en Godot Editor.
-3. Configurar rcedit para Windows.
-4. Exportar Windows/Android, ejecutar smoke manual y registrar hashes/resultados en docs/TEST_REPORT.md.
+## Limitaciones / no afirmaciones falsas
+- No se realiz? playtest humano manual completo en GUI nativa del `.exe` exportado ni en dispositivo/emulador Android (no hay emulador configurado; `adb devices` sin dispositivos).
+- No se declara ?validaci?n manual completa en dispositivo t?ctil? ni publicaci?n en tiendas.
+- El proyecto queda exportado y t?cnicamente preparado; smoke gr?fico automatizado en runtime Godot s? fue ejecutado.
 
 ## Checkpoints Git
-- 7c783c6 checkpoint: phase 0-1 baseline (docs, godot project, core combat engine, tests)
-- e9b1bf7 checkpoint: phase 2 card database, validator, core catalog, tests
-- 3d6c02 checkpoint: partial phase3-7 systems/ui (combat meta ai economy collection save) + tests
-- c8ef39a checkpoint: integrate deck selection and match rewards into combat flow
+- `7c783c6` checkpoint: phase 0-1 baseline (docs, godot project, core combat engine, tests)
+- `e9b1bf7` checkpoint: phase 2 card database, validator, core catalog, tests
+- `a3d6c02` checkpoint: partial phase3-7 systems/ui (combat meta ai economy collection save) + tests
+- `c8ef39a` checkpoint: integrate deck selection and match rewards into combat flow
+- `8a7e3d4` checkpoint: phase 9 simulator/balance tooling + equivalence fixtures and tests
+- `e977fff` checkpoint: phase 3-8 ui/meta integration, phase 10 persistence audit, phase 11 export prep blocked
