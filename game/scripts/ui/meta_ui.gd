@@ -21,6 +21,10 @@ var deck_cards_list: ItemList
 var faction_option: OptionButton
 var deck_name_edit: LineEdit
 var status_label: Label
+var search_edit: LineEdit
+var faction_filter: OptionButton
+var rarity_filter: OptionButton
+var type_filter: OptionButton
 
 func _ready() -> void:
 	_build_ui()
@@ -28,48 +32,65 @@ func _ready() -> void:
 	_refresh_all()
 
 func _build_ui() -> void:
-	var bg := ColorRect.new()
+	var bg: ColorRect = ColorRect.new()
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bg.color = Color(0.05, 0.07, 0.13, 1)
 	add_child(bg)
-	var root := VBoxContainer.new()
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.offset_left = 10; root.offset_top = 10; root.offset_right = -10; root.offset_bottom = -10
-	root.add_theme_constant_override("separation", 8)
-	add_child(root)
+	var root_box: VBoxContainer = VBoxContainer.new()
+	root_box.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root_box.offset_left = 10; root_box.offset_top = 10; root_box.offset_right = -10; root_box.offset_bottom = -10
+	root_box.add_theme_constant_override("separation", 8)
+	add_child(root_box)
 
-	var top := HBoxContainer.new()
-	root.add_child(top)
-	var back := Button.new(); back.text = "Volver"; back.pressed.connect(func(): get_tree().change_scene_to_file("res://scenes/main_menu.tscn")); top.add_child(back)
+	var top: HBoxContainer = HBoxContainer.new()
+	root_box.add_child(top)
+	var back: Button = Button.new(); back.text = "Volver"; back.pressed.connect(func(): get_tree().change_scene_to_file("res://scenes/main_menu.tscn")); top.add_child(back)
 	var title := Label.new(); title.text = "Colección / Mazos / Sobres / Progreso"; title.size_flags_horizontal = Control.SIZE_EXPAND_FILL; title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; top.add_child(title)
-	var save_btn := Button.new(); save_btn.text = "Guardar"; save_btn.pressed.connect(_save_all); top.add_child(save_btn)
+	var save_btn: Button = Button.new(); save_btn.text = "Guardar"; save_btn.pressed.connect(_save_all); top.add_child(save_btn)
 
-	info_label = Label.new(); info_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; root.add_child(info_label)
-	status_label = Label.new(); status_label.modulate = Color(0.8,1,0.8,1); status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; root.add_child(status_label)
+	info_label = Label.new(); info_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; root_box.add_child(info_label)
+	status_label = Label.new(); status_label.modulate = Color(0.8,1,0.8,1); status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; root_box.add_child(status_label)
 
-	var tabs := HBoxContainer.new(); tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL; tabs.add_theme_constant_override("separation", 10); root.add_child(tabs)
+	var tabs: HBoxContainer = HBoxContainer.new(); tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL; tabs.add_theme_constant_override("separation", 10); root_box.add_child(tabs)
 
-	# left: collection
-	var left := VBoxContainer.new(); left.size_flags_horizontal = Control.SIZE_EXPAND_FILL; tabs.add_child(left)
-	left.add_child(_lbl("Colección (doble click para añadir al mazo)"))
+		# left: collection
+	var left: VBoxContainer = VBoxContainer.new(); left.size_flags_horizontal = Control.SIZE_EXPAND_FILL; tabs.add_child(left)
+	left.add_child(_lbl("Coleccion (doble click para anadir al mazo)"))
+	var filter_row: HBoxContainer = HBoxContainer.new(); left.add_child(filter_row)
+	search_edit = LineEdit.new(); search_edit.placeholder_text = "Buscar..."; search_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL; search_edit.text_changed.connect(func(_t): _refresh_collection()); filter_row.add_child(search_edit)
+	faction_filter = OptionButton.new()
+	for x in ["ALL","UNE","XENOS","NEXUS","NEUTRAL"]:
+		faction_filter.add_item(x)
+	faction_filter.item_selected.connect(func(_i): _refresh_collection())
+	filter_row.add_child(faction_filter)
+	rarity_filter = OptionButton.new()
+	for x in ["ALL","common","rare","epic","legendary"]:
+		rarity_filter.add_item(x)
+	rarity_filter.item_selected.connect(func(_i): _refresh_collection())
+	filter_row.add_child(rarity_filter)
+	type_filter = OptionButton.new()
+	for x in ["ALL","unit","technology"]:
+		type_filter.add_item(x)
+	type_filter.item_selected.connect(func(_i): _refresh_collection())
+	filter_row.add_child(type_filter)
 	cards_list = ItemList.new(); cards_list.size_flags_vertical = Control.SIZE_EXPAND_FILL; cards_list.item_activated.connect(_on_collection_activated); left.add_child(cards_list)
-	var grant_btn := Button.new(); grant_btn.text = "Dar starter (2 copias de todo)"; grant_btn.pressed.connect(_grant_starter); left.add_child(grant_btn)
+	var grant_btn: Button = Button.new(); grant_btn.text = "Dar starter (2 copias de todo)"; grant_btn.pressed.connect(_grant_starter); left.add_child(grant_btn)
 
 	# middle: deck editor
-	var mid := VBoxContainer.new(); mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL; tabs.add_child(mid)
+	var mid: VBoxContainer = VBoxContainer.new(); mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL; tabs.add_child(mid)
 	mid.add_child(_lbl("Mazos"))
 	deck_list = ItemList.new(); deck_list.custom_minimum_size = Vector2(0,120); deck_list.item_selected.connect(_on_deck_selected); mid.add_child(deck_list)
-	var deck_row := HBoxContainer.new(); mid.add_child(deck_row)
+	var deck_row: HBoxContainer = HBoxContainer.new(); mid.add_child(deck_row)
 	deck_name_edit = LineEdit.new(); deck_name_edit.placeholder_text = "Nombre mazo"; deck_name_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL; deck_row.add_child(deck_name_edit)
 	faction_option = OptionButton.new(); faction_option.add_item("UNE"); faction_option.add_item("XENOS"); faction_option.add_item("NEXUS"); deck_row.add_child(faction_option)
-	var deck_actions := HBoxContainer.new(); mid.add_child(deck_actions)
+	var deck_actions: HBoxContainer = HBoxContainer.new(); mid.add_child(deck_actions)
 	for t in [["Nuevo", _new_deck], ["Guardar mazo", _save_current_deck], ["Borrar", _delete_deck], ["Seleccionar", _select_deck]]:
-		var b := Button.new(); b.text = t[0]; b.pressed.connect(t[1]); deck_actions.add_child(b)
+		var b: Button = Button.new(); b.text = t[0]; b.pressed.connect(t[1]); deck_actions.add_child(b)
 	mid.add_child(_lbl("Cartas del mazo (doble click para quitar)"))
 	deck_cards_list = ItemList.new(); deck_cards_list.size_flags_vertical = Control.SIZE_EXPAND_FILL; deck_cards_list.item_activated.connect(_on_deck_card_activated); mid.add_child(deck_cards_list)
 
 	# right: packs/progression
-	var right := VBoxContainer.new(); right.size_flags_horizontal = Control.SIZE_EXPAND_FILL; tabs.add_child(right)
+	var right: VBoxContainer = VBoxContainer.new(); right.size_flags_horizontal = Control.SIZE_EXPAND_FILL; tabs.add_child(right)
 	right.add_child(_lbl("Economía / Sobres"))
 	var pack_btn := Button.new(); pack_btn.text = "Comprar sobre básico (500 CG)"; pack_btn.pressed.connect(_buy_pack); right.add_child(pack_btn)
 	var open_info := Label.new(); open_info.name = "PackResult"; open_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; open_info.text = "Aquí aparecerán las cartas del sobre."; right.add_child(open_info)
@@ -78,7 +99,7 @@ func _build_ui() -> void:
 	var claim_weekly := Button.new(); claim_weekly.text = "Reclamar misión semanal"; claim_weekly.pressed.connect(func(): _claim_mission("weekly")); right.add_child(claim_weekly)
 
 func _lbl(t:String) -> Label:
-	var l := Label.new(); l.text = t; return l
+	var l: Label = Label.new(); l.text = t; return l
 
 func _load_all() -> void:
 	db = CardDatabaseScript.new()
@@ -105,19 +126,19 @@ func _ensure_defaults() -> void:
 		for c in db.cards_by_faction("XENOS"): collection.add_card(str((c as Dictionary).get("id","")), 1)
 		for c in db.cards_by_faction("NEXUS"): collection.add_card(str((c as Dictionary).get("id","")), 1)
 	if decks.list_decks().size() == 0:
-		var deck := decks.create_deck("Mazo UNE Inicial", "UNE", [])
+		var deck: Dictionary = decks.create_deck("Mazo UNE Inicial", "UNE", [])
 		var card_ids: Array = []
 		var pool: Array = []
 		for c in db.cards_by_faction("UNE"): pool.append(c)
 		for c in db.cards_by_faction("NEUTRAL"): pool.append(c)
-		var i := 0
+		var i: int = 0
 		while card_ids.size() < 30 and pool.size() > 0:
 			var card: Dictionary = pool[i % pool.size()]
-			var id := str(card.get("id",""))
-			var copies := 0
+			var id: String = str(card.get("id",""))
+			var copies: int = 0
 			for x in card_ids:
 				if str(x) == id: copies += 1
-			var max_copies := 1 if str(card.get("rarity","")) == "legendary" else 2
+			var max_copies: int = 1 if str(card.get("rarity","")) == "legendary" else 2
 			if copies < max_copies and collection.get_count(id) >= copies + 1:
 				card_ids.append(id)
 			i += 1
@@ -154,25 +175,37 @@ func _refresh_info() -> void:
 
 func _refresh_collection() -> void:
 	cards_list.clear()
+	var q: String = search_edit.text.strip_edges().to_lower() if search_edit != null else ""
+	var ff: String = faction_filter.get_item_text(faction_filter.selected) if faction_filter != null else "ALL"
+	var rf: String = rarity_filter.get_item_text(rarity_filter.selected) if rarity_filter != null else "ALL"
+	var tf: String = type_filter.get_item_text(type_filter.selected) if type_filter != null else "ALL"
 	for c in db.all_cards():
 		var d: Dictionary = c
-		var id := str(d.get("id",""))
-		var count := collection.get_count(id)
-		var label := "[%s] %s (%s/%s) x%d - %s" % [str(d.get("faction","")), str(d.get("name","")), str(d.get("type","")), str(d.get("rarity","")), count, id]
+		var id: String = str(d.get("id",""))
+		var name_s: String = str(d.get("name",""))
+		var fac_s: String = str(d.get("faction",""))
+		var rar_s: String = str(d.get("rarity",""))
+		var typ_s: String = str(d.get("type",""))
+		if ff != "ALL" and fac_s != ff: continue
+		if rf != "ALL" and rar_s != rf: continue
+		if tf != "ALL" and typ_s != tf: continue
+		if q != "" and not name_s.to_lower().contains(q) and not id.to_lower().contains(q): continue
+		var count: int = int(collection.get_count(id))
+		var label: String = "[%s] %s (%s/%s) x%d - %s" % [fac_s, name_s, typ_s, rar_s, count, id]
 		cards_list.add_item(label)
 		cards_list.set_item_metadata(cards_list.item_count - 1, id)
 
 func _refresh_decks() -> void:
 	deck_list.clear()
-	var selected := decks.selected_deck_id
-	var selected_idx := -1
+	var selected: String = decks.selected_deck_id
+	var selected_idx: int = -1
 	for i in range(decks.list_decks().size()):
 		var d: Dictionary = decks.list_decks()[i]
-		var id := str(d.get("id",""))
-		var name := str(d.get("name",""))
-		var fac := str(d.get("faction",""))
-		var count := (d.get("cards", []) as Array).size()
-		var mark := "*" if id == selected else " "
+		var id: String = str(d.get("id",""))
+		var name: String = str(d.get("name",""))
+		var fac: String = str(d.get("faction",""))
+		var count: int = (d.get("cards", []) as Array).size()
+		var mark: String = "*" if id == selected else " "
 		deck_list.add_item("%s %s [%s] (%d)" % [mark, name, fac, count])
 		deck_list.set_item_metadata(i, id)
 		if id == selected:
@@ -185,16 +218,16 @@ func _refresh_decks() -> void:
 		_on_deck_selected(0)
 
 func _current_deck() -> Dictionary:
-	var sel := deck_list.get_selected_items()
+	var sel: PackedInt32Array = deck_list.get_selected_items()
 	if sel.size() == 0: return {}
 	var id := str(deck_list.get_item_metadata(sel[0]))
 	return decks.get_deck(id)
 
 func _on_deck_selected(index: int) -> void:
-	var id := str(deck_list.get_item_metadata(index))
-	var d := decks.get_deck(id)
+	var id: String = str(deck_list.get_item_metadata(index))
+	var d: Dictionary = decks.get_deck(id)
 	deck_name_edit.text = str(d.get("name", ""))
-	var fac := str(d.get("faction", "UNE"))
+	var fac: String = str(d.get("faction", "UNE"))
 	for i in range(faction_option.item_count):
 		if faction_option.get_item_text(i) == fac:
 			faction_option.select(i)
@@ -203,15 +236,15 @@ func _on_deck_selected(index: int) -> void:
 func _refresh_deck_cards(deck: Dictionary) -> void:
 	deck_cards_list.clear()
 	for raw in deck.get("cards", []):
-		var id := str(raw)
-		var c := db.get_card(id)
-		var name := str(c.get("name", id)) if not c.is_empty() else id
+		var id: String = str(raw)
+		var c: Dictionary = db.get_card(id)
+		var name: String = str(c.get("name", id)) if not c.is_empty() else id
 		deck_cards_list.add_item(name)
 		deck_cards_list.set_item_metadata(deck_cards_list.item_count - 1, id)
 
 func _on_collection_activated(index: int) -> void:
-	var card_id := str(cards_list.get_item_metadata(index))
-	var deck := _current_deck()
+	var card_id: String = str(cards_list.get_item_metadata(index))
+	var deck: Dictionary = _current_deck()
 	if deck.is_empty():
 		status_label.text = "Crea o selecciona un mazo primero."; return
 	var cards: Array = (deck.get("cards", []) as Array).duplicate()
@@ -226,7 +259,7 @@ func _on_collection_activated(index: int) -> void:
 	_save_all(); _refresh_all(); status_label.text = "Carta añadida."
 
 func _on_deck_card_activated(index: int) -> void:
-	var deck := _current_deck()
+	var deck: Dictionary = _current_deck()
 	if deck.is_empty(): return
 	var cards: Array = (deck.get("cards", []) as Array).duplicate()
 	if index < 0 or index >= cards.size(): return
@@ -235,15 +268,15 @@ func _on_deck_card_activated(index: int) -> void:
 	_save_all(); _refresh_all(); status_label.text = "Carta quitada."
 
 func _new_deck() -> void:
-	var fac := faction_option.get_item_text(faction_option.selected)
-	var d := decks.create_deck(deck_name_edit.text if deck_name_edit.text != "" else "Nuevo mazo", fac, [])
+	var fac: String = faction_option.get_item_text(faction_option.selected)
+	var d: Dictionary = decks.create_deck(deck_name_edit.text if deck_name_edit.text != "" else "Nuevo mazo", fac, [])
 	decks.select_deck(str(d.get("id","")))
 	_save_all(); _refresh_all(); status_label.text = "Mazo creado."
 
 func _save_current_deck() -> void:
-	var deck := _current_deck()
+	var deck: Dictionary = _current_deck()
 	if deck.is_empty(): return
-	var fac := faction_option.get_item_text(faction_option.selected)
+	var fac: String = faction_option.get_item_text(faction_option.selected)
 	var cards: Array = (deck.get("cards", []) as Array).duplicate()
 	deck["faction"] = fac
 	deck["name"] = deck_name_edit.text
@@ -257,13 +290,13 @@ func _save_current_deck() -> void:
 	_save_all(); _refresh_all(); status_label.text = "Mazo guardado y válido."
 
 func _delete_deck() -> void:
-	var deck := _current_deck()
+	var deck: Dictionary = _current_deck()
 	if deck.is_empty(): return
 	decks.delete_deck(str(deck.get("id","")))
 	_save_all(); _refresh_all(); status_label.text = "Mazo borrado."
 
 func _select_deck() -> void:
-	var deck := _current_deck()
+	var deck: Dictionary = _current_deck()
 	if deck.is_empty(): return
 	decks.select_deck(str(deck.get("id","")))
 	_save_all(); _refresh_all(); status_label.text = "Mazo seleccionado para combate."
@@ -274,7 +307,7 @@ func _grant_starter() -> void:
 	_save_all(); _refresh_all(); status_label.text = "Starter/debug: +2 copias de todas las cartas."
 
 func _buy_pack() -> void:
-	var price := economy.pack_price()
+	var price: int = economy.pack_price()
 	if not economy.can_afford(price):
 		status_label.text = "No tienes suficientes CG."; return
 	var spend: Dictionary = economy.spend_credits(price, "buy_pack")

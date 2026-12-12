@@ -25,3 +25,12 @@
 - Sistemas base: SaveSystem, CollectionSystem, DeckSystem, EconomySystem, PackSystem, ProgressionSystem.
 - Config economía game/data/economy_config.json.
 - Tests parciales para UI smoke, AI, colección/mazos, economía/sobres.
+
+
+## [Unreleased] - Phase 9/10/11 partial closure
+- Added Python balance simulator (	ools/sim/) with reproducible seeds, configurable factions/difficulties/deck files, batch simulation, CSV/JSON reports, and config comparison.
+- Added simulation tests (	ools/run_sim_tests.py) and equivalence fixture (game/tests/fixtures/sim_equivalence.json) replayed by GDScript tests.
+- Improved combat/meta UI: navigation fixes, deck selection in combat, match reward/progression hookup, collection filters/search, mission claim credits economy integration.
+- Hardened SaveSystem (tmp verify + flush + backup recovery) and added persistence audit tests.
+- Added GUI capture script and generated runtime screenshots (	ools/screenshots/).
+- Blocked by environment: no Android SDK/JDK/export templates; no validated APK/Windows export artifact produced.

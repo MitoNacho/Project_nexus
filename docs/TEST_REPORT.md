@@ -1,40 +1,46 @@
-# TEST REPORT — Project Nexus
+# TEST REPORT ? Project Nexus
 
-## Última ejecución
+## ?ltima ejecuci?n (real)
 - Fecha: 2026-12-12
-- Fase: validación de regresión tras bases parciales 3/5/6/7
-- Comando: Godot_v4.3-stable_win64_console.exe --headless --path game -s res://tests/run_tests.gd
-- Resultado: PASS (307 passed, 0 failed)
+- Comando GDScript: `C:\Users\Nacho\AppData\Local\Temp\opencode\godot\Godot_v4.3-stable_win64_console.exe --headless --path game -s res://tests/run_tests.gd`
+- Resultado GDScript: **PASS (340 passed, 0 failed)**
+- Comando Python: `python -m tools.run_sim_tests`
+- Resultado Python: **PASS (12 passed, 0 failed)**
 
-## Suites añadidas (parciales)
-| Suite | Resultado |
-|---|---|
-| phase3_ui_smoke (carga/instancia escenas, engine/db inicializados) | PASS |
-| phase5_ai (easy/normal/hard completan partidas, acciones legales) | PASS |
-| phase6_collection_deck (starter, add/remove, validación mazo, save/load) | PASS |
-| phase7_economy_packs (config, créditos, no overspend, no duplicado recompensa, pack 5 cartas, rare+ garantizado, save/load) | PASS |
+## Suites a?adidas/actualizadas (cierre t?cnico)
+| Suite | Resultado | Detalle |
+|---|---|---|
+| smoke + core_sanity | PASS | Base proyecto Godot/headless. |
+| phase1_setup/play/combat/victory_fatigue/effects/full_game | PASS | Motor de combate y reglas base. |
+| phase2_cards | PASS | Cat?logo 50 cartas + validaci?n. |
+| phase3_ui_smoke | PASS | Carga/instancia escenas principales. |
+| phase5_ai | PASS | IA easy/normal/hard termina partidas y juega legal. |
+| phase6_collection_deck | PASS | Colecci?n/mazo/validaci?n/save-load. |
+| phase7_economy_packs | PASS | Econom?a/sobres/duplicados/save-load. |
+| phase9_sim_equivalence_fixture (GDScript) | PASS | 2 casos scriptados generados por Python (`shuffle_decks=false`) con mismo resultado final. |
+| phase10_persistence_audit (GDScript) | PASS | Roundtrip sistemas; corrupci?n primaria->backup; archivo vac?o; tmp residual; recompensa duplicada bloqueada tras reinicio. |
+| tools.run_sim_tests (Python) | PASS | Determinismo por seed, 30 sims mixtas, CSV/JSON, comparaci?n, invariantes, l?mites de copias, sanity IA. |
 
-## Detalle Fase 2
-| Test/área | Resultado |
-|---|---|
-| Carga 
-es://data/cards/core_set.json | PASS |
-| Conteo catálogo = 50 | PASS |
-| Sin errores de validación | PASS |
-| IDs representativos presentes (UNE/XENOS/NEXUS/NEUTRAL) | PASS |
-| Conteo por facción 14/14/14/8 | PASS |
-| Mínimos de tipo (units/tech) | PASS |
-| Cobertura de 6 efectos (damage/aoe/heal/draw/shield/buff) | PASS |
-| Sin IDs duplicados | PASS |
-| Campos básicos saneados | PASS |
-| Rechazo carta inválida | PASS |
-| Rechazo ID duplicado | PASS |
-| Rechazo efecto desconocido | PASS |
-| Partida inicia con mazos del catálogo y progresa turnos | PASS |
+## Simulaci?n/balance (evidencia)
+- Comando: `python -m tools.sim.simulator --games 200 --seed 12345 --p0-faction UNE --p1-faction XENOS --difficulty0 normal --difficulty1 normal --out tools/reports --label baseline_une_vs_xenos_n_n`
+- Resumen: 200 partidas, UNE 66% (132) vs XENOS 34% (68), empates 0, avg turns 13.03, p90 18, max 25.
+- Artefactos: `tools/reports/baseline_une_vs_xenos_n_n.json`, `.csv` (summary/cards/games).
 
-## Regresiones
-- Fase 0 (smoke/core_sanity): PASS
-- Fase 1 (phase1_*): PASS
+## Validaci?n visual (runtime Godot)
+- Comando: `C:\Users\Nacho\AppData\Local\Temp\opencode\godot\Godot_v4.3-stable_win64_console.exe --path game --script res://tests/gui_capture.gd`
+- Resultado: capturas generadas en `tools/screenshots/`:
+  - `main_menu.png`
+  - `meta.png`
+  - `combat_start.png`
+  - `combat_card_selected.png`
+  - `combat_after_end_turn.png`
+- Limitaci?n: validaci?n automatizada de render/arranque de escenas y acciones b?sicas; **no** sustituye playtest manual humano completo ni prueba en Android t?ctil real.
+
+## Exportaci?n
+- Intento Windows export: `--headless --path game --export-release "Windows Desktop" C:\Users\Nacho\project_nexus\build\windows\ProjectNexus.exe`
+- Resultado: **FALL? por entorno**. Falta plantilla `windows_release_x86_64.exe` en `%APPDATA%\Godot\export_templates\4.3.stable\` y falta configurar `rcedit`.
+- Android: **NO EJECUTADO**. Faltan export templates Android, JDK/`javac` y Android SDK/`adb`.
+- Estado: no existe artefacto `.exe`/`.apk` validado.
 
 ## Historial
 | Fecha | Fase | Suite | Resultado | Detalle |
@@ -43,3 +49,4 @@ es://data/cards/core_set.json | PASS |
 | 2026-12-11 | 1 | smoke + core_sanity + phase1_* | PASS | 92/92 |
 | 2026-12-12 | 2 | + phase2_cards | PASS | 121/121 |
 | 2026-12-12 | 3/5/6/7 parcial | + phase3_ui_smoke + phase5_ai + phase6_collection_deck + phase7_economy_packs | PASS | 307/307 |
+| 2026-12-12 | 9/10 + integraci?n | + phase9_sim_equivalence_fixture + phase10_persistence_audit + python sim tests | PASS | 340/340 GDScript, 12/12 Python |

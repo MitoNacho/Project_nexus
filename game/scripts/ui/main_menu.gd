@@ -2,10 +2,10 @@ extends Control
 
 ## Main menu.
 
-@onready var play_button: Button = /PlayButton
-@onready var collection_button: Button = /CollectionButton
-@onready var packs_button: Button = /PacksButton
-@onready var quit_button: Button = /QuitButton
+@onready var play_button: Button = $VBox/PlayButton
+@onready var collection_button: Button = $VBox/CollectionButton
+@onready var packs_button: Button = $VBox/PacksButton
+@onready var quit_button: Button = $VBox/QuitButton
 
 
 func _ready() -> void:

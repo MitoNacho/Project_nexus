@@ -25,20 +25,29 @@ static func save_json(name: String, data: Dictionary) -> Dictionary:
 		"saved_at": Time.get_datetime_string_from_system(),
 		"data": data,
 	}
-	var json_text := JSON.stringify(payload, "\t")
+	var json_text := JSON.stringify(payload, "	")
 	var file := FileAccess.open(tmp_path, FileAccess.WRITE)
 	if file == null:
 		return {"ok": false, "reason": "cannot_open_tmp"}
 	file.store_string(json_text)
+	file.flush()
 	file.close()
+	# verify tmp before replacing primary
+	var verify_text := FileAccess.get_file_as_string(tmp_path)
+	var parsed = JSON.parse_string(verify_text)
+	if typeof(parsed) != TYPE_DICTIONARY:
+		if FileAccess.file_exists(tmp_path):
+			DirAccess.remove_absolute(tmp_path)
+		return {"ok": false, "reason": "tmp_verify_failed"}
 	# backup existing
 	if FileAccess.file_exists(path):
 		var old := FileAccess.get_file_as_string(path)
 		var bak := FileAccess.open(bak_path, FileAccess.WRITE)
 		if bak != null:
 			bak.store_string(old)
+			bak.flush()
 			bak.close()
-	# atomic-ish replace: remove then rename
+	# replace
 	if FileAccess.file_exists(path):
 		DirAccess.remove_absolute(path)
 	var err := DirAccess.rename_absolute(tmp_path, path)
@@ -48,6 +57,7 @@ static func save_json(name: String, data: Dictionary) -> Dictionary:
 		if f2 == null:
 			return {"ok": false, "reason": "rename_failed"}
 		f2.store_string(json_text)
+		f2.flush()
 		f2.close()
 	return {"ok": true, "path": path}
 

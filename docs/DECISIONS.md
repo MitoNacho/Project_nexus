@@ -14,3 +14,8 @@
 - **D-013 (UI/IA parcial):** Se implementó UI de combate y AI básica para desbloquear integración, pero las fases no se cierran hasta validar aceptación completa (UX/manual, integración total, exports).
 - **D-014 (Persistencia):** SaveSystem usa JSON en user://save/ con escritura temp+backup. Falta auditoría de corrupción/interrupción sobre todos los flujos.
 - **D-015 (Export):** Sin SDK/JDK/export templates en entorno; Fase 11 queda bloqueada por entorno. Se prioriza preparación y documentación.
+
+- **D-016 (Simulador Python):** Se implement? un simulador Python en 	ools/sim/ que replica las reglas del motor (fases, energ?a, fatiga, combate, efectos, IA). Se usa RNG Python con la misma secuencia de decisiones/mazo para reproducibilidad interna; la equivalencia de reglas se valida con fixture de acciones scriptadas ejecutada en Godot (game/tests/fixtures/sim_equivalence.json) y tests Python de invariantes/determinismo. No se declara equivalencia bit-a-bit de RNG con Godot.
+- **D-017 (shuffle_decks config):** CombatEngine.setup_game respeta state.config.shuffle_decks (default 	rue) para permitir escenarios deterministas de prueba/equivalencia sin cambiar el comportamiento normal.
+- **D-018 (Persistencia robusta):** SaveSystem hace lush()+close(), verifica JSON del .tmp antes de reemplazar, y mantiene .bak. Carga cae a backup/default ante corrupci?n o JSON inv?lido.
+- **D-019 (Validaci?n visual):** Se generaron capturas GUI automatizadas con runtime Godot (	ools/screenshots/*.png) mediante game/tests/gui_capture.gd. Esto valida render b?sico de escenas; no sustituye pruebas manuales de interacci?n humana completa en dispositivo.

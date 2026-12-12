@@ -552,7 +552,10 @@ func _grant_match_rewards_if_needed(winner: int) -> void:
 	prog.record_match(result)
 	prog.save_state()
 	if reward_res.get("ok", false):
-		_log("Recompensa: +%d CG (%s)" % [int(reward_res.get("amount", 0)) if reward_res.has("amount") else (100 if result == "win" else 35), result])
+		var bal: int = int(reward_res.get("balance", 0))
+		var gained: int = int((eco.config.get("rewards", {}) as Dictionary).get(result, 0))
+		_log("Recompensa aplicada (%s): +%d CG. Balance: %d CG" % [result, gained, bal])
+		status_text = ("Victoria!" if result == "win" else "Derrota.") + " +%d CG. Balance: %d CG" % [gained, bal]
 	else:
 		_log("Recompensa no aplicada: %s" % str(reward_res.get("reason","")))
 
