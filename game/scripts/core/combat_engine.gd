@@ -40,7 +40,8 @@ func setup_game(player0_deck: Array, player1_deck: Array, seed_value: int = 1, s
 		p.deck_card_ids.clear()
 		for c: Dictionary in p.deck:
 			p.deck_card_ids.append(str(c.get("id", "")))
-		deck.shuffle_deck(i)
+		if bool(state.config.get("shuffle_decks", true)):
+			deck.shuffle_deck(i)
 		deck.draw_starting_hand(i)
 
 	# Give player 1 initial state ready; start turn for current player.

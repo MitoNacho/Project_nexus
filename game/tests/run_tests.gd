@@ -11,6 +11,12 @@ const BoardManagerScript = preload("res://scripts/core/board_manager.gd")
 const ActionValidatorScript = preload("res://scripts/core/action_validator.gd")
 const EffectResolverScript = preload("res://scripts/cards/effect_resolver.gd")
 const CombatEngineScript = preload("res://scripts/core/combat_engine.gd")
+const CardDatabaseScript = preload("res://scripts/cards/card_database.gd")
+const SaveSystemScript = preload("res://scripts/systems/save_system.gd")
+const CollectionSystemScript = preload("res://scripts/systems/collection_system.gd")
+const DeckSystemScript = preload("res://scripts/systems/deck_system.gd")
+const EconomySystemScript = preload("res://scripts/systems/economy_system.gd")
+const ProgressionSystemScript = preload("res://scripts/systems/progression_system.gd")
 
 var _passed: int = 0
 var _failed: int = 0
@@ -32,6 +38,8 @@ func _init() -> void:
 	_run_suite("phase5_ai", _test_phase5_ai)
 	_run_suite("phase6_collection_deck", _test_phase6_collection_deck)
 	_run_suite("phase7_economy_packs", _test_phase7_economy_packs)
+	_run_suite("phase9_sim_equivalence_fixture", _test_phase9_sim_equivalence_fixture)
+	_run_suite("phase10_persistence_audit", _test_phase10_persistence_audit)
 
 	print("")
 	print("=== RESULTS: %d passed, %d failed ===" % [_passed, _failed])
@@ -817,6 +825,139 @@ func _test_phase6_collection_deck() -> void:
 	_assert_true(sr.get("ok", false), "collection save ok")
 	var lr: Dictionary = SaveSystem.load_json(save_name, {"owned": {}})
 	_assert_eq(int(((lr.get("data", {}) as Dictionary).get("owned", {}) as Dictionary).get("une_soldier", 0)), 2, "collection load ok")
+
+
+
+func _test_phase9_sim_equivalence_fixture() -> void:
+	print("  -- Phase 9 - Sim equivalence fixture (scripted cross-engine cases)")
+	var path := "res://tests/fixtures/sim_equivalence.json"
+	_assert_true(FileAccess.file_exists(path), "fixture exists")
+	if not FileAccess.file_exists(path):
+		return
+	var txt := FileAccess.get_file_as_string(path)
+	var parsed = JSON.parse_string(txt)
+	_assert_true(typeof(parsed) == TYPE_DICTIONARY, "fixture parses")
+	var cases = (parsed as Dictionary).get("cases", [])
+	_assert_true((cases as Array).size() >= 1, "fixture has cases")
+	var db = CardDatabaseScript.new()
+	var lr: Dictionary = db.load_from_file("res://data/cards/core_set.json")
+	_assert_true(bool(lr.get("ok", false)), "db loads for fixture")
+	for c in cases:
+		var case: Dictionary = c
+		_replay_sim_case(db, case)
+
+func _replay_sim_case(db, case: Dictionary) -> void:
+	var engine = CombatEngineScript.new()
+	engine.state.config["shuffle_decks"] = bool(case.get("shuffle_decks", false))
+	var d0 := _deck_from_ids(db, case.get("deck0_ids", []))
+	var d1 := _deck_from_ids(db, case.get("deck1_ids", []))
+	var sr: Dictionary = engine.setup_game(d0, d1, int(case.get("seed", 0)), 0)
+	_assert_true(bool(sr.get("ok", false)), "fixture setup ok: %s" % str(case.get("name", "")))
+	var actions: Array = case.get("actions", [])
+	for action_v in actions:
+		if engine.state.is_ended():
+			break
+		var action: Dictionary = action_v
+		var p := int(engine.state.current_player_index)
+		var atype := str(action.get("type", "end_turn"))
+		var res: Dictionary
+		if atype == "play_card":
+			res = engine.play_card(p, int(action.get("hand_index", -1)), action.get("target", {}))
+		elif atype == "attack":
+			res = engine.attack(p, int(action.get("attacker_board_index", -1)), action.get("target", {}))
+		else:
+			res = engine.end_turn(p)
+		if not bool(res.get("ok", false)) and atype != "end_turn":
+			engine.end_turn(p)
+	var exp: Dictionary = case.get("expected", {})
+	_assert_eq(int(engine.state.winner_index), int(exp.get("winner", -99)), "fixture winner %s" % str(case.get("name", "")))
+	_assert_eq(int(engine.state.turn_number), int(exp.get("turns", -99)), "fixture turns %s" % str(case.get("name", "")))
+	_assert_eq(int(engine.state.players[0].hp), int(exp.get("hp0", -999)), "fixture hp0 %s" % str(case.get("name", "")))
+	_assert_eq(int(engine.state.players[1].hp), int(exp.get("hp1", -999)), "fixture hp1 %s" % str(case.get("name", "")))
+	_assert_eq(bool(engine.state.is_ended()), bool(exp.get("ended", false)), "fixture ended %s" % str(case.get("name", "")))
+
+func _deck_from_ids(db, ids: Array) -> Array:
+	var deck: Array = []
+	for idv in ids:
+		var c: Dictionary = db.get_card(str(idv))
+		if c.is_empty():
+			push_error("Missing card id " + str(idv))
+		deck.append(c)
+	return deck
+func _test_phase10_persistence_audit() -> void:
+	print("  -- Phase 10 - Persistence audit")
+	# Save/load profile/collection/decks/economy/progression
+	_assert_true(SaveSystemScript.save_json("audit_profile", {"name":"Cmd","level":2}).get("ok", false), "save profile ok")
+	var pr: Dictionary = SaveSystemScript.load_json("audit_profile", {})
+	_assert_eq(str((pr.get("data", {}) as Dictionary).get("name", "")), "Cmd", "profile name roundtrip")
+	_assert_eq(int((pr.get("data", {}) as Dictionary).get("level", 0)), 2, "profile level roundtrip")
+
+	var col = CollectionSystemScript.new()
+	col.add_card("une_soldier", 2)
+	col.save_state()
+	var col2 = CollectionSystemScript.new(); col2.load_state()
+	_assert_eq(col2.get_count("une_soldier"), 2, "collection roundtrip")
+
+	var dk = DeckSystemScript.new()
+	var d: Dictionary = dk.create_deck("Audit", "UNE", ["une_soldier","une_soldier"])
+	dk.select_deck(str(d.get("id","")))
+	dk.save_state()
+	var dk2 = DeckSystemScript.new(); dk2.load_state()
+	_assert_eq(dk2.list_decks().size(), 1, "decks roundtrip count")
+	_assert_eq(str(dk2.get_selected_deck().get("name","")), "Audit", "selected deck roundtrip")
+
+	var eco = EconomySystemScript.new()
+	eco.load_config("res://data/economy_config.json")
+	eco.load_state()
+	eco.add_credits(123, "audit")
+	eco.save_state()
+	var eco2 = EconomySystemScript.new(); eco2.load_config("res://data/economy_config.json"); eco2.load_state()
+	_assert_true(eco2.get_balance() >= 123, "economy balance persisted")
+
+	var prog = ProgressionSystemScript.new(); prog.load_state(); prog.record_match("win"); prog.save_state()
+	var prog2 = ProgressionSystemScript.new(); prog2.load_state()
+	_assert_true(int(prog2.get_profile().get("wins",0)) >= 1, "progression wins persisted")
+
+	# corrupt primary -> backup recovery
+	_assert_true(SaveSystemScript.save_json("audit_corrupt", {"v":1}).get("ok", false), "save for corruption test")
+	_assert_true(SaveSystemScript.save_json("audit_corrupt", {"v":2}).get("ok", false), "save again creates backup")
+	# corrupt primary
+	var p := SaveSystemScript.path_for("audit_corrupt")
+	var f := FileAccess.open(p, FileAccess.WRITE)
+	f.store_string("{broken")
+	f.close()
+	var loaded: Dictionary = SaveSystemScript.load_json("audit_corrupt", {"v":0})
+	_assert_true(str(loaded.get("warning","")) == "primary_corrupt" or str(loaded.get("source","")) == "backup" or int((loaded.get("data",{}) as Dictionary).get("v",0)) in [1,2], "corrupt primary recovers from backup/default")
+
+	# incomplete file (empty) -> default/backup
+	var p2 := SaveSystemScript.path_for("audit_empty")
+	var f2 := FileAccess.open(p2, FileAccess.WRITE)
+	f2.store_string("")
+	f2.close()
+	var loaded2: Dictionary = SaveSystemScript.load_json("audit_empty", {"ok_default":true})
+	_assert_true(bool((loaded2.get("data",{}) as Dictionary).get("ok_default", false)) or str(loaded2.get("source","")) in ["backup","default"], "empty file falls back safely")
+
+	# interrupted save: tmp left behind should not break load of valid primary
+	_assert_true(SaveSystemScript.save_json("audit_tmp", {"stable":true}).get("ok", false), "save stable")
+	var tmp := SaveSystemScript.path_for("audit_tmp") + ".tmp"
+	var ft := FileAccess.open(tmp, FileAccess.WRITE)
+	ft.store_string("{incomplete")
+	ft.close()
+	var loaded3: Dictionary = SaveSystemScript.load_json("audit_tmp", {"stable":false})
+	_assert_true(bool((loaded3.get("data",{}) as Dictionary).get("stable", false)), "tmp junk does not break primary")
+
+	# duplicate reward prevention across restart
+	var eco3 = EconomySystemScript.new(); eco3.load_config("res://data/economy_config.json"); eco3.load_state()
+	var before: int = int(eco3.get_balance())
+	var r1: Dictionary = eco3.reward_match("win", "same_match")
+	eco3.save_state()
+	var after1: int = int(eco3.get_balance())
+	var eco4 = EconomySystemScript.new(); eco4.load_config("res://data/economy_config.json"); eco4.load_state()
+	var r2: Dictionary = eco4.reward_match("win", "same_match")
+	var after2: int = int(eco4.get_balance())
+	_assert_true(bool(r1.get("ok", false)), "first reward ok")
+	_assert_true(not bool(r2.get("ok", false)), "duplicate reward blocked after restart")
+	_assert_eq(after1, after2, "balance unchanged on duplicate")
 
 func _test_phase7_economy_packs() -> void:
 	var SaveSystem = load("res://scripts/systems/save_system.gd")
