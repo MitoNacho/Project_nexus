@@ -9,7 +9,7 @@ JSON parse messages from those cases are expected and those assertions passed.
 
 | Check | Result | Evidence |
 |---|---|---|
-| GDScript full regression | **PASS — 394 passed, 0 failed** | `game/tests/run_tests.gd` |
+| GDScript full regression | **PASS — 398 passed, 0 failed** | `game/tests/run_tests.gd` |
 | Python simulation suite | **PASS — 12 passed, 0 failed** | `python -m tools.run_sim_tests` |
 | UI interaction flow | **PASS — 17 passed, 0 failed** | `game/tools_ui_flow_check.gd`; collection, deck creation, autocomplete/save/select/delete, enlarged view, and tabs |
 | Responsive/touch layout | **PASS — 0 issues** | `game/tools_layout_audit.gd`; 720×1280, 874×1280, 1080×1280 logical viewports |
@@ -29,6 +29,8 @@ the image-check summary is `tools/reports/phase13_screenshots.json`.
   recovery. All cases passed after Phase 13.
 - The new presentation tests verify all 50 card art paths, rarity rendering,
   shared button styles, and that disabled effects create no decorative nodes.
+- Scene-transition regression navigates menu → collection → menu and verifies
+  that the transition cover is removed after each successful scene load.
 - The engine, card definitions, AI, and economy configuration were not changed
   for Phase 13. Only the UI, settings, card database art lookup, pack UI, and
   presentation tests were touched.
@@ -46,6 +48,15 @@ Android artifact was not rebuilt. No application was published or deployed.
 
 - Command: `Godot_v4.3-stable_win64_console.exe --headless --path game --export-release "Windows Desktop" build/windows/ProjectNexus.exe`
 - Result: **PASS — Windows Desktop export completed**.
-- Artifact: `build/windows/ProjectNexus.exe` (92,091,632 bytes; generated 2026-12-13).
+- Artifact: `build/windows/ProjectNexus.exe` (92,086,352 bytes; regenerated 2026-12-13 after the scene-transition fix).
 - This export includes the Phase 13 scenes, scripts, fonts, and images. The
   Android artifact was not rebuilt in this refresh.
+
+## Scene navigation fix — 2026-12-13
+
+- Fixed the transition overlay to wait for the next scene to load, fade away,
+  and free itself after successful scene changes. Failed changes now also remove
+  the overlay and report the Godot error.
+- Regression result after the fix: **398/398 GDScript tests passed**,
+  including menu → collection → menu and transition-cover cleanup.
+- The Windows export was refreshed with this fix; the Android export remains the earlier Phase 11 artifact.

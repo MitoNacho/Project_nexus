@@ -252,11 +252,15 @@ static func fade_to_scene(tree: SceneTree, scene_path: String, color: Color = Co
 	t.tween_property(rect, "color:a", 1.0, 0.22)
 	await t.finished
 	var err := tree.change_scene_to_file(scene_path)
-	if err != OK:
-		rect.color.a = 1.0
-		var t2 := tree.create_tween()
-		t2.tween_property(rect, "color:a", 0.0, 0.2)
-		t2.tween_callback(layer.queue_free)
+	if err == OK:
+		# SceneTree replaces current_scene at the end of the frame. Keep the
+		# transition cover up until the new screen is ready, then reveal it.
+		await tree.process_frame
+	else:
+		push_error("Unable to change scene to %s (error %d)" % [scene_path, err])
+	var fade_out := tree.create_tween()
+	fade_out.tween_property(rect, "color:a", 0.0, 0.2)
+	fade_out.tween_callback(layer.queue_free)
 
 
 static func count_up(label: Label, from_value: int, to_value: int, duration: float = 0.5,

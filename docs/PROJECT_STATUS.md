@@ -36,7 +36,7 @@
 | 13.4 Animations and effects | COMPLETED | Event-driven feedback and FX/reduced-motion controls. |
 | 13.5 Main menu and metagame | COMPLETED | Runtime captures for menu, collection, decks, packs, and missions. |
 | 13.6 Responsive integration | COMPLETED | Layout audit passed at 720×1280, 874×1280, and 1080×1280. |
-| 13.7 QA and regression | COMPLETED | 394 GDScript, 12 Python, 17 UI-flow checks, 13 screenshot checks passed. |
+| 13.7 QA and regression | COMPLETED | 398 GDScript, 12 Python, 17 UI-flow checks, 13 screenshot checks passed; scene transitions are covered. |
 
 ## Screenshots and technical notes
 

@@ -43,6 +43,7 @@ func _init() -> void:
 	_run_suite("phase9_sim_equivalence_fixture", _test_phase9_sim_equivalence_fixture)
 	_run_suite("phase10_persistence_audit", _test_phase10_persistence_audit)
 	await _run_suite_async("phase13_ui_presentation", _test_phase13_ui_presentation)
+	await _run_suite_async("phase13_scene_transitions", _test_phase13_scene_transitions)
 
 	print("")
 	print("=== RESULTS: %d passed, %d failed ===" % [_passed, _failed])
@@ -1147,3 +1148,32 @@ func _test_phase13_ui_presentation() -> void:
 	_assert_true(UIFxScript.visual_fx_enabled, "settings re-enable visual effects")
 	fx_layer.queue_free()
 	await create_timer(0.01).timeout
+
+
+func _test_phase13_scene_transitions() -> void:
+	UIFxScript.visual_fx_enabled = true
+	UIFxScript.reduced_motion = false
+	UITheme.pending_meta_tab = "collection"
+	var menu_scene: PackedScene = load("res://scenes/main_menu.tscn")
+	var menu: Control = menu_scene.instantiate()
+	get_root().add_child(menu)
+	current_scene = menu
+	await create_timer(0.1).timeout
+	menu._on_collection()
+	await create_timer(0.6).timeout
+	_assert_eq(current_scene.scene_file_path, "res://scenes/meta.tscn",
+		"menu navigation loads the collection scene")
+	_assert_true(not _has_scene_transition_cover(), "transition cover is removed after entering collection")
+	var meta = current_scene
+	meta._on_back()
+	await create_timer(0.6).timeout
+	_assert_eq(current_scene.scene_file_path, "res://scenes/main_menu.tscn",
+		"metagame back navigation returns to the menu")
+	_assert_true(not _has_scene_transition_cover(), "transition cover is removed after returning to menu")
+
+
+func _has_scene_transition_cover() -> bool:
+	for child in get_root().get_children():
+		if child is CanvasLayer and (child as CanvasLayer).layer == 128:
+			return true
+	return false

@@ -11,6 +11,7 @@
 
 ### Fixed
 - The global visual-effects preference now suppresses decorative effects across the UI and avoids combat animation waits; reduced motion uses immediate state presentation.
+- Scene transition covers now fade out and are removed after navigation, preventing the black overlay from hiding screens after a successful scene load.
 
 ## [Unreleased]
 ### Added
