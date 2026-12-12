@@ -39,5 +39,13 @@ the image-check summary is `tools/reports/phase13_screenshots.json`.
 
 Before Phase 13, the baseline was 340/340 GDScript tests and 12/12 Python
 simulation tests. The project recorded Windows and Android debug exports in
-Phase 11; export artifact validation is historical and was not repeated for
-this visual phase. No application was published or deployed.
+Phase 11. The Windows build was refreshed with the Phase 13 content below; the
+Android artifact was not rebuilt. No application was published or deployed.
+
+## Windows visual build refresh — 2026-12-13
+
+- Command: `Godot_v4.3-stable_win64_console.exe --headless --path game --export-release "Windows Desktop" build/windows/ProjectNexus.exe`
+- Result: **PASS — Windows Desktop export completed**.
+- Artifact: `build/windows/ProjectNexus.exe` (92,091,632 bytes; generated 2026-12-13).
+- This export includes the Phase 13 scenes, scripts, fonts, and images. The
+  Android artifact was not rebuilt in this refresh.

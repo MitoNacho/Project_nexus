@@ -52,8 +52,9 @@ boundary, accessibility settings, and verification tools are documented in
 - No physical Android device or emulator was attached for this phase. Android
   portrait/touch readiness was checked through project configuration and
   logical layout/touch-target audits, not device interaction.
-- Windows/Android export artifacts were generated in phase 11 and are recorded
-  in the historical test report; this phase did not rebuild or publish them.
+- The Windows export was regenerated with Phase 13 assets on 2026-12-13 at the
+  project owner's request. The Android debug artifact remains the phase 11
+  build; neither artifact was published.
 - Card illustrations are original procedural production placeholders rather
   than commissioned final artwork.
 
