@@ -77,6 +77,10 @@ func all_cards() -> Array:
 	return _cards.duplicate(true)
 
 
+func get_all_cards() -> Array:
+	return _cards.duplicate(true)
+
+
 func cards_by_faction(faction: String) -> Array:
 	var out: Array = []
 	for c in _cards:

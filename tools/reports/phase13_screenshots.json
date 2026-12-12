@@ -1,0 +1,158 @@
+{
+  "ok": true,
+  "screenshots": {
+    "phase13_main_menu.png": {
+      "width": 720,
+      "height": 1055,
+      "mean": 25.28,
+      "std": 29.69,
+      "unique_colours": 15374,
+      "cyan_share": 0.0013,
+      "gold_share": 0.0005,
+      "red_share": 0.0001
+    },
+    "phase13_collection.png": {
+      "width": 720,
+      "height": 1055,
+      "mean": 29.52,
+      "std": 33.34,
+      "unique_colours": 35538,
+      "cyan_share": 0.0,
+      "gold_share": 0.0008,
+      "red_share": 0.0004
+    },
+    "phase13_collection_preview.png": {
+      "width": 720,
+      "height": 1055,
+      "mean": 29.58,
+      "std": 33.37,
+      "unique_colours": 35669,
+      "cyan_share": 0.0,
+      "gold_share": 0.0008,
+      "red_share": 0.0004
+    },
+    "phase13_deck_builder.png": {
+      "width": 720,
+      "height": 1055,
+      "mean": 24.34,
+      "std": 27.71,
+      "unique_colours": 8036,
+      "cyan_share": 0.0008,
+      "gold_share": 0.0002,
+      "red_share": 0.0001
+    },
+    "phase13_missions.png": {
+      "width": 720,
+      "height": 1055,
+      "mean": 22.97,
+      "std": 32.93,
+      "unique_colours": 9636,
+      "cyan_share": 0.0131,
+      "gold_share": 0.0009,
+      "red_share": 0.0
+    },
+    "phase13_packs.png": {
+      "width": 720,
+      "height": 1055,
+      "mean": 20.27,
+      "std": 23.34,
+      "unique_colours": 12314,
+      "cyan_share": 0.0011,
+      "gold_share": 0.0007,
+      "red_share": 0.0
+    },
+    "phase13_pack_opening.png": {
+      "width": 720,
+      "height": 1055,
+      "mean": 33.18,
+      "std": 37.53,
+      "unique_colours": 33528,
+      "cyan_share": 0.0017,
+      "gold_share": 0.0043,
+      "red_share": 0.0018
+    },
+    "phase13_combat_start.png": {
+      "width": 720,
+      "height": 1055,
+      "mean": 25.6,
+      "std": 33.05,
+      "unique_colours": 13931,
+      "cyan_share": 0.0007,
+      "gold_share": 0.0,
+      "red_share": 0.0002
+    },
+    "phase13_combat_units.png": {
+      "width": 720,
+      "height": 1055,
+      "mean": 26.66,
+      "std": 36.05,
+      "unique_colours": 15932,
+      "cyan_share": 0.0032,
+      "gold_share": 0.0,
+      "red_share": 0.0004
+    },
+    "phase13_combat_targeting.png": {
+      "width": 720,
+      "height": 1055,
+      "mean": 27.35,
+      "std": 36.96,
+      "unique_colours": 19044,
+      "cyan_share": 0.0017,
+      "gold_share": 0.0,
+      "red_share": 0.007
+    },
+    "phase13_combat_effect.png": {
+      "width": 720,
+      "height": 1055,
+      "mean": 41.9,
+      "std": 35.18,
+      "unique_colours": 22780,
+      "cyan_share": 0.0017,
+      "gold_share": 0.0,
+      "red_share": 0.0067
+    },
+    "phase13_combat_enlarged_card.png": {
+      "width": 720,
+      "height": 1055,
+      "mean": 14.58,
+      "std": 20.19,
+      "unique_colours": 6275,
+      "cyan_share": 0.0001,
+      "gold_share": 0.0,
+      "red_share": 0.0002
+    },
+    "phase13_victory.png": {
+      "width": 720,
+      "height": 1055,
+      "mean": 30.15,
+      "std": 33.36,
+      "unique_colours": 26436,
+      "cyan_share": 0.002,
+      "gold_share": 0.0047,
+      "red_share": 0.0002
+    }
+  },
+  "checks": [
+    "phase13_main_menu.png: 720x1055 std=29.69",
+    "phase13_collection.png: 720x1055 std=33.34",
+    "phase13_collection_preview.png: 720x1055 std=33.37",
+    "phase13_deck_builder.png: 720x1055 std=27.71",
+    "phase13_missions.png: 720x1055 std=32.93",
+    "phase13_packs.png: 720x1055 std=23.34",
+    "phase13_pack_opening.png: 720x1055 std=37.53",
+    "phase13_combat_start.png: 720x1055 std=33.05",
+    "phase13_combat_units.png: 720x1055 std=36.05",
+    "phase13_combat_targeting.png: 720x1055 std=36.96",
+    "phase13_combat_effect.png: 720x1055 std=35.18",
+    "phase13_combat_enlarged_card.png: 720x1055 std=20.19",
+    "phase13_victory.png: 720x1055 std=33.36",
+    "phase13_combat_start.png vs phase13_combat_units.png: mean diff 3.56",
+    "phase13_combat_units.png vs phase13_combat_targeting.png: mean diff 3.98",
+    "phase13_combat_targeting.png vs phase13_combat_effect.png: mean diff 15.72",
+    "phase13_combat_units.png vs phase13_victory.png: mean diff 14.24",
+    "phase13_packs.png vs phase13_pack_opening.png: mean diff 13.73",
+    "phase13_collection.png vs phase13_deck_builder.png: mean diff 19.12",
+    "phase13_main_menu.png vs phase13_collection.png: mean diff 21.79"
+  ],
+  "failures": []
+}

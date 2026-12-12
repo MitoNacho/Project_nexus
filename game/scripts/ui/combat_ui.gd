@@ -1,15 +1,28 @@
 extends Control
 
-## Combat UI - connects player actions to CombatEngine.
-## Built mostly in code to keep scene simple and avoid fragile .tscn edits.
+## Combat screen: presentation layer over CombatEngine.
+##
+## The engine resolves every action first. This script only mirrors the
+## resulting state and plays decorative effects from the returned events, so
+## animations can never change a match outcome.
 
+const UIThemeScript = preload("res://scripts/ui/ui_theme.gd")
 const CardViewScene = preload("res://scenes/components/card_view.tscn")
+const UnitViewScript = preload("res://scripts/ui/unit_view.gd")
 const CardDatabaseScript = preload("res://scripts/cards/card_database.gd")
 const CombatEngineScript = preload("res://scripts/core/combat_engine.gd")
 const AIControllerScript = preload("res://scripts/ai/ai_controller.gd")
 const DeckSystemScript = preload("res://scripts/systems/deck_system.gd")
 const EconomySystemScript = preload("res://scripts/systems/economy_system.gd")
 const ProgressionSystemScript = preload("res://scripts/systems/progression_system.gd")
+const SettingsSystemScript = preload("res://scripts/systems/settings_system.gd")
+
+const COMMANDERS := {
+	"UNE": {"name": "ALMIRANTA VOSS", "tagline": "Flota de la Unión Terrestre"},
+	"XENOS": {"name": "REINA KHARA", "tagline": "Enjambre biológico"},
+	"NEXUS": {"name": "NÚCLEO PRIME", "tagline": "Inteligencia autónoma"},
+	"NEUTRAL": {"name": "COMANDANTE LIBRE", "tagline": "Fuerzas independientes"},
+}
 
 var engine
 var db
@@ -22,511 +35,1292 @@ var status_text: String = ""
 var log_lines: Array = []
 var match_id: String = ""
 var reward_granted: bool = false
+var visual_fx_enabled: bool = true
 
-# UI refs
+var _settings
+var _busy: bool = false
+var _end_banner_shown: bool = false
+var _overlay: Control
+var _player_faction: String = "UNE"
+var _enemy_faction: String = "XENOS"
+var _player_views: Array = []
+var _enemy_views: Array = []
+var _hand_views: Array = []
+var _turn_announced: bool = false
+
+# Layout refs
+var root_box: VBoxContainer
 var top_bar: HBoxContainer
-var enemy_hp_label: Label
-var enemy_energy_label: Label
-var enemy_hand_label: Label
-var enemy_board_box: HBoxContainer
-var player_board_box: HBoxContainer
-var player_hand_box: HBoxContainer
-var player_hp_label: Label
-var player_energy_label: Label
-var player_hand_label: Label
 var turn_label: Label
+var turn_sub_label: Label
 var status_label: Label
+var target_hint_label: Label
 var end_turn_btn: Button
 var back_btn: Button
 var restart_btn: Button
 var difficulty_btn: OptionButton
+var fx_btn: Button
+var log_btn: Button
+var settings_btn: Button
+var log_panel: PanelContainer
 var log_label: RichTextLabel
-var target_hint_label: Label
+var hand_scroll: ScrollContainer
+var player_hand_box: HBoxContainer
+var hand_count_label: Label
+var draw_pile_count: Label
+var energy_value_label: Label
+var deck_count_label: Label
+
+var enemy_commander_panel: PanelContainer
+var player_commander_panel: PanelContainer
+var enemy_portrait: TextureRect
+var player_portrait: TextureRect
+var enemy_commander_name: Label
+var player_commander_name: Label
+var enemy_commander_tag: Label
+var player_commander_tag: Label
+var enemy_hp_label: Label
+var player_hp_label: Label
+var enemy_hp_bar: ProgressBar
+var player_hp_bar: ProgressBar
+var enemy_shield_chip: PanelContainer
+var player_shield_chip: PanelContainer
+var enemy_shield_label: Label
+var player_shield_label: Label
+var enemy_energy_label: Label
+var player_energy_label: Label
+var enemy_pips: HBoxContainer
+var player_pips: HBoxContainer
+var enemy_hand_label: Label
+var player_hand_label: Label
+var enemy_board_box: HBoxContainer
+var player_board_box: HBoxContainer
+var enemy_board_empty: Label
+var player_board_empty: Label
+var enemy_board_count: Label
+var player_board_count: Label
+var enemy_board_zone: PanelContainer
+var player_board_zone: PanelContainer
+var fx_layer: Control
+var banner_layer: Control
+
+var _enemy_cmd_style: StyleBoxFlat
+var _player_cmd_style: StyleBoxFlat
+var _enemy_cmd_targetable: bool = false
+var _player_cmd_targetable: bool = false
 
 
 func _ready() -> void:
+	_settings = SettingsSystemScript.load_and_apply()
+	visual_fx_enabled = _settings.visual_fx_enabled()
+	UITheme.apply_theme(self)
 	_build_ui()
 	_start_new_game()
 
 
+# ---------------------------------------------------------------------------
+# Layout
+# ---------------------------------------------------------------------------
+
 func _build_ui() -> void:
 	anchor_right = 1
 	anchor_bottom = 1
-	var bg := ColorRect.new()
+	mouse_filter = Control.MOUSE_FILTER_STOP
+
+	var bg := TextureRect.new()
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.color = Color(0.04, 0.06, 0.12, 1)
+	if ResourceLoader.exists("res://assets/backgrounds/board_bg.png"):
+		bg.texture = load("res://assets/backgrounds/board_bg.png")
+	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
 
-	var root := VBoxContainer.new()
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.offset_left = 8
-	root.offset_top = 8
-	root.offset_right = -8
-	root.offset_bottom = -8
-	root.add_theme_constant_override("separation", 6)
-	add_child(root)
+	var tint := ColorRect.new()
+	tint.set_anchors_preset(Control.PRESET_FULL_RECT)
+	tint.color = Color(0.01, 0.03, 0.07, 0.34)
+	tint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(tint)
 
+	var safe := MarginContainer.new()
+	safe.set_anchors_preset(Control.PRESET_FULL_RECT)
+	for side in ["left", "right", "top", "bottom"]:
+		safe.add_theme_constant_override("margin_" + side, 12)
+	add_child(safe)
+
+	root_box = VBoxContainer.new()
+	root_box.add_theme_constant_override("separation", 7)
+	safe.add_child(root_box)
+
+	_build_top_bar()
+	_build_commander_strip(false)
+	_build_board_zone(false)
+	_build_divider()
+	_build_board_zone(true)
+	_build_commander_strip(true)
+	_build_hand_area()
+	_build_footer()
+
+	fx_layer = Control.new()
+	fx_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fx_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fx_layer.z_index = 25
+	add_child(fx_layer)
+
+	banner_layer = Control.new()
+	banner_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	banner_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	banner_layer.z_index = 40
+	add_child(banner_layer)
+
+	_build_log_panel()
+
+
+func _build_top_bar() -> void:
 	top_bar = HBoxContainer.new()
 	top_bar.add_theme_constant_override("separation", 8)
-	root.add_child(top_bar)
+	root_box.add_child(top_bar)
 
 	back_btn = Button.new()
-	back_btn.text = "Menú"
+	back_btn.text = "‹ MENÚ"
+	back_btn.custom_minimum_size = Vector2(86, 54)
+	back_btn.focus_mode = Control.FOCUS_NONE
+	UITheme.style_button(back_btn, "secondary")
 	back_btn.pressed.connect(_on_back)
 	top_bar.add_child(back_btn)
 
-	restart_btn = Button.new()
-	restart_btn.text = "Reiniciar"
-	restart_btn.pressed.connect(_start_new_game)
-	top_bar.add_child(restart_btn)
+	var title_box := VBoxContainer.new()
+	title_box.add_theme_constant_override("separation", -3)
+	title_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top_bar.add_child(title_box)
+	var title := UITheme.make_label("NEXUS // COMBATE", 22, UITheme.COLOR_TEXT, true)
+	title_box.add_child(title)
+	var subtitle := UITheme.make_label("Protocolo de confrontación orbital", 12, UITheme.COLOR_TEXT_DIM)
+	title_box.add_child(subtitle)
 
 	difficulty_btn = OptionButton.new()
-	difficulty_btn.add_item("Fácil", 0)
-	difficulty_btn.add_item("Normal", 1)
-	difficulty_btn.add_item("Difícil", 2)
+	difficulty_btn.add_item("FÁCIL", 0)
+	difficulty_btn.add_item("NORMAL", 1)
+	difficulty_btn.add_item("DIFÍCIL", 2)
 	difficulty_btn.select(1)
+	difficulty_btn.custom_minimum_size = Vector2(112, 54)
+	difficulty_btn.focus_mode = Control.FOCUS_NONE
+	UITheme.style_option(difficulty_btn)
+	difficulty_btn.add_theme_font_size_override("font_size", 16)
 	difficulty_btn.item_selected.connect(_on_difficulty_selected)
 	top_bar.add_child(difficulty_btn)
 
-	turn_label = Label.new()
-	turn_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var turn_pill := PanelContainer.new()
+	var pill_style := UITheme.panel_style(Color(0.03, 0.08, 0.15, 0.9), UITheme.with_alpha(UITheme.COLOR_CYAN, 0.55), 11, 1)
+	pill_style.content_margin_left = 10
+	pill_style.content_margin_right = 10
+	pill_style.content_margin_top = 3
+	pill_style.content_margin_bottom = 3
+	turn_pill.add_theme_stylebox_override("panel", pill_style)
+	top_bar.add_child(turn_pill)
+	var turn_box := VBoxContainer.new()
+	turn_box.add_theme_constant_override("separation", -4)
+	turn_pill.add_child(turn_box)
+	turn_label = UITheme.make_label("TURNO 1", 17, UITheme.COLOR_CYAN, true)
 	turn_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	top_bar.add_child(turn_label)
+	turn_box.add_child(turn_label)
+	turn_sub_label = UITheme.make_label("TU TURNO", 11, UITheme.COLOR_TEXT_DIM)
+	turn_sub_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	turn_box.add_child(turn_sub_label)
+
+	fx_btn = Button.new()
+	fx_btn.text = "FX"
+	fx_btn.toggle_mode = true
+	fx_btn.button_pressed = visual_fx_enabled
+	fx_btn.custom_minimum_size = Vector2(58, 54)
+	fx_btn.focus_mode = Control.FOCUS_NONE
+	fx_btn.tooltip_text = "Activar o desactivar efectos visuales"
+	UITheme.style_button(fx_btn, "secondary")
+	fx_btn.toggled.connect(_on_fx_toggled)
+	top_bar.add_child(fx_btn)
+
+
+func _build_commander_strip(is_player: bool) -> void:
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(0, 116)
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var style := UITheme.panel_style(Color(0.05, 0.09, 0.17, 0.9),
+		UITheme.with_alpha(UITheme.faction_color(_player_faction if is_player else _enemy_faction), 0.65), 14, 1, 6)
+	panel.add_theme_stylebox_override("panel", style)
+	panel.pivot_offset = Vector2(360, 58)
+	panel.resized.connect(func(): panel.pivot_offset = panel.size * 0.5)
+	root_box.add_child(panel)
+
+	var margin := MarginContainer.new()
+	for side in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 10)
+	panel.add_child(margin)
+
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	margin.add_child(row)
+
+	var portrait_frame := PanelContainer.new()
+	portrait_frame.custom_minimum_size = Vector2(92, 92)
+	portrait_frame.add_theme_stylebox_override("panel", UITheme.panel_style(
+		Color(0.01, 0.03, 0.06, 0.95), UITheme.with_alpha(UITheme.COLOR_CYAN, 0.5), 12, 2))
+	row.add_child(portrait_frame)
+	var portrait := TextureRect.new()
+	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	portrait_frame.add_child(portrait)
+
+	var info := VBoxContainer.new()
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.add_theme_constant_override("separation", 1)
+	row.add_child(info)
+
+	var name_row := HBoxContainer.new()
+	name_row.add_theme_constant_override("separation", 8)
+	info.add_child(name_row)
+	var name_label := UITheme.make_label("COMANDANTE", 20, UITheme.COLOR_TEXT, true)
+	name_row.add_child(name_label)
+	name_row.add_child(UITheme.make_hspacer())
+	var shield_chip := _make_shield_chip()
+	name_row.add_child(shield_chip)
+
+	var tag_label := UITheme.make_label("", 12, UITheme.COLOR_TEXT_FAINT)
+	info.add_child(tag_label)
+
+	var hp_row := HBoxContainer.new()
+	hp_row.add_theme_constant_override("separation", 8)
+	info.add_child(hp_row)
+	var hp_icon := UITheme.make_icon(UITheme.icon_path("health"), 17)
+	hp_row.add_child(hp_icon)
+	var hp_bar := ProgressBar.new()
+	hp_bar.custom_minimum_size = Vector2(0, 18)
+	hp_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hp_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hp_bar.min_value = 0
+	hp_bar.max_value = 30
+	hp_bar.value = 30
+	hp_bar.show_percentage = false
+	hp_bar.add_theme_stylebox_override("background", UITheme.panel_style(Color(0.02, 0.05, 0.1), UITheme.COLOR_STROKE, 8, 1))
+	hp_row.add_child(hp_bar)
+	var hp_label := UITheme.make_label("30/30", 16, UITheme.COLOR_GREEN, true)
+	hp_label.custom_minimum_size = Vector2(66, 0)
+	hp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	hp_row.add_child(hp_label)
+
+	var energy_row := HBoxContainer.new()
+	energy_row.add_theme_constant_override("separation", 6)
+	info.add_child(energy_row)
+	var energy_label := UITheme.make_label("ENERGÍA 0/0", 12, UITheme.COLOR_CYAN, true)
+	energy_label.custom_minimum_size = Vector2(92, 0)
+	energy_row.add_child(energy_label)
+	var pips := HBoxContainer.new()
+	pips.add_theme_constant_override("separation", 3)
+	energy_row.add_child(pips)
+	energy_row.add_child(UITheme.make_hspacer())
+	var hand_label := UITheme.make_label("MANO 0 · MAZO 0", 12, UITheme.COLOR_TEXT_DIM)
+	energy_row.add_child(hand_label)
+
+	if is_player:
+		player_commander_panel = panel
+		_player_cmd_style = style
+		player_portrait = portrait
+		player_commander_name = name_label
+		player_commander_tag = tag_label
+		player_hp_bar = hp_bar
+		player_hp_label = hp_label
+		player_shield_chip = shield_chip
+		player_shield_label = shield_chip.get_child(0).get_child(1)
+		player_energy_label = energy_label
+		player_pips = pips
+		player_hand_label = hand_label
+		panel.gui_input.connect(func(ev): _on_commander_gui_input(ev, true))
+	else:
+		enemy_commander_panel = panel
+		_enemy_cmd_style = style
+		enemy_portrait = portrait
+		enemy_commander_name = name_label
+		enemy_commander_tag = tag_label
+		enemy_hp_bar = hp_bar
+		enemy_hp_label = hp_label
+		enemy_shield_chip = shield_chip
+		enemy_shield_label = shield_chip.get_child(0).get_child(1)
+		enemy_energy_label = energy_label
+		enemy_pips = pips
+		enemy_hand_label = hand_label
+		panel.gui_input.connect(func(ev): _on_commander_gui_input(ev, false))
+	panel.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+
+
+func _make_shield_chip() -> PanelContainer:
+	var chip := PanelContainer.new()
+	var style := UITheme.panel_style(Color(0.02, 0.06, 0.12, 0.9), UITheme.with_alpha(UITheme.COLOR_CYAN, 0.5), 8, 1)
+	style.content_margin_left = 6
+	style.content_margin_right = 8
+	style.content_margin_top = 1
+	style.content_margin_bottom = 1
+	chip.add_theme_stylebox_override("panel", style)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 4)
+	chip.add_child(row)
+	row.add_child(UITheme.make_icon(UITheme.icon_path("shield"), 15))
+	var l := UITheme.make_label("0", 14, UITheme.COLOR_CYAN, true)
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(l)
+	chip.hide()
+	return chip
+
+
+func _build_board_zone(is_player: bool) -> void:
+	var zone := PanelContainer.new()
+	zone.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	zone.custom_minimum_size = Vector2(0, 168)
+	var border_col := UITheme.with_alpha(UITheme.faction_color(_player_faction if is_player else _enemy_faction), 0.32)
+	zone.add_theme_stylebox_override("panel", UITheme.panel_style(Color(0.02, 0.05, 0.1, 0.52), border_col, 13, 1))
+	root_box.add_child(zone)
+
+	var margin := MarginContainer.new()
+	for side in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 8)
+	zone.add_child(margin)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 4)
+	margin.add_child(vbox)
+
+	var header := HBoxContainer.new()
+	header.add_theme_constant_override("separation", 8)
+	vbox.add_child(header)
+	var label := UITheme.make_label("TU DESPLIEGUE" if is_player else "ZONA ENEMIGA", 12,
+		UITheme.faction_color(_player_faction if is_player else _enemy_faction), true)
+	header.add_child(label)
+	header.add_child(UITheme.make_hspacer())
+	var count_label := UITheme.make_label("0/5", 12, UITheme.COLOR_TEXT_FAINT)
+	header.add_child(count_label)
+
+	var board_box := HBoxContainer.new()
+	board_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	board_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	board_box.add_theme_constant_override("separation", 8)
+	board_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	vbox.add_child(board_box)
+
+	var empty := UITheme.make_label("Sin unidades desplegadas", 14, UITheme.COLOR_TEXT_FAINT)
+	empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	empty.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	empty.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	empty.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	# Kept outside board_box so clearing unit views never frees this label.
+	vbox.add_child(empty)
+
+	if is_player:
+		player_board_zone = zone
+		player_board_box = board_box
+		player_board_empty = empty
+		player_board_count = count_label
+	else:
+		enemy_board_zone = zone
+		enemy_board_box = board_box
+		enemy_board_empty = empty
+		enemy_board_count = count_label
+
+
+func _build_divider() -> void:
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", UITheme.panel_style(
+		Color(0.03, 0.09, 0.16, 0.82), UITheme.with_alpha(UITheme.COLOR_CYAN, 0.6), 10, 1))
+	root_box.add_child(panel)
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 12)
+	margin.add_theme_constant_override("margin_right", 12)
+	margin.add_theme_constant_override("margin_top", 4)
+	margin.add_theme_constant_override("margin_bottom", 4)
+	panel.add_child(margin)
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 3)
+	margin.add_child(vbox)
+	var line_top := ColorRect.new()
+	line_top.color = UITheme.with_alpha(UITheme.COLOR_CYAN, 0.55)
+	line_top.custom_minimum_size = Vector2(0, 1)
+	vbox.add_child(line_top)
+	status_label = UITheme.make_label("Bienvenido a Project Nexus", 15, UITheme.COLOR_TEXT, true)
+	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vbox.add_child(status_label)
+	target_hint_label = UITheme.make_label("Selecciona una carta o una unidad.", 12, UITheme.COLOR_CYAN)
+	target_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	target_hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	vbox.add_child(target_hint_label)
+	var line_bottom := ColorRect.new()
+	line_bottom.color = UITheme.with_alpha(UITheme.COLOR_VIOLET, 0.45)
+	line_bottom.custom_minimum_size = Vector2(0, 1)
+	vbox.add_child(line_bottom)
+
+
+func _build_hand_area() -> void:
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(0, 232)
+	panel.add_theme_stylebox_override("panel", UITheme.panel_style(
+		Color(0.03, 0.06, 0.12, 0.86), UITheme.with_alpha(UITheme.COLOR_CYAN, 0.35), 14, 1, 6))
+	root_box.add_child(panel)
+	var margin := MarginContainer.new()
+	for side in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 8)
+	panel.add_child(margin)
+
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	margin.add_child(row)
+
+	# Draw pile
+	var pile := PanelContainer.new()
+	pile.custom_minimum_size = Vector2(78, 0)
+	pile.add_theme_stylebox_override("panel", UITheme.panel_style(
+		Color(0.01, 0.03, 0.07, 0.9), UITheme.with_alpha(UITheme.COLOR_VIOLET, 0.5), 11, 1))
+	row.add_child(pile)
+	var pile_v := VBoxContainer.new()
+	pile_v.alignment = BoxContainer.ALIGNMENT_CENTER
+	pile_v.add_theme_constant_override("separation", 2)
+	pile.add_child(pile_v)
+	var pile_icon := UITheme.make_icon(UITheme.icon_path("deck"), 34)
+	pile_icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	pile_v.add_child(pile_icon)
+	draw_pile_count = UITheme.make_label("0", 24, UITheme.COLOR_TEXT, true)
+	draw_pile_count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pile_v.add_child(draw_pile_count)
+	var pile_l := UITheme.make_label("MAZO", 10, UITheme.COLOR_TEXT_DIM)
+	pile_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pile_v.add_child(pile_l)
+
+	# Hand
+	var hand_side := VBoxContainer.new()
+	hand_side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hand_side.add_theme_constant_override("separation", 3)
+	row.add_child(hand_side)
+	var hand_header := HBoxContainer.new()
+	hand_header.add_theme_constant_override("separation", 8)
+	hand_side.add_child(hand_header)
+	hand_header.add_child(UITheme.make_label("TU MANO", 12, UITheme.COLOR_CYAN, true))
+	hand_header.add_child(UITheme.make_hspacer())
+	hand_count_label = UITheme.make_label("", 11, UITheme.COLOR_TEXT_FAINT)
+	hand_header.add_child(hand_count_label)
+
+	hand_scroll = ScrollContainer.new()
+	hand_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	hand_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	hand_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	UITheme.style_scroll(hand_scroll)
+	hand_side.add_child(hand_scroll)
+	player_hand_box = HBoxContainer.new()
+	player_hand_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	player_hand_box.add_theme_constant_override("separation", 7)
+	player_hand_box.alignment = BoxContainer.ALIGNMENT_BEGIN
+	hand_scroll.add_child(player_hand_box)
+
+	# End turn column
+	var action_col := VBoxContainer.new()
+	action_col.custom_minimum_size = Vector2(156, 0)
+	action_col.add_theme_constant_override("separation", 5)
+	row.add_child(action_col)
+
+	var orb := PanelContainer.new()
+	orb.custom_minimum_size = Vector2(0, 62)
+	var orb_style := UITheme.panel_style(Color(0.02, 0.08, 0.16, 0.95), UITheme.with_alpha(UITheme.COLOR_CYAN, 0.8), 12, 2, 8)
+	orb.add_theme_stylebox_override("panel", orb_style)
+	action_col.add_child(orb)
+	var orb_row := HBoxContainer.new()
+	orb_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	orb_row.add_theme_constant_override("separation", 6)
+	orb.add_child(orb_row)
+	orb_row.add_child(UITheme.make_icon(UITheme.icon_path("energy"), 26))
+	var orb_box := VBoxContainer.new()
+	orb_box.add_theme_constant_override("separation", -6)
+	orb_row.add_child(orb_box)
+	energy_value_label = UITheme.make_label("0/0", 24, UITheme.COLOR_CYAN, true)
+	orb_box.add_child(energy_value_label)
+	var orb_l := UITheme.make_label("ENERGÍA", 9, UITheme.COLOR_TEXT_DIM)
+	orb_box.add_child(orb_l)
 
 	end_turn_btn = Button.new()
-	end_turn_btn.text = "Terminar turno"
-	end_turn_btn.custom_minimum_size = Vector2(160, 44)
+	end_turn_btn.text = "FIN DE TURNO"
+	end_turn_btn.custom_minimum_size = Vector2(156, 66)
+	end_turn_btn.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	end_turn_btn.focus_mode = Control.FOCUS_NONE
+	end_turn_btn.add_theme_font_size_override("font_size", 19)
+	UITheme.style_button(end_turn_btn, "primary")
 	end_turn_btn.pressed.connect(_on_end_turn)
-	top_bar.add_child(end_turn_btn)
+	action_col.add_child(end_turn_btn)
 
-	var enemy_panel := _make_panel("ENEMY")
-	root.add_child(enemy_panel)
-	var enemy_v = enemy_panel.get_node("VBox")
-	enemy_hp_label = enemy_v.get_node("HP")
-	enemy_energy_label = enemy_v.get_node("Energy")
-	enemy_hand_label = enemy_v.get_node("Hand")
+	var menu_btn := Button.new()
+	menu_btn.text = "REINICIAR"
+	menu_btn.custom_minimum_size = Vector2(156, 48)
+	menu_btn.focus_mode = Control.FOCUS_NONE
+	UITheme.style_button(menu_btn, "secondary")
+	menu_btn.add_theme_font_size_override("font_size", 14)
+	menu_btn.pressed.connect(_start_new_game)
+	action_col.add_child(menu_btn)
 
-	var enemy_board_label := Label.new()
-	enemy_board_label.text = "Tablero enemigo (toca una unidad enemiga para atacar)"
-	root.add_child(enemy_board_label)
-	enemy_board_box = HBoxContainer.new()
-	enemy_board_box.custom_minimum_size = Vector2(0, 130)
-	enemy_board_box.add_theme_constant_override("separation", 6)
-	root.add_child(_wrap_scroll(enemy_board_box, 140))
 
-	status_label = Label.new()
-	status_label.text = "Bienvenido a Project Nexus"
-	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	root.add_child(status_label)
+func _build_footer() -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	root_box.add_child(row)
 
-	target_hint_label = Label.new()
-	target_hint_label.text = ""
-	target_hint_label.modulate = Color(0.6, 1.0, 0.8, 1)
-	root.add_child(target_hint_label)
+	log_btn = Button.new()
+	log_btn.text = "REGISTRO"
+	log_btn.custom_minimum_size = Vector2(104, 48)
+	log_btn.focus_mode = Control.FOCUS_NONE
+	UITheme.style_button(log_btn, "secondary")
+	log_btn.add_theme_font_size_override("font_size", 13)
+	log_btn.pressed.connect(_toggle_log)
+	row.add_child(log_btn)
 
-	var player_board_label := Label.new()
-	player_board_label.text = "Tu tablero (toca tu unidad para atacar)"
-	root.add_child(player_board_label)
-	player_board_box = HBoxContainer.new()
-	player_board_box.custom_minimum_size = Vector2(0, 130)
-	player_board_box.add_theme_constant_override("separation", 6)
-	root.add_child(_wrap_scroll(player_board_box, 140))
+	settings_btn = Button.new()
+	settings_btn.text = "AJUSTES"
+	settings_btn.custom_minimum_size = Vector2(96, 48)
+	settings_btn.focus_mode = Control.FOCUS_NONE
+	UITheme.style_button(settings_btn, "secondary")
+	settings_btn.add_theme_font_size_override("font_size", 13)
+	settings_btn.pressed.connect(_open_settings)
+	row.add_child(settings_btn)
 
-	var player_panel := _make_panel("PLAYER")
-	root.add_child(player_panel)
-	var player_v = player_panel.get_node("VBox")
-	player_hp_label = player_v.get_node("HP")
-	player_energy_label = player_v.get_node("Energy")
-	player_hand_label = player_v.get_node("Hand")
+	row.add_child(UITheme.make_hspacer())
 
-	var hand_label := Label.new()
-	hand_label.text = "Tu mano (toca una carta para jugarla)"
-	root.add_child(hand_label)
-	player_hand_box = HBoxContainer.new()
-	player_hand_box.custom_minimum_size = Vector2(0, 180)
-	player_hand_box.add_theme_constant_override("separation", 6)
-	root.add_child(_wrap_scroll(player_hand_box, 190))
+	deck_count_label = UITheme.make_label("MAZO 0 · DESCARTE 0", 12, UITheme.COLOR_TEXT_FAINT)
+	deck_count_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(deck_count_label)
 
+	var hint := UITheme.make_label("Toca una carta · mantén pulsado para ampliar", 12, UITheme.COLOR_TEXT_FAINT)
+	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(hint)
+
+
+func _build_log_panel() -> void:
+	log_panel = PanelContainer.new()
+	log_panel.anchor_left = 1.0
+	log_panel.anchor_right = 1.0
+	log_panel.anchor_top = 1.0
+	log_panel.anchor_bottom = 1.0
+	log_panel.offset_left = -408
+	log_panel.offset_top = -470
+	log_panel.offset_right = -16
+	log_panel.offset_bottom = -64
+	log_panel.z_index = 35
+	log_panel.add_theme_stylebox_override("panel", UITheme.panel_style(
+		Color(0.02, 0.05, 0.1, 0.96), UITheme.with_alpha(UITheme.COLOR_CYAN, 0.55), 12, 1, 10))
+	log_panel.hide()
+	add_child(log_panel)
+	var margin := MarginContainer.new()
+	for side in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 10)
+	log_panel.add_child(margin)
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 6)
+	margin.add_child(vbox)
+	var head := HBoxContainer.new()
+	vbox.add_child(head)
+	head.add_child(UITheme.make_label("REGISTRO DE COMBATE", 14, UITheme.COLOR_CYAN, true))
+	head.add_child(UITheme.make_hspacer())
+	var close_btn := Button.new()
+	close_btn.text = "CERRAR"
+	close_btn.custom_minimum_size = Vector2(80, 48)
+	close_btn.focus_mode = Control.FOCUS_NONE
+	UITheme.style_button(close_btn, "secondary")
+	close_btn.add_theme_font_size_override("font_size", 12)
+	close_btn.pressed.connect(_toggle_log)
+	head.add_child(close_btn)
 	log_label = RichTextLabel.new()
-	log_label.custom_minimum_size = Vector2(0, 90)
 	log_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	log_label.bbcode_enabled = false
 	log_label.scroll_following = true
-	root.add_child(log_label)
+	log_label.add_theme_font_override("normal_font", UITheme.font_regular())
+	log_label.add_theme_font_size_override("normal_font_size", 14)
+	log_label.add_theme_color_override("default_color", Color(0.82, 0.89, 1.0, 0.92))
+	vbox.add_child(log_label)
 
 
-func _make_panel(title: String) -> PanelContainer:
-	var panel := PanelContainer.new()
-	var v := VBoxContainer.new()
-	v.name = "VBox"
-	panel.add_child(v)
-	var t := Label.new()
-	t.text = title
-	t.name = "Title"
-	v.add_child(t)
-	var hp := Label.new(); hp.name = "HP"; v.add_child(hp)
-	var en := Label.new(); en.name = "Energy"; v.add_child(en)
-	var hand := Label.new(); hand.name = "Hand"; v.add_child(hand)
-	return panel
+func _toggle_log() -> void:
+	log_panel.visible = not log_panel.visible
+	if log_panel.visible:
+		_render_log()
 
 
-func _wrap_scroll(content: Control, min_h: int) -> ScrollContainer:
-	var sc := ScrollContainer.new()
-	sc.custom_minimum_size = Vector2(0, min_h)
-	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	sc.add_child(content)
-	return sc
-
+# ---------------------------------------------------------------------------
+# Match setup
+# ---------------------------------------------------------------------------
 
 func _start_new_game() -> void:
+	_busy = false
+	_end_banner_shown = false
+	_turn_announced = false
+	selected_hand_index = -1
+	selected_attacker_index = -1
+	_overlay = null
+	if banner_layer != null:
+		for c in banner_layer.get_children():
+			banner_layer.remove_child(c)
+			c.queue_free()
+	if log_panel != null:
+		log_panel.hide()
+
 	db = CardDatabaseScript.new()
 	var load_res: Dictionary = db.load_from_file("res://data/cards/core_set.json")
-	if not load_res.get("ok", false):
+	if not bool(load_res.get("ok", false)):
 		status_text = "Error cargando cartas: %s" % str(load_res.get("errors", []))
 		_update_ui()
 		return
-	engine = CombatEngineScript.new()
+
 	ai = AIControllerScript.new()
-	selected_hand_index = -1
-	selected_attacker_index = -1
-	log_lines.clear()
-	match_id = "m_%d_%d" % [Time.get_unix_time_from_system(), randi() % 100000]
-	reward_granted = false
+	engine = CombatEngineScript.new()
 
 	var p0_deck := _load_player_deck()
-	var p1_deck := _build_deck_for_faction("XENOS")
-	var sr: Dictionary = engine.setup_game(p0_deck, p1_deck, int(Time.get_unix_time_from_system()) % 100000, 0)
-	if not sr.get("ok", false):
-		status_text = "No se pudo iniciar partida: %s" % str(sr.get("reason", ""))
+	var p1_deck := _load_ai_deck(p0_deck)
+	if p0_deck.size() != 30 or p1_deck.size() != 30:
+		status_text = "No se pudieron construir mazos válidos."
+		_update_ui()
+		return
+
+	_player_faction = str((p0_deck[0] as Dictionary).get("faction", "UNE"))
+	_enemy_faction = str((p1_deck[0] as Dictionary).get("faction", "XENOS"))
+	for f in [_player_faction, _enemy_faction]:
+		if not COMMANDERS.has(f):
+			f = "NEUTRAL"
+
+	var seed := int(Time.get_unix_time_from_system()) % 1000000
+	match_id = "match_%d_%d" % [seed, randi() % 100000]
+	reward_granted = false
+	var res: Dictionary = engine.setup_game(p0_deck, p1_deck, seed, 0)
+	log_lines.clear()
+	if res.get("ok", false):
+		status_text = "Partida iniciada. Tu turno."
+		_log("Partida iniciada (seed %d)." % seed)
+		_log("Dificultad IA: %s" % ai_difficulty)
 	else:
-		status_text = "Partida iniciada. Tu turno. Dificultad: %s" % ai_difficulty
-		_log("Partida iniciada. UNE vs XENOS. IA: %s" % ai_difficulty)
+		status_text = "Error al iniciar: %s" % str(res)
 	_update_ui()
 
 
 func _load_player_deck() -> Array:
-	var ds = DeckSystemScript.new()
-	ds.load_state()
-	var deck_def: Dictionary = ds.get_selected_deck()
-	if deck_def.is_empty():
-		return _build_deck_for_faction("UNE")
-	var runtime: Array = ds.build_runtime_deck(deck_def, db)
-	if runtime.size() != 30:
-		# fallback
-		return _build_deck_for_faction(str(deck_def.get("faction", "UNE")))
-	return runtime
+	var decks = DeckSystemScript.new()
+	decks.load_state()
+	var deck_def: Dictionary = decks.get_selected_deck()
+	if deck_def.is_empty() and decks.list_decks().size() > 0:
+		deck_def = decks.list_decks()[0]
+	var raw: Array = []
+	if not deck_def.is_empty():
+		raw = decks.build_runtime_deck(deck_def, db)
+	if raw.size() != 30:
+		raw = _build_fallback_deck("UNE")
+	return raw
 
 
-func _build_deck_for_faction(faction: String) -> Array:
-	var pool: Array = db.cards_by_faction(faction)
-	var neutral: Array = db.cards_by_faction("NEUTRAL")
-	for c in neutral:
-		pool.append(c)
-	var deck: Array = []
+func _load_ai_deck(player_deck: Array) -> Array:
+	var player_faction := "UNE"
+	if not player_deck.is_empty():
+		player_faction = str((player_deck[0] as Dictionary).get("faction", "UNE"))
+	var ai_faction := "XENOS"
+	if player_faction == "XENOS":
+		ai_faction = "UNE"
+	elif player_faction == "NEXUS":
+		ai_faction = "UNE"
+	return _build_fallback_deck(ai_faction)
+
+
+func _build_fallback_deck(faction: String) -> Array:
+	var pool: Array = []
+	for c in db.get_all_cards():
+		var cf := str((c as Dictionary).get("faction", ""))
+		if cf == faction or cf == "NEUTRAL":
+			pool.append(c)
+	pool.sort_custom(func(a, b): return str((a as Dictionary).get("id", "")) < str((b as Dictionary).get("id", "")))
+	var out: Array = []
 	if pool.is_empty():
-		return deck
-	var i := 0
-	while deck.size() < 30:
-		var card: Dictionary = (pool[i % pool.size()] as Dictionary).duplicate(true)
-		var copies := 0
-		for d in deck:
-			if str((d as Dictionary).get("id", "")) == str(card.get("id", "")):
-				copies += 1
-		var max_copies := 1 if str(card.get("rarity", "")) == "legendary" else 2
-		if copies < max_copies:
-			deck.append(card)
-		i += 1
-		if i > 200:
-			break
-	return deck
+		return out
+	for i in range(30):
+		out.append((pool[i % pool.size()] as Dictionary).duplicate(true))
+	return out
 
+
+# ---------------------------------------------------------------------------
+# State rendering
+# ---------------------------------------------------------------------------
 
 func _update_ui() -> void:
 	if engine == null:
-		turn_label.text = "Sin partida"
-		status_label.text = status_text
+		if turn_label:
+			turn_label.text = "SIN PARTIDA"
+		if status_label:
+			status_label.text = status_text
 		return
+
 	var p0 = engine.state.players[0]
 	var p1 = engine.state.players[1]
-	turn_label.text = "Turno %d | Jugador %d" % [engine.state.turn_number, engine.state.current_player_index + 1]
-	enemy_hp_label.text = "HP: %d / %d  Escudo: %d" % [p1.hp, p1.max_hp, p1.shield]
-	enemy_energy_label.text = "Energía: %d / %d" % [p1.energy, p1.max_energy]
-	enemy_hand_label.text = "Cartas en mano: %d  Mazo: %d" % [p1.hand.size(), p1.deck.size()]
-	player_hp_label.text = "HP: %d / %d  Escudo: %d" % [p0.hp, p0.max_hp, p0.shield]
-	player_energy_label.text = "Energía: %d / %d" % [p0.energy, p0.max_energy]
-	player_hand_label.text = "Cartas en mano: %d  Mazo: %d" % [p0.hand.size(), p0.deck.size()]
+
+	turn_label.text = "TURNO %d" % engine.state.turn_number
+	var player_turn: bool = engine.state.current_player_index == 0
+	turn_sub_label.text = "TU TURNO" if player_turn else "TURNO ENEMIGO"
+	turn_sub_label.add_theme_color_override("font_color", UITheme.COLOR_CYAN if player_turn else UITheme.COLOR_RED)
+
+	_update_commander(true, p0)
+	_update_commander(false, p1)
+
+	end_turn_btn.disabled = _busy or not player_turn or engine.state.is_ended()
+	energy_value_label.text = "%d/%d" % [p0.energy, p0.max_energy]
+	deck_count_label.text = "MAZO %d · DESCARTE %d" % [p0.deck.size(), p0.graveyard.size()]
+	draw_pile_count.text = str(p0.deck.size())
+	hand_count_label.text = "%d cartas · coste mínimo %d" % [p0.hand.size(), _min_hand_cost(p0)]
+
 	status_label.text = status_text
-	end_turn_btn.disabled = engine.state.is_ended() or engine.state.current_player_index != 0
 	_render_hand()
 	_render_boards()
 	_render_log()
+
 	if engine.state.is_ended():
 		var winner := int(engine.state.winner_index)
 		if winner == 0:
-			status_label.text = "Victoria. Has derrotado al comandante enemigo."
+			status_text = "Victoria. Has derrotado al comandante enemigo."
+			status_label.text = status_text
+			_show_end_banner(true)
 		else:
-			status_label.text = "Derrota. Tu comandante ha caído."
+			status_text = "Derrota. Tu comandante ha caído."
+			status_label.text = status_text
+			_show_end_banner(false)
 		target_hint_label.text = "Partida finalizada."
 		_grant_match_rewards_if_needed(winner)
-	elif selected_attacker_index >= 0:
-		target_hint_label.text = "Atacante seleccionado: slot %d. Toca una unidad enemiga o el comandante enemigo." % selected_attacker_index
-	elif selected_hand_index >= 0:
-		target_hint_label.text = "Carta seleccionada: mano %d. Toca objetivo si hace falta o se jugará al tablero." % selected_hand_index
+		end_turn_btn.disabled = true
 	else:
-		target_hint_label.text = ""
+		_update_target_hint()
 
 
-func _clear_box(box: Node) -> void:
+func _update_commander(is_player: bool, p) -> void:
+	var faction := _player_faction if is_player else _enemy_faction
+	var commander: Dictionary = COMMANDERS.get(faction, COMMANDERS["NEUTRAL"])
+	var portrait := player_portrait if is_player else enemy_portrait
+	var name_label := player_commander_name if is_player else enemy_commander_name
+	var tag := player_commander_tag if is_player else enemy_commander_tag
+	var hp_bar := player_hp_bar if is_player else enemy_hp_bar
+	var hp_label := player_hp_label if is_player else enemy_hp_label
+	var shield_chip := player_shield_chip if is_player else enemy_shield_chip
+	var shield_label := player_shield_label if is_player else enemy_shield_label
+	var energy_label := player_energy_label if is_player else enemy_energy_label
+	var pips := player_pips if is_player else enemy_pips
+	var hand_label := player_hand_label if is_player else enemy_hand_label
+
+	var path := UITheme.commander_path(faction)
+	if ResourceLoader.exists(path):
+		portrait.texture = load(path)
+	name_label.text = str(commander["name"])
+	tag.text = "%s · %s" % [UITheme.faction_name(faction), str(commander["tagline"])]
+	tag.add_theme_color_override("font_color", UITheme.faction_color(faction))
+
+	var max_hp := maxi(1, int(p.max_hp))
+	hp_bar.max_value = max_hp
+	hp_bar.value = clampi(int(p.hp), 0, max_hp)
+	var ratio := float(p.hp) / float(max_hp)
+	var hp_color := UITheme.COLOR_GREEN
+	if ratio <= 0.25:
+		hp_color = UITheme.COLOR_RED
+	elif ratio <= 0.5:
+		hp_color = UITheme.COLOR_GOLD
+	hp_bar.add_theme_stylebox_override("fill", UITheme.panel_style(hp_color, hp_color, 8, 0))
+	hp_label.text = "%d/%d" % [int(p.hp), max_hp]
+	hp_label.add_theme_color_override("font_color", hp_color)
+
+	var shield := int(p.shield)
+	shield_chip.visible = shield > 0
+	shield_label.text = str(shield)
+
+	energy_label.text = "ENERGÍA %d/%d" % [int(p.energy), int(p.max_energy)]
+	_refresh_pips(pips, int(p.energy), int(p.max_energy))
+	hand_label.text = "MANO %d · MAZO %d" % [p.hand.size(), p.deck.size()]
+
+
+func _refresh_pips(box: HBoxContainer, energy: int, max_energy: int) -> void:
 	for c in box.get_children():
+		box.remove_child(c)
 		c.queue_free()
+	var total := maxi(10, max_energy)
+	for i in range(total):
+		var pip := Panel.new()
+		pip.custom_minimum_size = Vector2(9, 12)
+		pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var sb := UITheme.panel_style(
+			UITheme.COLOR_CYAN if i < energy else Color(0.1, 0.16, 0.26, 0.9),
+			UITheme.with_alpha(UITheme.COLOR_CYAN, 0.5 if i < energy else 0.16), 3, 1)
+		pip.add_theme_stylebox_override("panel", sb)
+		box.add_child(pip)
 
 
 func _render_hand() -> void:
 	_clear_box(player_hand_box)
+	_hand_views.clear()
 	if engine == null:
 		return
 	var p0 = engine.state.players[0]
 	for i in range(p0.hand.size()):
 		var card: Dictionary = p0.hand[i]
 		var cv = CardViewScene.instantiate()
+		cv.set_ui_scale(0.70)
 		player_hand_box.add_child(cv)
 		cv.set_card(card, i)
 		var can_play := false
+		var needs_target := false
 		if engine.state.current_player_index == 0 and not engine.state.is_ended():
-			var check: Dictionary = engine.validator.can_play_card(0, i, {})
-			can_play = check.get("ok", false) or str(check.get("reason", "")) == "target_required"
+			var check: Dictionary = engine.validator.can_play_card(0, i, {}) if engine.validator != null else {"ok": false}
+			can_play = bool(check.get("ok", false)) or str(check.get("reason", "")) == "target_required"
+			needs_target = _card_needs_target(card)
 		cv.set_playable(can_play)
+		cv.set_selected(i == selected_hand_index)
+		cv.set_owned(-1)
 		cv.card_pressed.connect(_on_hand_card_pressed)
-		if i == selected_hand_index:
-			cv.modulate = Color(0.7, 1.0, 0.7, 1)
+		cv.card_inspect_requested.connect(_open_card_view)
+		if needs_target and can_play and i != selected_hand_index:
+			cv.tooltip_text = "Requiere objetivo"
+		_hand_views.append(cv)
 
 
 func _render_boards() -> void:
 	_clear_box(enemy_board_box)
 	_clear_box(player_board_box)
+	_enemy_views.clear()
+	_player_views.clear()
 	if engine == null:
 		return
-	var enemy_cmd := Button.new()
-	enemy_cmd.text = "Comandante enemigo\nHP %d\nEscudo %d" % [engine.state.players[1].hp, engine.state.players[1].shield]
-	enemy_cmd.custom_minimum_size = Vector2(160, 120)
-	enemy_cmd.pressed.connect(_on_enemy_commander_pressed)
-	enemy_board_box.add_child(enemy_cmd)
 
-	for i in range(engine.state.players[1].board.size()):
-		var unit: Dictionary = engine.state.players[1].board[i]
-		var b := Button.new()
-		b.custom_minimum_size = Vector2(140, 120)
-		b.text = "%s\nATK %d  HP %d\nEscudo %d" % [str(unit.get("name", "Unit")), int(unit.get("attack", 0)), int(unit.get("health", 0)), int(unit.get("shield", 0))]
-		b.pressed.connect(func(): _on_enemy_unit_pressed(i))
-		enemy_board_box.add_child(b)
+	var p1 = engine.state.players[1]
+	enemy_board_empty.visible = p1.board.is_empty()
+	for i in range(p1.board.size()):
+		var uv = UnitViewScript.new()
+		uv.set_unit(p1.board[i], i, false)
+		uv.pressed.connect(_on_board_unit_pressed)
+		uv.inspect_requested.connect(_open_card_view)
+		enemy_board_box.add_child(uv)
+		_enemy_views.append(uv)
+	enemy_board_count.text = "%d/5" % p1.board.size()
 
-	for i in range(engine.state.players[0].board.size()):
-		var unit: Dictionary = engine.state.players[0].board[i]
-		var b := Button.new()
-		b.custom_minimum_size = Vector2(140, 120)
-		var ready := bool(unit.get("can_attack", false)) and int(unit.get("attacks_this_turn", 0)) < 1
-		b.text = "%s\nATK %d  HP %d\nEscudo %d\n%s" % [str(unit.get("name", "Unit")), int(unit.get("attack", 0)), int(unit.get("health", 0)), int(unit.get("shield", 0)), "LISTO" if ready else "ESPERA"]
-		if i == selected_attacker_index:
-			b.modulate = Color(0.7, 1.0, 0.7, 1)
-		b.pressed.connect(func(): _on_player_unit_pressed(i))
-		player_board_box.add_child(b)
+	var p0 = engine.state.players[0]
+	player_board_empty.visible = p0.board.is_empty()
+	for i in range(p0.board.size()):
+		var uv2 = UnitViewScript.new()
+		uv2.set_unit(p0.board[i], i, true)
+		uv2.pressed.connect(_on_board_unit_pressed)
+		uv2.inspect_requested.connect(_open_card_view)
+		player_board_box.add_child(uv2)
+		_player_views.append(uv2)
+	player_board_count.text = "%d/5" % p0.board.size()
+
+	_apply_highlights()
+
+
+func _apply_highlights() -> void:
+	for v in _player_views:
+		if is_instance_valid(v):
+			v.set_selected(v.board_index == selected_attacker_index)
+			v.set_targetable(false)
+	for v in _enemy_views:
+		if is_instance_valid(v):
+			v.set_selected(false)
+			v.set_targetable(false)
+
+	_set_commander_targetable(true, false)
+	_set_commander_targetable(false, false)
+
+	if engine == null or engine.state.is_ended():
+		return
+
+	if selected_attacker_index >= 0:
+		for v in _enemy_views:
+			if is_instance_valid(v):
+				v.set_targetable(true)
+		_set_commander_targetable(false, true)
+		return
+
+	if selected_hand_index < 0 or selected_hand_index >= engine.state.players[0].hand.size():
+		return
+	var card: Dictionary = engine.state.players[0].hand[selected_hand_index]
+	var spec := _selected_target_spec(card)
+	match spec:
+		"enemy_unit_or_commander", "enemy_unit":
+			for v in _enemy_views:
+				if is_instance_valid(v):
+					v.set_targetable(true)
+			if spec == "enemy_unit_or_commander":
+				_set_commander_targetable(false, true)
+		"enemy_commander":
+			_set_commander_targetable(false, true)
+		"friendly_unit", "friendly_unit_or_commander":
+			for v in _player_views:
+				if is_instance_valid(v):
+					v.set_targetable(true)
+			if spec == "friendly_unit_or_commander":
+				_set_commander_targetable(true, true)
+		"friendly_commander":
+			_set_commander_targetable(true, true)
+
+
+func _set_commander_targetable(is_player: bool, targetable: bool) -> void:
+	var panel := player_commander_panel if is_player else enemy_commander_panel
+	var style := _player_cmd_style if is_player else _enemy_cmd_style
+	if panel == null or style == null:
+		return
+	if is_player:
+		_player_cmd_targetable = targetable
+	else:
+		_enemy_cmd_targetable = targetable
+	var faction := _player_faction if is_player else _enemy_faction
+	style.border_color = UITheme.COLOR_RED if targetable else UITheme.with_alpha(UITheme.faction_color(faction), 0.65)
+	style.set_border_width_all(3 if targetable else 1)
+	style.shadow_color = UITheme.with_alpha(UITheme.COLOR_RED if targetable else UITheme.faction_color(faction), 0.28)
+	style.shadow_size = 12 if targetable else 6
+
+
+func _update_target_hint() -> void:
+	if selected_attacker_index >= 0:
+		var attacker: Dictionary = engine.state.players[0].board[selected_attacker_index]
+		target_hint_label.text = "%s lista para atacar · elige una unidad enemiga o su comandante" % str(attacker.get("name", "Unidad"))
+	elif selected_hand_index >= 0 and selected_hand_index < engine.state.players[0].hand.size():
+		var card: Dictionary = engine.state.players[0].hand[selected_hand_index]
+		if _card_needs_target(card):
+			target_hint_label.text = "%s · elige un objetivo resaltado" % str(card.get("name", "Carta"))
+		else:
+			target_hint_label.text = "%s seleccionada" % str(card.get("name", "Carta"))
+	elif engine.state.current_player_index == 0:
+		target_hint_label.text = "Selecciona una carta de tu mano o una unidad lista para atacar."
+	else:
+		target_hint_label.text = "La IA está resolviendo su turno."
 
 
 func _render_log() -> void:
+	if log_label == null:
+		return
 	log_label.clear()
-	var start := maxi(0, log_lines.size() - 12)
+	var start := maxi(0, log_lines.size() - 40)
 	for i in range(start, log_lines.size()):
 		log_label.append_text(str(log_lines[i]) + "\n")
 
 
 func _log(msg: String) -> void:
 	log_lines.append(msg)
-	if log_lines.size() > 100:
-		log_lines = log_lines.slice(log_lines.size() - 100, log_lines.size())
+	if log_lines.size() > 120:
+		log_lines = log_lines.slice(log_lines.size() - 120, log_lines.size())
+	if log_label != null and log_panel != null and log_panel.visible:
+		_render_log()
 
+
+func _min_hand_cost(p) -> int:
+	var best := 99
+	for card in p.hand:
+		best = mini(best, int((card as Dictionary).get("cost", 0)))
+	return 0 if best == 99 else best
+
+
+func _clear_box(box: Node) -> void:
+	if box == null:
+		return
+	for c in box.get_children():
+		box.remove_child(c)
+		c.queue_free()
+
+
+# ---------------------------------------------------------------------------
+# Player input
+# ---------------------------------------------------------------------------
 
 func _on_hand_card_pressed(index: int) -> void:
-	if engine == null or engine.state.is_ended() or engine.state.current_player_index != 0:
+	if _busy or engine == null or engine.state.is_ended() or engine.state.current_player_index != 0:
 		return
-	selected_attacker_index = -1
-	selected_hand_index = index
+	if index < 0 or index >= engine.state.players[0].hand.size():
+		return
 	var card: Dictionary = engine.state.players[0].hand[index]
-	var check: Dictionary = engine.validator.can_play_card(0, index, {})
-	if check.get("ok", false):
-		var res: Dictionary = engine.play_card(0, index, {})
-		if res.get("ok", false):
-			_log("Juegas %s" % str(card.get("name", card.get("id", "carta"))))
-			selected_hand_index = -1
-		else:
-			status_text = "No se pudo jugar: %s" % str(res.get("reason", ""))
-	elif str(check.get("reason", "")) == "target_required":
-		status_text = "Selecciona objetivo para %s" % str(card.get("name", "carta"))
-		var auto := _auto_target_for_selected_card(card)
-		if not auto.is_empty():
-			var res2: Dictionary = engine.play_card(0, index, auto)
-			if res2.get("ok", false):
-				_log("Juegas %s" % str(card.get("name", "carta")))
-				selected_hand_index = -1
-			else:
-				status_text = "Objetivo inválido: %s" % str(res2.get("reason", ""))
-	else:
-		status_text = "No puedes jugar esa carta: %s" % str(check.get("reason", ""))
-	_update_ui()
-	_maybe_run_ai()
-
-
-func _auto_target_for_selected_card(card: Dictionary) -> Dictionary:
-	var needs_enemy_unit := false
-	var needs_friendly_unit := false
-	for eff in card.get("effects", []):
-		var ts := str((eff as Dictionary).get("target", ""))
-		if ts == "friendly_commander":
-			return {"type":"commander","player_index":0}
-		if ts == "enemy_commander":
-			return {"type":"commander","player_index":1}
-		if ts == "enemy_unit":
-			needs_enemy_unit = true
-		if ts == "friendly_unit":
-			needs_friendly_unit = true
-	if needs_enemy_unit or needs_friendly_unit:
-		return {}
-	return {}
-
-
-func _on_player_unit_pressed(index: int) -> void:
-	if engine == null or engine.state.is_ended() or engine.state.current_player_index != 0:
-		return
-	if selected_hand_index >= 0:
-		var card: Dictionary = engine.state.players[0].hand[selected_hand_index]
-		var target := {"type":"unit","player_index":0,"board_index":index}
-		var res: Dictionary = engine.play_card(0, selected_hand_index, target)
-		if res.get("ok", false):
-			_log("Juegas %s sobre unidad aliada" % str(card.get("name", "carta")))
-			selected_hand_index = -1
-			_update_ui()
-			_maybe_run_ai()
-			return
-	var unit: Dictionary = engine.state.players[0].board[index]
-	if bool(unit.get("can_attack", false)) and int(unit.get("attacks_this_turn", 0)) < 1:
-		selected_attacker_index = index
+	if selected_hand_index == index:
 		selected_hand_index = -1
-		status_text = "Unidad lista para atacar. Elige objetivo."
-	else:
-		status_text = "Esa unidad no puede atacar ahora."
-	_update_ui()
-
-
-func _on_enemy_unit_pressed(index: int) -> void:
-	if engine == null or engine.state.is_ended() or engine.state.current_player_index != 0:
-		return
-	if selected_hand_index >= 0:
-		var card: Dictionary = engine.state.players[0].hand[selected_hand_index]
-		var target := {"type":"unit","player_index":1,"board_index":index}
-		var res: Dictionary = engine.play_card(0, selected_hand_index, target)
-		if res.get("ok", false):
-			_log("Juegas %s sobre unidad enemiga" % str(card.get("name", "carta")))
-			selected_hand_index = -1
-			_update_ui()
-			_maybe_run_ai()
-			return
-	if selected_attacker_index < 0:
-		status_text = "Selecciona primero una unidad atacante."
+		status_text = "Selección cancelada."
 		_update_ui()
 		return
-	var res2: Dictionary = engine.attack(0, selected_attacker_index, {"type":"unit","player_index":1,"board_index":index})
-	if res2.get("ok", false):
-		_log("Ataque a unidad enemiga.")
-		selected_attacker_index = -1
-	else:
-		status_text = "Ataque inválido: %s" % str(res2.get("reason", ""))
-	_update_ui()
-	_maybe_run_ai()
 
-
-func _on_enemy_commander_pressed() -> void:
-	if engine == null or engine.state.is_ended() or engine.state.current_player_index != 0:
+	selected_hand_index = index
+	selected_attacker_index = -1
+	status_text = "Carta seleccionada: %s" % str(card.get("name", ""))
+	var ctype := str(card.get("type", ""))
+	if ctype == "technology" and not _card_needs_target(card):
+		_update_ui()
+		_play_card_async(index, {})
 		return
-	if selected_hand_index >= 0:
-		var card: Dictionary = engine.state.players[0].hand[selected_hand_index]
-		var target := {"type":"commander","player_index":1}
-		var res: Dictionary = engine.play_card(0, selected_hand_index, target)
-		if res.get("ok", false):
-			_log("Juegas %s sobre comandante enemigo" % str(card.get("name", "carta")))
-			selected_hand_index = -1
+	if ctype == "unit":
+		# Units without targets can be deployed directly; targeted units wait for a target.
+		if not _card_needs_target(card):
 			_update_ui()
-			_maybe_run_ai()
+			_play_card_async(index, {})
 			return
-	if selected_attacker_index < 0:
-		status_text = "Selecciona primero una unidad atacante."
+	_update_ui()
+
+
+func _on_board_unit_pressed(board_index: int, is_player_side: bool) -> void:
+	if _busy or engine == null or engine.state.is_ended() or engine.state.current_player_index != 0:
+		return
+
+	if is_player_side:
+		if selected_hand_index >= 0:
+			var card: Dictionary = engine.state.players[0].hand[selected_hand_index]
+			if _card_needs_target(card) and _selected_target_spec(card).begins_with("friendly"):
+				_play_card_async(selected_hand_index, {"type": "unit", "player_index": 0, "board_index": board_index})
+				return
+		var unit: Dictionary = engine.state.players[0].board[board_index]
+		if selected_attacker_index == board_index:
+			selected_attacker_index = -1
+			status_text = "Ataque cancelado."
+			_update_ui()
+			return
+		if not bool(unit.get("can_attack", false)):
+			status_text = "%s no puede atacar este turno." % str(unit.get("name", "Unidad"))
+			_update_ui()
+			return
+		selected_attacker_index = board_index
+		selected_hand_index = -1
+		status_text = "Atacante seleccionado: %s" % str(unit.get("name", "unidad"))
 		_update_ui()
 		return
-	var res2: Dictionary = engine.attack(0, selected_attacker_index, {"type":"commander","player_index":1})
-	if res2.get("ok", false):
-		_log("Ataque al comandante enemigo.")
-		selected_attacker_index = -1
-	else:
-		status_text = "Ataque inválido: %s" % str(res2.get("reason", ""))
+
+	# Enemy side
+	if selected_hand_index >= 0:
+		var card2: Dictionary = engine.state.players[0].hand[selected_hand_index]
+		if _card_needs_target(card2) and _selected_target_spec(card2).begins_with("enemy"):
+			_play_card_async(selected_hand_index, {"type": "unit", "player_index": 1, "board_index": board_index})
+			return
+	if selected_attacker_index >= 0:
+		_attack_async(selected_attacker_index, {"type": "unit", "player_index": 1, "board_index": board_index})
+		return
+	status_text = "Selecciona una unidad atacante o una carta con objetivo."
 	_update_ui()
-	_maybe_run_ai()
+
+
+func _on_commander_gui_input(event: InputEvent, is_player_side: bool) -> void:
+	var pressed := false
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		pressed = mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT
+	elif event is InputEventScreenTouch:
+		pressed = (event as InputEventScreenTouch).pressed
+	if not pressed:
+		return
+	if _busy or engine == null or engine.state.is_ended() or engine.state.current_player_index != 0:
+		return
+
+	if selected_hand_index >= 0:
+		var card: Dictionary = engine.state.players[0].hand[selected_hand_index]
+		var spec := _selected_target_spec(card)
+		if is_player_side and spec.begins_with("friendly") and spec.contains("commander"):
+			_play_card_async(selected_hand_index, {"type": "commander", "player_index": 0})
+			return
+		if not is_player_side and (spec == "enemy_commander" or spec == "enemy_unit_or_commander"):
+			_play_card_async(selected_hand_index, {"type": "commander", "player_index": 1})
+			return
+
+	if not is_player_side and selected_attacker_index >= 0:
+		_attack_async(selected_attacker_index, {"type": "commander", "player_index": 1})
+		return
+	status_text = "Selecciona una unidad atacante o una carta con objetivo."
+	_update_ui()
 
 
 func _on_end_turn() -> void:
-	if engine == null or engine.state.is_ended() or engine.state.current_player_index != 0:
+	if _busy or engine == null or engine.state.is_ended():
+		return
+	if engine.state.current_player_index != 0:
 		return
 	var res: Dictionary = engine.end_turn(0)
 	if res.get("ok", false):
 		_log("Terminas tu turno.")
-		selected_attacker_index = -1
 		selected_hand_index = -1
+		selected_attacker_index = -1
+		status_text = "Turno del enemigo..."
 		_update_ui()
+		if _fx_enabled():
+			_announce_turn("TURNO ENEMIGO", UITheme.COLOR_RED, "La IA evalúa sus opciones")
 		_maybe_run_ai()
 	else:
 		status_text = "No se pudo terminar turno: %s" % str(res.get("reason", ""))
+		_update_ui()
 
 
-func _on_difficulty_selected(index: int) -> void:
-	match index:
+func _on_difficulty_selected(idx: int) -> void:
+	match idx:
 		0:
 			ai_difficulty = "easy"
 		1:
 			ai_difficulty = "normal"
 		2:
 			ai_difficulty = "hard"
-	status_text = "Dificultad IA: %s" % ai_difficulty
+	_log("Dificultad IA: %s" % ai_difficulty)
+	status_text = "Dificultad de IA: %s" % ["Fácil", "Normal", "Difícil"][idx]
 	_update_ui()
+
+
+func _on_fx_toggled(pressed: bool) -> void:
+	visual_fx_enabled = pressed
+	fx_btn.text = "FX"
+	if _settings != null:
+		_settings.set_value("visual_fx", pressed)
+	status_text = "Efectos visuales activados." if pressed else "Efectos visuales desactivados."
+	_update_ui()
+
+
+func _open_settings() -> void:
+	if _overlay != null and is_instance_valid(_overlay):
+		return
+	_overlay = UIOverlay.open_settings(self, _settings, _on_settings_changed)
+
+
+func _on_settings_changed() -> void:
+	visual_fx_enabled = _settings.visual_fx_enabled()
+	fx_btn.set_pressed_no_signal(visual_fx_enabled)
+
+
+func _open_card_view(card: Dictionary) -> void:
+	if _overlay != null and is_instance_valid(_overlay):
+		return
+	if card.is_empty():
+		return
+	var owned := -1
+	_overlay = UIOverlay.open_card(self, card, 1.35, owned)
+
+
+func _on_back() -> void:
+	if UIFx.reduced_motion:
+		get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
+	else:
+		UIFx.fade_to_scene(get_tree(), "res://scenes/main_menu.tscn")
+
+
+# ---------------------------------------------------------------------------
+# Actions + effects
+# ---------------------------------------------------------------------------
+
+func _play_card_async(hand_index: int, target: Dictionary) -> void:
+	if _busy or engine == null:
+		return
+	if hand_index < 0 or hand_index >= engine.state.players[0].hand.size():
+		return
+	_busy = true
+	var card: Dictionary = engine.state.players[0].hand[hand_index].duplicate(true)
+	var before := _snapshot_instances()
+	var res: Dictionary = engine.play_card(0, hand_index, target)
+	if not bool(res.get("ok", false)):
+		status_text = "No se pudo jugar: %s" % _reason_text(str(res.get("reason", "")))
+		_busy = false
+		_update_ui()
+		return
+
+	selected_hand_index = -1
+	selected_attacker_index = -1
+	_log("Juegas %s." % str(card.get("name", "carta")))
+	status_text = "%s desplegada." % str(card.get("name", "Carta"))
+	var events: Array = res.get("events", [])
+	if str(card.get("type", "")) == "technology":
+		await _technology_fx(card)
+	elif _fx_enabled():
+		UIFx.screen_flash(self, UITheme.faction_color(str(card.get("faction", "NEUTRAL"))), 0.16, 0.28)
+	await _animate_events(events)
+	await _animate_deaths(before)
+	_update_ui()
+	if bool(res.get("ok", false)) and str(card.get("type", "")) == "unit":
+		var new_id := int((res.get("unit", {}) as Dictionary).get("instance_id", -1))
+		_animate_summon(new_id)
+	_busy = false
+	if engine.state.is_ended():
+		_update_ui()
+	else:
+		_maybe_run_ai()
+
+
+func _attack_async(attacker_index: int, target: Dictionary) -> void:
+	if _busy or engine == null:
+		return
+	_busy = true
+	var attacker: Dictionary = engine.state.players[0].board[attacker_index].duplicate(true)
+	var before := _snapshot_instances()
+	var res: Dictionary = engine.attack(0, attacker_index, target)
+	if not bool(res.get("ok", false)):
+		status_text = "Ataque inválido: %s" % _reason_text(str(res.get("reason", "")))
+		_busy = false
+		_update_ui()
+		return
+	selected_attacker_index = -1
+	var target_name := "el comandante enemigo"
+	if str(target.get("type", "")) == "unit":
+		var t_idx := int(target.get("board_index", -1))
+		if t_idx >= 0 and t_idx < engine.state.players[1].board.size():
+			target_name = str(engine.state.players[1].board[t_idx].get("name", "unidad"))
+	_log("%s ataca a %s." % [str(attacker.get("name", "Unidad")), target_name])
+	status_text = "Ataque resuelto."
+	await _animate_attack(attacker_index, target, res, true)
+	await _animate_deaths(before)
+	_update_ui()
+	_busy = false
+	if engine.state.is_ended():
+		_update_ui()
+	else:
+		_maybe_run_ai()
 
 
 func _maybe_run_ai() -> void:
 	if engine == null or not ai_enabled or engine.state.is_ended():
 		return
 	if engine.state.current_player_index != 1:
+		_busy = false
 		return
-	var safety := 0
-	while engine != null and not engine.state.is_ended() and engine.state.current_player_index == 1 and safety < 50:
-		safety += 1
+	_busy = true
+	await get_tree().create_timer(0.30).timeout
+	await _run_ai_turn()
+	_busy = false
+	_update_ui()
+	if not engine.state.is_ended() and engine.state.current_player_index == 0:
+		status_text = "Tu turno. Selecciona una acción."
+		_update_ui()
+		if _fx_enabled():
+			_announce_turn("TU TURNO", UITheme.COLOR_CYAN, "Turno %d" % engine.state.turn_number)
+
+
+func _run_ai_turn() -> void:
+	var safety := 40
+	while not engine.state.is_ended() and engine.state.current_player_index == 1 and safety > 0:
+		safety -= 1
 		var action: Dictionary = ai.choose_action(engine, 1, ai_difficulty)
-		if action.is_empty() or str(action.get("type", "")) == "end_turn":
-			engine.end_turn(1)
-			_log("IA termina turno.")
-			break
-		var t := str(action.get("type", ""))
+		var t := str(action.get("type", "end_turn"))
 		if t == "play_card":
-			var idx := int(action.get("hand_index", -1))
-			var target: Dictionary = action.get("target", {})
-			var card_name := "carta"
-			if idx >= 0 and idx < engine.state.players[1].hand.size():
-				card_name = str(engine.state.players[1].hand[idx].get("name", "carta"))
-			var r: Dictionary = engine.play_card(1, idx, target)
+			var hand_idx := int(action.get("hand_index", -1))
+			if hand_idx < 0 or hand_idx >= engine.state.players[1].hand.size():
+				engine.end_turn(1)
+				break
+			var card: Dictionary = engine.state.players[1].hand[hand_idx].duplicate(true)
+			var before := _snapshot_instances()
+			var r: Dictionary = engine.play_card(1, hand_idx, action.get("target", {}))
 			if r.get("ok", false):
-				_log("IA juega %s." % card_name)
+				_log("IA juega %s." % str(card.get("name", "carta")))
+				status_text = "La IA juega %s." % str(card.get("name", "carta"))
+				if str(card.get("type", "")) == "technology":
+					await _technology_fx(card, false)
+				await _animate_events(r.get("events", []), false)
+				await _animate_deaths(before)
+				_update_ui()
+				await get_tree().create_timer(0.22).timeout
 			else:
 				engine.end_turn(1)
 				_log("IA termina turno.")
 				break
 		elif t == "attack":
-			var r2: Dictionary = engine.attack(1, int(action.get("attacker_board_index", -1)), action.get("target", {}))
+			var att_idx := int(action.get("attacker_board_index", -1))
+			var target: Dictionary = action.get("target", {})
+			var before2 := _snapshot_instances()
+			var r2: Dictionary = engine.attack(1, att_idx, target)
 			if r2.get("ok", false):
 				_log("IA ataca.")
+				status_text = "La IA ataca."
+				await _animate_attack(att_idx, target, r2, false)
+				await _animate_deaths(before2)
+				_update_ui()
+				await get_tree().create_timer(0.22).timeout
 			else:
 				engine.end_turn(1)
 				_log("IA termina turno.")
@@ -534,7 +1328,407 @@ func _maybe_run_ai() -> void:
 		else:
 			engine.end_turn(1)
 			break
-	_update_ui()
+	if not engine.state.is_ended() and engine.state.current_player_index == 1:
+		engine.end_turn(1)
+	_log("La IA termina su turno.")
+
+
+func _snapshot_instances() -> Dictionary:
+	var snap := {}
+	for v in _player_views:
+		if is_instance_valid(v):
+			snap[int(v.card_data.get("instance_id", -1))] = v
+	for v in _enemy_views:
+		if is_instance_valid(v):
+			snap[int(v.card_data.get("instance_id", -1))] = v
+	return snap
+
+
+func _live_instance_ids() -> Dictionary:
+	var live := {}
+	if engine == null:
+		return live
+	for pi in [0, 1]:
+		for unit in engine.state.players[pi].board:
+			live[int((unit as Dictionary).get("instance_id", -1))] = true
+	return live
+
+
+func _animate_deaths(before: Dictionary) -> void:
+	if not _fx_enabled() or before.is_empty():
+		return
+	var live := _live_instance_ids()
+	var died := false
+	for id in before.keys():
+		if live.has(id):
+			continue
+		var v = before[id]
+		if not is_instance_valid(v):
+			continue
+		died = true
+		_death_fx(v)
+	if died:
+		await get_tree().create_timer(0.26).timeout
+
+
+func _death_fx(view: Control) -> void:
+	var center := view.get_global_rect().get_center()
+	UIFx.float_text(fx_layer, center, "DESTRUIDO", UITheme.COLOR_RED, 18, 46.0, 0.7)
+	UIFx.burst(fx_layer, center, UITheme.COLOR_RED, 14, 150.0)
+	UIFx.ring(fx_layer, center, UITheme.COLOR_RED, 62.0, 0.4)
+	var t := view.create_tween()
+	t.set_parallel(true)
+	t.tween_property(view, "modulate:a", 0.0, 0.24)
+	t.tween_property(view, "scale", Vector2(0.72, 0.72), 0.24)
+
+
+func _animate_summon(instance_id: int) -> void:
+	if not _fx_enabled() or instance_id < 0:
+		return
+	var found: Control = null
+	for v in _player_views:
+		if is_instance_valid(v) and int(v.card_data.get("instance_id", -1)) == instance_id:
+			found = v
+			break
+	if found == null:
+		return
+	var center := found.get_global_rect().get_center()
+	UIFx.ring(fx_layer, center, UITheme.COLOR_CYAN, 70.0, 0.45)
+	UIFx.float_text(fx_layer, center, "DESPLEGADA", UITheme.COLOR_CYAN, 18, 50.0, 0.7)
+	found.scale = Vector2(0.65, 0.65)
+	found.modulate.a = 0.0
+	var t := found.create_tween()
+	t.set_parallel(true)
+	t.tween_property(found, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	t.tween_property(found, "modulate:a", 1.0, 0.18)
+
+
+func _animate_attack(attacker_index: int, target: Dictionary, res: Dictionary, actor_is_player: bool) -> void:
+	if not _fx_enabled():
+		return
+	var actor_idx := 0 if actor_is_player else 1
+	var views: Array = _player_views if actor_is_player else _enemy_views
+	var attacker_view: Control = null
+	if attacker_index >= 0 and attacker_index < views.size():
+		attacker_view = views[attacker_index]
+	var target_player := int(target.get("player_index", 1 - actor_idx))
+	var target_view: Control = null
+	var target_pos := Vector2.ZERO
+	if str(target.get("type", "")) == "unit":
+		var enemy_views: Array = _enemy_views if actor_is_player else _player_views
+		var ti := int(target.get("board_index", -1))
+		if ti >= 0 and ti < enemy_views.size():
+			target_view = enemy_views[ti]
+			target_pos = target_view.get_global_rect().get_center()
+		else:
+			return
+	else:
+		var cmd_panel: Control = enemy_commander_panel if actor_is_player else player_commander_panel
+		target_pos = cmd_panel.get_global_rect().get_center()
+
+	if _fx_enabled() and attacker_view != null:
+		var origin := attacker_view.position
+		var dx := clampf((target_pos.x - attacker_view.get_global_rect().get_center().x) * 0.18, -40.0, 40.0)
+		var dy := -30.0 if actor_is_player else 30.0
+		var lunge := attacker_view.create_tween()
+		lunge.tween_property(attacker_view, "position", origin + Vector2(dx, dy), 0.10).set_trans(Tween.TRANS_QUAD)
+		lunge.tween_property(attacker_view, "position", origin, 0.16).set_trans(Tween.TRANS_QUAD)
+
+	if _fx_enabled() and target_view != null:
+		UIFx.hit_jolt(target_view, 0.06)
+		UIFx.flash(target_view, Color(1, 0.15, 0.2, 0.35), 0.25)
+	UIFx.screen_flash(self, UITheme.COLOR_RED, 0.10, 0.18)
+
+	var events: Array = res.get("events", [])
+	for ev in events:
+		var d: Dictionary = ev
+		if str(d.get("type", "")) == "attack_commander":
+			var dmg := int(d.get("damage", 0))
+			if target_player == 0:
+				UIFx.float_text(fx_layer, player_commander_panel.get_global_rect().get_center(),
+					"-%d" % dmg, UITheme.COLOR_RED, 30)
+				UIFx.hit_jolt(player_commander_panel, 0.04)
+				UIFx.flash(player_commander_panel, Color(1, 0.1, 0.15, 0.35), 0.3)
+			else:
+				UIFx.float_text(fx_layer, enemy_commander_panel.get_global_rect().get_center(),
+					"-%d" % dmg, UITheme.COLOR_RED, 30)
+				UIFx.hit_jolt(enemy_commander_panel, 0.04)
+				UIFx.flash(enemy_commander_panel, Color(1, 0.1, 0.15, 0.35), 0.3)
+		elif str(d.get("type", "")) == "attack_unit":
+			if target_view != null:
+				UIFx.float_text(fx_layer, target_pos, "-%d" % int(d.get("damage_to_target", 0)),
+					UITheme.COLOR_RED, 24)
+			if attacker_view != null:
+				UIFx.float_text(fx_layer, attacker_view.get_global_rect().get_center(),
+					"-%d" % int(d.get("damage_to_attacker", 0)), UITheme.COLOR_GOLD, 20)
+	await get_tree().create_timer(0.34).timeout
+
+
+func _animate_events(events: Array, actor_is_player: bool = true) -> void:
+	if events.is_empty() or not _fx_enabled():
+		return
+	for ev in events:
+		var d: Dictionary = ev
+		var t := str(d.get("type", ""))
+		match t:
+			"damage_unit":
+				var v := _view_for(int(d.get("target_player", -1)), int(d.get("board_index", -1)))
+				if v != null:
+					var center := v.get_global_rect().get_center()
+					var amount := int(d.get("amount", 0))
+					UIFx.float_text(fx_layer, center, "-%d" % amount, UITheme.COLOR_RED, 24)
+					UIFx.hit_jolt(v, 0.05)
+					UIFx.flash(v, Color(1, 0.12, 0.18, 0.32), 0.24)
+					UIFx.burst(fx_layer, center, UITheme.COLOR_RED, 9, 120.0)
+				if _fx_enabled():
+					await get_tree().create_timer(0.09).timeout
+			"damage_commander":
+				var pidx := int(d.get("target_player", -1))
+				var panel := player_commander_panel if pidx == 0 else enemy_commander_panel
+				UIFx.float_text(fx_layer, panel.get_global_rect().get_center(), "-%d" % int(d.get("amount", 0)),
+					UITheme.COLOR_RED, 30)
+				UIFx.hit_jolt(panel, 0.04)
+				UIFx.flash(panel, Color(1, 0.1, 0.15, 0.3), 0.3)
+				if _fx_enabled():
+					await get_tree().create_timer(0.12).timeout
+			"shield_absorbed":
+				var pidx2 := int(d.get("player_index", -1))
+				var panel2 := player_commander_panel if pidx2 == 0 else enemy_commander_panel
+				UIFx.float_text(fx_layer, panel2.get_global_rect().get_center(), "ESCUDO -%d" % int(d.get("absorbed", 0)),
+					UITheme.COLOR_CYAN, 20)
+			"heal_unit":
+				var v2 := _view_for(int(d.get("target_player", -1)), int(d.get("board_index", -1)))
+				if v2 != null:
+					var c2 := v2.get_global_rect().get_center()
+					UIFx.float_text(fx_layer, c2, "+%d" % int(d.get("amount", 0)), UITheme.COLOR_GREEN, 24)
+					UIFx.ring(fx_layer, c2, UITheme.COLOR_GREEN, 55.0, 0.4)
+				if _fx_enabled():
+					await get_tree().create_timer(0.1).timeout
+			"heal_commander":
+				var pidx3 := int(d.get("target_player", -1))
+				var panel3 := player_commander_panel if pidx3 == 0 else enemy_commander_panel
+				UIFx.float_text(fx_layer, panel3.get_global_rect().get_center(), "+%d" % int(d.get("amount", 0)),
+					UITheme.COLOR_GREEN, 28)
+				UIFx.flash(panel3, Color(0.2, 1.0, 0.55, 0.18), 0.3)
+			"shield_unit":
+				var v3 := _view_for(int(d.get("target_player", -1)), int(d.get("board_index", -1)))
+				if v3 != null:
+					var c3 := v3.get_global_rect().get_center()
+					UIFx.float_text(fx_layer, c3, "ESCUDO +%d" % int(d.get("amount", 0)), UITheme.COLOR_CYAN, 18)
+					UIFx.ring(fx_layer, c3, UITheme.COLOR_CYAN, 52.0, 0.4)
+			"buff_unit":
+				var v4 := _view_for(int(d.get("target_player", -1)), int(d.get("board_index", -1)))
+				if v4 != null:
+					UIFx.float_text(fx_layer, v4.get_global_rect().get_center(),
+						"+%d/+%d" % [int(d.get("attack", 0)), int(d.get("health", 0))], UITheme.COLOR_GOLD, 20)
+			"shield_commander":
+				var pidx4 := int(d.get("target_player", -1))
+				var panel4 := player_commander_panel if pidx4 == 0 else enemy_commander_panel
+				UIFx.float_text(fx_layer, panel4.get_global_rect().get_center(),
+					"ESCUDO +%d" % int(d.get("amount", 0)), UITheme.COLOR_CYAN, 24)
+				UIFx.ring(fx_layer, panel4.get_global_rect().get_center(), UITheme.COLOR_CYAN, 80.0, 0.45)
+			"draw":
+				if actor_is_player:
+					UIFx.float_text(fx_layer, draw_pile_count.get_global_rect().get_center(), "+1",
+						UITheme.COLOR_GOLD, 22, 40.0, 0.6)
+			_:
+				pass
+func _technology_fx(card: Dictionary, actor_is_player: bool = true) -> void:
+	if not _fx_enabled():
+		return
+	var faction := str(card.get("faction", "NEUTRAL")).to_upper()
+	var col := UITheme.faction_color(faction)
+	UIFx.screen_flash(self, col, 0.24, 0.32)
+	var art_path := UITheme.art_path_for_card(card)
+	if ResourceLoader.exists(art_path):
+		var holder := Control.new()
+		holder.set_anchors_preset(Control.PRESET_FULL_RECT)
+		holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		holder.z_index = 45
+		add_child(holder)
+		var frame := Panel.new()
+		frame.size = Vector2(300, 225)
+		frame.position = Vector2(360, 590) - frame.size * 0.5
+		frame.add_theme_stylebox_override("panel", UITheme.panel_style(
+			Color(0.02, 0.05, 0.1, 0.95), col, 14, 2, 12))
+		holder.add_child(frame)
+		var tex := TextureRect.new()
+		tex.texture = load(art_path)
+		tex.set_anchors_preset(Control.PRESET_FULL_RECT)
+		tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		frame.add_child(tex)
+		var name_l := UITheme.make_label(str(card.get("name", "Tecnología")), 20, Color.WHITE, true)
+		name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		name_l.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+		name_l.offset_top = -46
+		name_l.offset_bottom = -8
+		name_l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+		name_l.add_theme_constant_override("outline_size", 5)
+		frame.add_child(name_l)
+		holder.modulate.a = 0.0
+		var t := holder.create_tween()
+		t.set_parallel(true)
+		t.tween_property(holder, "modulate:a", 1.0, 0.14)
+		t.tween_property(frame, "scale", Vector2(1.06, 1.06), 0.4)
+		t.chain().tween_property(holder, "modulate:a", 0.0, 0.22)
+		t.chain().tween_callback(holder.queue_free)
+	var center := Vector2(360, 590)
+	UIFx.ring(fx_layer, center, col, 180.0, 0.55)
+	UIFx.burst(fx_layer, center, col, 22, 210.0)
+	UIFx.float_text(fx_layer, center + Vector2(0, -120), "TECNOLOGÍA", col, 22, 30.0, 0.7)
+	await get_tree().create_timer(0.55).timeout
+
+
+func _view_for(player_index: int, board_index: int) -> Control:
+	if player_index == 0:
+		if board_index >= 0 and board_index < _player_views.size():
+			var v = _player_views[board_index]
+			return v if is_instance_valid(v) else null
+	elif player_index == 1:
+		if board_index >= 0 and board_index < _enemy_views.size():
+			var v = _enemy_views[board_index]
+			return v if is_instance_valid(v) else null
+	return null
+
+
+func _card_needs_target(card: Dictionary) -> bool:
+	for eff in card.get("effects", []):
+		var t := str((eff as Dictionary).get("target", "none"))
+		if t != "none" and t != "" and t != "all_enemy_units" and t != "all_units":
+			return true
+	return false
+
+
+func _selected_target_spec(card: Dictionary) -> String:
+	for eff in card.get("effects", []):
+		var t := str((eff as Dictionary).get("target", ""))
+		if t != "" and t != "none" and t != "all_enemy_units" and t != "all_units":
+			return t
+	return ""
+
+
+func _reason_text(reason: String) -> String:
+	match reason:
+		"not_enough_energy":
+			return "energía insuficiente"
+		"board_full":
+			return "tablero lleno"
+		"target_required":
+			return "objetivo requerido"
+		"invalid_target":
+			return "objetivo inválido"
+		"attacker_cannot_attack":
+			return "la unidad no puede atacar"
+		"attacker_already_attacked":
+			return "la unidad ya atacó"
+		"not_your_turn":
+			return "no es tu turno"
+		_:
+			return reason
+
+
+# ---------------------------------------------------------------------------
+# Feedback, banners, rewards
+# ---------------------------------------------------------------------------
+
+func _fx_enabled() -> bool:
+	if not visual_fx_enabled:
+		return false
+	if _settings != null and not _settings.visual_fx_enabled():
+		return false
+	return true
+
+
+func _announce_turn(text: String, color: Color, subtitle: String) -> void:
+	UIFx.banner(self, text, color, subtitle)
+
+
+func _show_end_banner(victory: bool) -> void:
+	if _end_banner_shown or banner_layer == null:
+		return
+	_end_banner_shown = true
+	var accent := UITheme.COLOR_GOLD if victory else UITheme.COLOR_RED
+	var panel := PanelContainer.new()
+	panel.anchor_left = 0.08
+	panel.anchor_right = 0.92
+	panel.anchor_top = 0.28
+	panel.anchor_bottom = 0.72
+	panel.add_theme_stylebox_override("panel", UITheme.panel_style(
+		Color(0.03, 0.06, 0.11, 0.97), accent, 20, 2, 22))
+	banner_layer.add_child(panel)
+
+	var margin := MarginContainer.new()
+	for side in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 16)
+	panel.add_child(margin)
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 8)
+	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	margin.add_child(vbox)
+
+	var art := TextureRect.new()
+	art.custom_minimum_size = Vector2(0, 190)
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	var banner_path := "res://assets/ui/banner_victory.png" if victory else "res://assets/ui/banner_defeat.png"
+	if ResourceLoader.exists(banner_path):
+		art.texture = load(banner_path)
+	vbox.add_child(art)
+
+	var title := UITheme.make_label("VICTORIA" if victory else "DERROTA", 46, accent, true)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	title.add_theme_constant_override("outline_size", 8)
+	vbox.add_child(title)
+
+	var subtitle := UITheme.make_label(
+		"El comandante enemigo ha caído." if victory else "Tu comandante ha sido derrotado.",
+		18, UITheme.COLOR_TEXT)
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vbox.add_child(subtitle)
+
+	var result := "win" if victory else "loss"
+	var reward := int((_economy_config().get("rewards", {}) as Dictionary).get(result, 0))
+	var reward_label := UITheme.make_label("Recompensa: +%d CG" % reward, 17, UITheme.COLOR_GOLD, true)
+	reward_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vbox.add_child(reward_label)
+
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 10)
+	vbox.add_child(row)
+
+	var lobby_btn := Button.new()
+	lobby_btn.text = "VOLVER AL MENÚ"
+	lobby_btn.custom_minimum_size = Vector2(200, 52)
+	lobby_btn.focus_mode = Control.FOCUS_NONE
+	UITheme.style_button(lobby_btn, "secondary")
+	lobby_btn.pressed.connect(_on_back)
+	row.add_child(lobby_btn)
+
+	var again_btn := Button.new()
+	again_btn.text = "REVANCHA"
+	again_btn.custom_minimum_size = Vector2(170, 52)
+	again_btn.focus_mode = Control.FOCUS_NONE
+	UITheme.style_button(again_btn, "primary")
+	again_btn.pressed.connect(_start_new_game)
+	row.add_child(again_btn)
+
+	panel.modulate.a = 0.0
+	if _fx_enabled() and not UIFx.reduced_motion:
+		var t := panel.create_tween()
+		t.tween_property(panel, "modulate:a", 1.0, 0.28)
+		UIFx.screen_flash(self, accent, 0.28, 0.5)
+		UIFx.burst(fx_layer, Vector2(360, 520), accent, 40, 320.0)
+	else:
+		panel.modulate.a = 1.0
+
+
+func _economy_config() -> Dictionary:
+	var eco = EconomySystemScript.new()
+	eco.load_config("res://data/economy_config.json")
+	return eco.config
 
 
 func _grant_match_rewards_if_needed(winner: int) -> void:
@@ -555,10 +1749,3 @@ func _grant_match_rewards_if_needed(winner: int) -> void:
 		var bal: int = int(reward_res.get("balance", 0))
 		var gained: int = int((eco.config.get("rewards", {}) as Dictionary).get(result, 0))
 		_log("Recompensa aplicada (%s): +%d CG. Balance: %d CG" % [result, gained, bal])
-		status_text = ("Victoria!" if result == "win" else "Derrota.") + " +%d CG. Balance: %d CG" % [gained, bal]
-	else:
-		_log("Recompensa no aplicada: %s" % str(reward_res.get("reason","")))
-
-
-func _on_back() -> void:
-	get_tree().change_scene_to_file("res://scenes/main_menu.tscn")

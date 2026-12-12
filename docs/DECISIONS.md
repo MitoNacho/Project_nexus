@@ -1,5 +1,11 @@
 # DECISIONS — Project Nexus
 
+## 2026-12-13
+- **D-022 (Sistema visual Fase 13):** `UITheme`, `CardView`, `UnitView`, `UIOverlay` y `UIFx` mantienen la presentación reutilizable separada del motor. El JSON existente sigue siendo la única fuente de datos de cartas; la ruta de arte se deriva de las definiciones e IDs actuales.
+- **D-023 (Arte y fuente):** El arte de la fase se genera localmente con `tools/generate_art_assets.py`; no se añaden recursos de videojuegos protegidos. Rajdhani se distribuye con su licencia OFL en `game/assets/fonts/OFL.txt`.
+- **D-024 (Accesibilidad de FX):** `SettingsSystem` sincroniza los ajustes guardados con `UIFx`. Desactivar efectos evita crear elementos decorativos; movimiento reducido quita traslaciones, escalado y partículas sin retrasar ni cambiar acciones del motor.
+- **D-025 (Verificación responsive):** El layout se audita en el canvas lógico portrait y en dos anchos de escritorio. Los chequeos automáticos de capturas runtime no se presentan como sustituto de un playtest humano en Android.
+
 ## 2026-12-11
 - **D-001 (Entorno):** Godot 4.x no estaba instalado. Se descargó `Godot_v4.3-stable_win64.exe` desde release oficial a `%TEMP%/opencode/godot` para ejecutar tests headless. No se añade al repo.
 - **D-002 (Stack):** Godot 4.3 stable + GDScript. Python 3.14.5 disponible para herramientas.

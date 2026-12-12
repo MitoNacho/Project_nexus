@@ -1,40 +1,53 @@
 # ROADMAP — Project Nexus
 
-## Nivel 1 (objetivo actual)
-| Fase | Nombre | Estado |
+## Level 1
+
+| Phase | Name | Status |
 |---:|---|---|
-| 0 | Inicialización y arquitectura | COMPLETED |
-| 1 | Motor de combate | COMPLETED |
-| 2 | Sistema de cartas data-driven | COMPLETED |
-| 3 | Interfaz visual de combate | IN_PROGRESS |
-| 4 | Arte y presentación | NOT_STARTED |
-| 5 | IA | NOT_STARTED |
-| 6 | Colección y constructor de mazos | NOT_STARTED |
-| 7 | Economía y sobres | NOT_STARTED |
-| 8 | Progresión | NOT_STARTED |
-| 9 | Balance y simulación | NOT_STARTED |
-| 10 | Guardado y QA | NOT_STARTED |
-| 11 | Export Android/PC | NOT_STARTED |
-| 12 | Auditoría final y release | NOT_STARTED |
+| 0 | Initialization and architecture | COMPLETED |
+| 1 | Combat engine and rules | COMPLETED |
+| 2 | Data-driven card catalogue | COMPLETED |
+| 3 | Combat interface | COMPLETED |
+| 4 | Art and presentation foundation | COMPLETED |
+| 5 | AI | COMPLETED |
+| 6 | Collection and deck builder | COMPLETED |
+| 7 | Economy and packs | COMPLETED |
+| 8 | Progression | COMPLETED |
+| 9 | Balance simulator | COMPLETED |
+| 10 | Persistence and QA | COMPLETED |
+| 11 | Windows and Android export preparation | COMPLETED (artifact-checked) |
+| 12 | Level 1 audit | COMPLETED |
+| 13.0 | Visual audit and architecture | COMPLETED |
+| 13.1 | Design tokens and shared components | COMPLETED |
+| 13.2 | Card system and original art | COMPLETED |
+| 13.3 | Battlefield redesign | COMPLETED |
+| 13.4 | Combat animations and effects | COMPLETED |
+| 13.5 | Menu and metagame redesign | COMPLETED |
+| 13.6 | Integration, responsive layout, and optimization | COMPLETED |
+| 13.7 | Visual QA and regression | COMPLETED |
 
-## Dependencias clave
-- F1 depende de F0.
-- F2 depende de F1.
-- F3 depende de F1+F2.
-- F4 depende de F3.
-- F5 depende de F1+F2 (puede integrarse con F3).
-- F6 depende de F2.
-- F7 depende de F2+F6.
-- F8 depende de F6+F7.
-- F9 depende de F1+F2+F5.
-- F10 depende de F6+F7+F8.
-- F11 depende de F3+F10.
-- F12 depende de todas.
+Phase 13 did not change the combat engine, card rules, AI decisions, or economy
+probabilities. See `PROJECT_STATUS.md`, `TEST_REPORT.md`, and
+`UI_VISUAL_SYSTEM.md` for the verification evidence and remaining limits.
 
-## Fases futuras (post Nivel 1)
-- Instalaciones jugables.
-- Crafting.
-- Más cartas y facciones.
-- Multijugador online (FastAPI + PostgreSQL + Supabase).
-- Modo campaña.
-- Ranked/season.
+## Dependencies
+
+- Phase 1 depends on phase 0.
+- Phase 2 depends on phase 1.
+- Phase 3 depends on phases 1 and 2.
+- Phase 4 depends on phase 3.
+- Phase 5 depends on phases 1 and 2.
+- Phase 6 depends on phase 2.
+- Phase 7 depends on phases 2 and 6.
+- Phase 8 depends on phases 6 and 7.
+- Phase 9 depends on phases 1, 2, and 5.
+- Phase 10 depends on phases 6, 7, and 8.
+- Phase 11 depends on phases 3 and 10.
+- Phase 12 depends on all Level 1 phases.
+- Phase 13 builds on phases 3, 4, and 6–8.
+
+## Future scope
+
+Playable installations, crafting, more cards and factions, online multiplayer
+(FastAPI/PostgreSQL/Supabase), campaign mode, and ranked seasons remain outside
+Level 1.

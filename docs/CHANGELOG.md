@@ -1,5 +1,17 @@
 ﻿# CHANGELOG — Project Nexus
 
+## [2026-12-13] — Phase 13 visual redesign
+### Added
+- Central visual system (`UITheme`) with faction/rarity styles, shared controls, bundled Rajdhani typography, and original generated art for all 50 catalogue cards.
+- Reusable data-driven card faces and battlefield unit views, plus enlarged-card and settings overlays.
+- Redesigned combat, main menu, collection, deck builder, packs/reveals, missions, profile, and match result screens.
+- Short combat feedback effects for attacks, damage, healing, shields, buffs, draw, summon, technology, destruction, turn changes, and match results.
+- Persistent visual-effects, reduced-motion, and volume preferences.
+- UI flow, responsive layout, screenshot capture, and screenshot verification tools.
+
+### Fixed
+- The global visual-effects preference now suppresses decorative effects across the UI and avoids combat animation waits; reduced motion uses immediate state presentation.
+
 ## [Unreleased]
 ### Added
 - Estructura inicial del repositorio y carpetas de `game/`, `docs/`, `tools/`.

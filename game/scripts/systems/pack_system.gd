@@ -16,7 +16,7 @@ static func open_pack(card_db, config: Dictionary, rng: RandomNumberGenerator) -
 		var card := _pick_card_of_rarity(card_db, rarity, rng)
 		if card.is_empty():
 			# fallback any card
-			var all_cards: Array = card_db.all_cards()
+			var all_cards: Array = card_db.get_all_cards()
 			if all_cards.is_empty():
 				return {"ok": false, "reason": "no_cards"}
 			card = (all_cards[rng.randi_range(0, all_cards.size() - 1)] as Dictionary).duplicate(true)
@@ -58,7 +58,7 @@ static func _roll_rarity(weights: Dictionary, rng: RandomNumberGenerator) -> Str
 
 static func _pick_card_of_rarity(card_db, rarity: String, rng: RandomNumberGenerator) -> Dictionary:
 	var pool: Array = []
-	for c in card_db.all_cards():
+	for c in card_db.get_all_cards():
 		var d: Dictionary = c
 		if str(d.get("rarity", "")) == rarity:
 			pool.append(d)

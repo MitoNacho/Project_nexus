@@ -17,6 +17,8 @@ const CollectionSystemScript = preload("res://scripts/systems/collection_system.
 const DeckSystemScript = preload("res://scripts/systems/deck_system.gd")
 const EconomySystemScript = preload("res://scripts/systems/economy_system.gd")
 const ProgressionSystemScript = preload("res://scripts/systems/progression_system.gd")
+const SettingsSystemScript = preload("res://scripts/systems/settings_system.gd")
+const UIFxScript = preload("res://scripts/ui/ui_fx.gd")
 
 var _passed: int = 0
 var _failed: int = 0
@@ -40,6 +42,7 @@ func _init() -> void:
 	_run_suite("phase7_economy_packs", _test_phase7_economy_packs)
 	_run_suite("phase9_sim_equivalence_fixture", _test_phase9_sim_equivalence_fixture)
 	_run_suite("phase10_persistence_audit", _test_phase10_persistence_audit)
+	await _run_suite_async("phase13_ui_presentation", _test_phase13_ui_presentation)
 
 	print("")
 	print("=== RESULTS: %d passed, %d failed ===" % [_passed, _failed])
@@ -1027,3 +1030,120 @@ func _test_phase7_economy_packs() -> void:
 	eco2.load_config("res://data/economy_config.json")
 	eco2.load_state()
 	_assert_eq(eco2.get_balance(), 0, "economy load restores balance")
+
+
+func _test_phase13_ui_presentation() -> void:
+	# Scripts must parse and register without the editor.
+	var scripts := {
+		"ui_theme": "res://scripts/ui/ui_theme.gd",
+		"ui_fx": "res://scripts/ui/ui_fx.gd",
+		"ui_overlay": "res://scripts/ui/ui_overlay.gd",
+		"card_view": "res://scripts/ui/card_view.gd",
+		"unit_view": "res://scripts/ui/unit_view.gd",
+		"combat_ui": "res://scripts/ui/combat_ui.gd",
+		"meta_ui": "res://scripts/ui/meta_ui.gd",
+		"main_menu": "res://scripts/ui/main_menu.gd",
+	}
+	for key in scripts.keys():
+		var script = load(str(scripts[key]))
+		_assert_true(script != null, "phase13 script loads: %s" % key)
+
+	# Presentation assets shipped with the build.
+	var assets: Array = [
+		"res://assets/fonts/Rajdhani-Regular.ttf",
+		"res://assets/fonts/Rajdhani-SemiBold.ttf",
+		"res://assets/fonts/Rajdhani-Bold.ttf",
+		"res://assets/backgrounds/menu_bg.png",
+		"res://assets/backgrounds/board_bg.png",
+		"res://assets/ui/logo.png",
+		"res://assets/ui/commander_une.png",
+		"res://assets/ui/commander_xenos.png",
+		"res://assets/ui/commander_nexus.png",
+		"res://assets/ui/icon_credit.png",
+		"res://assets/ui/icon_attack.png",
+		"res://assets/ui/icon_shield.png",
+		"res://assets/ui/rarity_common.png",
+		"res://assets/ui/rarity_rare.png",
+		"res://assets/ui/rarity_epic.png",
+		"res://assets/ui/rarity_legendary.png",
+		"res://assets/ui/pack_basic.png",
+		"res://assets/ui/banner_victory.png",
+		"res://assets/ui/banner_defeat.png",
+	]
+	for path_any in assets:
+		var path: String = str(path_any)
+		_assert_true(ResourceLoader.exists(path), "phase13 asset exists: %s" % path.get_file())
+	_assert_true(FileAccess.file_exists("res://assets/fonts/OFL.txt"),
+		"font license shipped (OFL.txt)")
+
+	# Every catalog card has art, and the reusable card component renders data.
+	var db = CardDatabaseScript.new()
+	db.load_from_file("res://data/cards/core_set.json")
+	var missing_art: Array = []
+	var by_rarity: Dictionary = {}
+	for card_any in db.get_all_cards():
+		var card: Dictionary = card_any
+		var art := UITheme.art_path_for_card(card)
+		if not ResourceLoader.exists(art):
+			missing_art.append(str(card.get("id", "")))
+		var rarity: String = str(card.get("rarity", "common"))
+		if not by_rarity.has(rarity):
+			by_rarity[rarity] = card
+	_assert_eq(missing_art.size(), 0, "all catalog cards have art")
+
+	var cv_scene = load("res://scenes/components/card_view.tscn")
+	_assert_true(cv_scene != null, "card view scene loads")
+	for rarity_any in ["common", "rare", "epic", "legendary"]:
+		var rarity: String = str(rarity_any)
+		_assert_true(by_rarity.has(rarity), "catalog contains rarity: %s" % rarity)
+		if not by_rarity.has(rarity):
+			continue
+		var card: Dictionary = by_rarity[rarity]
+		var view = cv_scene.instantiate()
+		get_root().add_child(view)
+		await create_timer(0.01).timeout
+		view.set_ui_scale(0.6)
+		view.set_card(card, 0)
+		view.set_owned(2)
+		view.set_playable(true)
+		view.set_selected(false)
+		var name_label: Label = view.get("_name_label")
+		var art_rect: TextureRect = view.get("_art_rect")
+		_assert_true(name_label != null and name_label.text == str(card.get("name", "")),
+			"card view shows name (%s)" % rarity)
+		_assert_true(art_rect != null and art_rect.texture != null,
+			"card view shows art (%s)" % rarity)
+		_assert_true(view.size.x >= 90.0 and view.size.y >= 120.0,
+			"card view readable size (%s)" % rarity)
+		view.queue_free()
+		await create_timer(0.01).timeout
+
+	# Every button variant resolves a complete stylebox palette.
+	var btn := Button.new()
+	get_root().add_child(btn)
+	for variant_any in ["primary", "secondary", "danger", "gold", "ghost", "tab"]:
+		var variant: String = str(variant_any)
+		UITheme.style_button(btn, variant)
+		var has_styles := true
+		for state in ["normal", "hover", "pressed", "disabled", "focus"]:
+			if btn.get_theme_stylebox(state) == null:
+				has_styles = false
+		_assert_true(has_styles, "button variant complete: %s" % variant)
+	btn.queue_free()
+	await create_timer(0.01).timeout
+
+	# Global visual-effects setting suppresses decorative nodes across screens.
+	var fx_layer := Control.new()
+	get_root().add_child(fx_layer)
+	var settings = SettingsSystemScript.new()
+	settings.data["visual_fx"] = false
+	settings.apply()
+	UIFxScript.float_text(fx_layer, Vector2(30, 30), "-1", Color.RED)
+	UIFxScript.ring(fx_layer, Vector2(30, 30), Color.CYAN)
+	UIFxScript.burst(fx_layer, Vector2(30, 30), Color.CYAN)
+	_assert_eq(fx_layer.get_child_count(), 0, "disabled visual effects create no decorative nodes")
+	settings.data["visual_fx"] = true
+	settings.apply()
+	_assert_true(UIFxScript.visual_fx_enabled, "settings re-enable visual effects")
+	fx_layer.queue_free()
+	await create_timer(0.01).timeout
