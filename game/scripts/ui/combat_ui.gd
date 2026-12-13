@@ -207,7 +207,7 @@ func _build_top_bar() -> void:
 	difficulty_btn.custom_minimum_size = Vector2(112, 54)
 	difficulty_btn.focus_mode = Control.FOCUS_NONE
 	UITheme.style_option(difficulty_btn)
-	difficulty_btn.add_theme_font_size_override("font_size", 16)
+	difficulty_btn.add_theme_font_size_override("font_size", UITheme.scale_font_size(16))
 	difficulty_btn.item_selected.connect(_on_difficulty_selected)
 	top_bar.add_child(difficulty_btn)
 
@@ -460,7 +460,7 @@ func _build_divider() -> void:
 
 func _build_hand_area() -> void:
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(0, 232)
+	panel.custom_minimum_size = Vector2(0, 250)
 	panel.add_theme_stylebox_override("panel", UITheme.panel_style(
 		Color(0.03, 0.06, 0.12, 0.86), UITheme.with_alpha(UITheme.COLOR_CYAN, 0.35), 14, 1, 6))
 	root_box.add_child(panel)
@@ -547,7 +547,7 @@ func _build_hand_area() -> void:
 	end_turn_btn.custom_minimum_size = Vector2(156, 66)
 	end_turn_btn.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	end_turn_btn.focus_mode = Control.FOCUS_NONE
-	end_turn_btn.add_theme_font_size_override("font_size", 19)
+	end_turn_btn.add_theme_font_size_override("font_size", UITheme.scale_font_size(19))
 	UITheme.style_button(end_turn_btn, "primary")
 	end_turn_btn.pressed.connect(_on_end_turn)
 	action_col.add_child(end_turn_btn)
@@ -557,7 +557,7 @@ func _build_hand_area() -> void:
 	menu_btn.custom_minimum_size = Vector2(156, 48)
 	menu_btn.focus_mode = Control.FOCUS_NONE
 	UITheme.style_button(menu_btn, "secondary")
-	menu_btn.add_theme_font_size_override("font_size", 14)
+	menu_btn.add_theme_font_size_override("font_size", UITheme.scale_font_size(14))
 	menu_btn.pressed.connect(_start_new_game)
 	action_col.add_child(menu_btn)
 
@@ -572,7 +572,7 @@ func _build_footer() -> void:
 	log_btn.custom_minimum_size = Vector2(104, 48)
 	log_btn.focus_mode = Control.FOCUS_NONE
 	UITheme.style_button(log_btn, "secondary")
-	log_btn.add_theme_font_size_override("font_size", 13)
+	log_btn.add_theme_font_size_override("font_size", UITheme.scale_font_size(13))
 	log_btn.pressed.connect(_toggle_log)
 	row.add_child(log_btn)
 
@@ -581,7 +581,7 @@ func _build_footer() -> void:
 	settings_btn.custom_minimum_size = Vector2(96, 48)
 	settings_btn.focus_mode = Control.FOCUS_NONE
 	UITheme.style_button(settings_btn, "secondary")
-	settings_btn.add_theme_font_size_override("font_size", 13)
+	settings_btn.add_theme_font_size_override("font_size", UITheme.scale_font_size(13))
 	settings_btn.pressed.connect(_open_settings)
 	row.add_child(settings_btn)
 
@@ -627,7 +627,7 @@ func _build_log_panel() -> void:
 	close_btn.custom_minimum_size = Vector2(80, 48)
 	close_btn.focus_mode = Control.FOCUS_NONE
 	UITheme.style_button(close_btn, "secondary")
-	close_btn.add_theme_font_size_override("font_size", 12)
+	close_btn.add_theme_font_size_override("font_size", UITheme.scale_font_size(12))
 	close_btn.pressed.connect(_toggle_log)
 	head.add_child(close_btn)
 	log_label = RichTextLabel.new()
@@ -635,7 +635,7 @@ func _build_log_panel() -> void:
 	log_label.bbcode_enabled = false
 	log_label.scroll_following = true
 	log_label.add_theme_font_override("normal_font", UITheme.font_regular())
-	log_label.add_theme_font_size_override("normal_font_size", 14)
+	log_label.add_theme_font_size_override("normal_font_size", UITheme.scale_font_size(14))
 	log_label.add_theme_color_override("default_color", Color(0.82, 0.89, 1.0, 0.92))
 	vbox.add_child(log_label)
 
@@ -861,7 +861,9 @@ func _render_hand() -> void:
 	for i in range(p0.hand.size()):
 		var card: Dictionary = p0.hand[i]
 		var cv = CardViewScene.instantiate()
-		cv.set_ui_scale(0.70)
+		cv.set_ui_scale(0.80)
+		cv.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		cv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		player_hand_box.add_child(cv)
 		cv.set_card(card, i)
 		var can_play := false
@@ -1183,7 +1185,7 @@ func _open_card_view(card: Dictionary) -> void:
 	if card.is_empty():
 		return
 	var owned := -1
-	_overlay = UIOverlay.open_card(self, card, 1.35, owned)
+	_overlay = UIOverlay.open_card(self, card, 1.55, owned)
 
 
 func _on_back() -> void:

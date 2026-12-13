@@ -89,6 +89,7 @@ const TYPE_NAMES := {
 }
 
 const TOUCH_MIN := 48.0
+const FONT_SCALE := 1.16
 
 # --- Fonts ---------------------------------------------------------------
 const FONT_REGULAR_PATH := "res://assets/fonts/Rajdhani-Regular.ttf"
@@ -164,6 +165,10 @@ static func with_alpha(color: Color, alpha: float) -> Color:
 	return Color(color.r, color.g, color.b, alpha)
 
 
+static func scale_font_size(size: int) -> int:
+	return maxi(10, roundi(float(size) * FONT_SCALE))
+
+
 # --- Styleboxes ----------------------------------------------------------
 static func panel_style(bg: Color, border: Color = COLOR_STROKE, radius: int = 14,
 		border_width: int = 1, shadow: int = 0) -> StyleBoxFlat:
@@ -206,7 +211,7 @@ static func style_button(btn: Button, variant = "primary") -> void:
 	btn.add_theme_stylebox_override("disabled", disabled)
 	btn.add_theme_stylebox_override("focus", hover)
 	btn.add_theme_font_override("font", font_semi())
-	btn.add_theme_font_size_override("font_size", 19)
+	btn.add_theme_font_size_override("font_size", scale_font_size(19))
 	btn.add_theme_color_override("font_color", COLOR_TEXT)
 	btn.add_theme_color_override("font_hover_color", Color.WHITE)
 	btn.add_theme_color_override("font_pressed_color", Color.WHITE)
@@ -263,7 +268,7 @@ static func _button_palette(variant: String) -> Dictionary:
 
 static func style_tab(btn: Button, active: bool) -> void:
 	style_button(btn, "tab" if not active else "primary")
-	btn.add_theme_font_size_override("font_size", 18)
+	btn.add_theme_font_size_override("font_size", scale_font_size(18))
 	if active:
 		btn.add_theme_color_override("font_color", Color.WHITE)
 
@@ -282,7 +287,7 @@ static func style_line_edit(edit: LineEdit) -> void:
 	edit.add_theme_stylebox_override("normal", normal)
 	edit.add_theme_stylebox_override("focus", focus)
 	edit.add_theme_font_override("font", font_semi())
-	edit.add_theme_font_size_override("font_size", 18)
+	edit.add_theme_font_size_override("font_size", scale_font_size(18))
 	edit.add_theme_color_override("font_color", COLOR_TEXT)
 	edit.add_theme_color_override("font_placeholder_color", COLOR_TEXT_FAINT)
 	edit.add_theme_color_override("caret_color", COLOR_CYAN)
@@ -291,7 +296,7 @@ static func style_line_edit(edit: LineEdit) -> void:
 
 static func style_option(opt: OptionButton) -> void:
 	style_button(opt, "secondary")
-	opt.add_theme_font_size_override("font_size", 17)
+	opt.add_theme_font_size_override("font_size", scale_font_size(17))
 	opt.custom_minimum_size.y = maxf(opt.custom_minimum_size.y, 46)
 
 
@@ -321,7 +326,7 @@ static func make_label(text: String, size: int = 18, color: Color = COLOR_TEXT,
 	var l := Label.new()
 	l.text = text
 	l.add_theme_font_override("font", font_bold() if bold else font_semi())
-	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_font_size_override("font_size", scale_font_size(size))
 	l.add_theme_color_override("font_color", color)
 	return l
 
@@ -333,7 +338,7 @@ static func make_rich_label(text: String, size: int = 16, color: Color = COLOR_T
 	r.fit_content = true
 	r.scroll_active = false
 	r.add_theme_font_override("normal_font", font_regular())
-	r.add_theme_font_size_override("normal_font_size", size)
+	r.add_theme_font_size_override("normal_font_size", scale_font_size(size))
 	r.add_theme_color_override("default_color", color)
 	return r
 
@@ -440,11 +445,11 @@ static func build_theme() -> Theme:
 		return _theme
 	var t := Theme.new()
 	t.default_font = font_semi()
-	t.default_font_size = 18
+	t.default_font_size = scale_font_size(18)
 	t.set_color("font_color", "Label", COLOR_TEXT)
 	t.set_constant("outline_size", "Label", 0)
 	t.set_font("font", "RichTextLabel", font_regular())
-	t.set_font_size("normal_font_size", "RichTextLabel", 16)
+	t.set_font_size("normal_font_size", "RichTextLabel", scale_font_size(16))
 	# Buttons inherit a readable base; screens may still override variants.
 	var btn_style := _button_palette("secondary")
 	for state in ["normal", "hover", "pressed", "disabled", "focus"]:
@@ -454,7 +459,7 @@ static func build_theme() -> Theme:
 	t.set_color("font_pressed_color", "Button", Color.WHITE)
 	t.set_color("font_disabled_color", "Button", Color(0.6, 0.66, 0.76, 0.75))
 	t.set_font("font", "Button", font_semi())
-	t.set_font_size("font_size", "Button", 19)
+	t.set_font_size("font_size", "Button", scale_font_size(19))
 	# Text inputs
 	var le := panel_style(Color("0a1424"), COLOR_STROKE, 10, 1)
 	le.content_margin_left = 14
@@ -463,7 +468,7 @@ static func build_theme() -> Theme:
 	t.set_color("font_color", "LineEdit", COLOR_TEXT)
 	t.set_color("font_placeholder_color", "LineEdit", COLOR_TEXT_FAINT)
 	t.set_font("font", "LineEdit", font_semi())
-	t.set_font_size("font_size", "LineEdit", 18)
+	t.set_font_size("font_size", "LineEdit", scale_font_size(18))
 	# Scrollbars
 	var grabber := StyleBoxFlat.new()
 	grabber.bg_color = Color(0.25, 0.4, 0.58, 0.65)

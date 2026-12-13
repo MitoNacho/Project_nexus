@@ -288,7 +288,7 @@ func set_card(data: Dictionary, index: int = -1) -> void:
 	if ResourceLoader.exists(art_path):
 		_art_rect.texture = load(art_path)
 	_art_tint.color = UITheme.with_alpha(fcol, 0.10)
-	_art_shade.color = UITheme.with_alpha(UITheme.faction_dark(_faction).darkened(0.4), 0.55)
+	_art_shade.color = UITheme.with_alpha(UITheme.faction_dark(_faction).darkened(0.4), 0.28)
 
 	_gem.texture = load(UITheme.rarity_icon_path(_rarity)) if ResourceLoader.exists(UITheme.rarity_icon_path(_rarity)) else null
 
@@ -334,17 +334,17 @@ func _apply_scale() -> void:
 	_vbox.add_theme_constant_override("separation", maxi(2, int(4 * s)))
 	_header.custom_minimum_size = Vector2(0, 34 * s)
 	_cost_panel.custom_minimum_size = Vector2(38 * s, 34 * s)
-	_cost_label.add_theme_font_size_override("font_size", maxi(12, int(22 * s)))
-	_name_label.add_theme_font_size_override("font_size", maxi(10, int(14 * s)))
+	_cost_label.add_theme_font_size_override("font_size", maxi(12, UITheme.scale_font_size(int(22 * s))))
+	_name_label.add_theme_font_size_override("font_size", maxi(10, UITheme.scale_font_size(int(14 * s))))
 	_gem.custom_minimum_size = Vector2(20 * s, 20 * s)
 	_art_panel.custom_minimum_size = Vector2(0, 88 * s)
-	_type_label.add_theme_font_size_override("font_size", maxi(8, int(10 * s)))
-	_ability_label.add_theme_font_size_override("font_size", maxi(9, int(12 * s)))
+	_type_label.add_theme_font_size_override("font_size", maxi(8, UITheme.scale_font_size(int(10 * s))))
+	_ability_label.add_theme_font_size_override("font_size", maxi(9, UITheme.scale_font_size(int(12 * s))))
 	_ability_label.max_lines_visible = 3 if s > 0.8 else 2
 	_footer.custom_minimum_size = Vector2(0, 30 * s)
-	_atk_label.add_theme_font_size_override("font_size", maxi(10, int(15 * s)))
-	_hp_label.add_theme_font_size_override("font_size", maxi(10, int(15 * s)))
-	_tech_label.add_theme_font_size_override("font_size", maxi(8, int(11 * s)))
+	_atk_label.add_theme_font_size_override("font_size", maxi(10, UITheme.scale_font_size(int(15 * s))))
+	_hp_label.add_theme_font_size_override("font_size", maxi(10, UITheme.scale_font_size(int(15 * s))))
+	_tech_label.add_theme_font_size_override("font_size", maxi(8, UITheme.scale_font_size(int(11 * s))))
 	for chip in [_atk_chip, _hp_chip]:
 		var style: StyleBoxFlat = chip.get_theme_stylebox("panel")
 		style.content_margin_left = maxi(3, int(5 * s))
@@ -354,14 +354,14 @@ func _apply_scale() -> void:
 	_owned_badge.offset_top = 4 * s
 	_owned_badge.offset_right = -6 * s
 	_owned_badge.offset_bottom = 28 * s
-	_owned_label.add_theme_font_size_override("font_size", maxi(9, int(13 * s)))
+	_owned_label.add_theme_font_size_override("font_size", maxi(9, UITheme.scale_font_size(int(13 * s))))
 
 
 func set_playable(playable: bool) -> void:
 	_playable = playable
 	if not is_node_ready():
 		return
-	modulate = Color(1, 1, 1, 1) if playable else Color(0.58, 0.61, 0.68, 0.9)
+	modulate = Color(1, 1, 1, 1) if playable else Color(0.78, 0.80, 0.84, 0.96)
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if playable else Control.CURSOR_ARROW
 
 

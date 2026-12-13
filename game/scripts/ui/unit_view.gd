@@ -10,7 +10,7 @@ signal pressed(board_index: int, is_player_side: bool)
 signal inspect_requested(card: Dictionary)
 
 const LONG_PRESS_SECONDS := 0.4
-const VIEW_SIZE := Vector2(126, 156)
+const VIEW_SIZE := Vector2(128, 180)
 
 var card_data: Dictionary = {}
 var board_index: int = -1
@@ -182,8 +182,10 @@ func refresh(data: Dictionary) -> void:
 	var art_path := UITheme.art_path_for_card(data)
 	if ResourceLoader.exists(art_path):
 		_art.texture = load(art_path)
-	_tint.color = UITheme.with_alpha(fdark, 0.30)
-	_shade.color = UITheme.with_alpha(fdark.darkened(0.55), 0.92)
+	# Keep faction color as a light wash; this layer used to nearly black out
+	# the artwork on every unit after it entered the battlefield.
+	_tint.color = UITheme.with_alpha(fdark, 0.04)
+	_shade.color = UITheme.with_alpha(Color("050914"), 0.08)
 
 	var border := fcol
 	var width := 2

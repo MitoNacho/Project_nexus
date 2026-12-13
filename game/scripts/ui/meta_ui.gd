@@ -70,6 +70,14 @@ var pack_art: TextureRect
 var pack_results_box: HBoxContainer
 var pack_results_hint: Label
 var _pack_busy: bool = false
+var _pack_reveal_layer: Control
+var _pack_reveal_cards: Array[Dictionary] = []
+var _pack_reveal_index: int = 0
+var _pack_reveal_card_view: Control
+var _pack_reveal_title: Label
+var _pack_reveal_counter: Label
+var _pack_reveal_prev: Button
+var _pack_reveal_next: Button
 
 # Missions
 var missions_box: VBoxContainer
@@ -306,7 +314,7 @@ func _build_header() -> Control:
 	back.custom_minimum_size = Vector2(84, 48)
 	back.focus_mode = Control.FOCUS_NONE
 	UITheme.style_button(back, "secondary")
-	back.add_theme_font_size_override("font_size", 15)
+	back.add_theme_font_size_override("font_size", UITheme.scale_font_size(15))
 	back.pressed.connect(_on_back)
 	row.add_child(back)
 
@@ -348,7 +356,7 @@ func _build_header() -> Control:
 	settings_btn.custom_minimum_size = Vector2(84, 48)
 	settings_btn.focus_mode = Control.FOCUS_NONE
 	UITheme.style_button(settings_btn, "secondary")
-	settings_btn.add_theme_font_size_override("font_size", 14)
+	settings_btn.add_theme_font_size_override("font_size", UITheme.scale_font_size(14))
 	settings_btn.pressed.connect(_open_settings)
 	row.add_child(settings_btn)
 	return panel
@@ -371,7 +379,7 @@ func _build_tabs() -> Control:
 		btn.focus_mode = Control.FOCUS_NONE
 		btn.custom_minimum_size = Vector2(0, 48)
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.add_theme_font_size_override("font_size", 17)
+		btn.add_theme_font_size_override("font_size", UITheme.scale_font_size(17))
 		UITheme.style_button(btn, "tab")
 		btn.pressed.connect(_on_tab_pressed.bind(tab_id))
 		row.add_child(btn)
@@ -442,7 +450,7 @@ func _build_collection_panel() -> Control:
 		rarity_filter.add_item(label)
 	rarity_filter.custom_minimum_size = Vector2(100, 48)
 	UITheme.style_option(rarity_filter)
-	rarity_filter.add_theme_font_size_override("font_size", 14)
+	rarity_filter.add_theme_font_size_override("font_size", UITheme.scale_font_size(14))
 	rarity_filter.item_selected.connect(func(_i: int): _refresh_collection())
 	filters.add_child(rarity_filter)
 
@@ -451,7 +459,7 @@ func _build_collection_panel() -> Control:
 		type_filter.add_item(label)
 	type_filter.custom_minimum_size = Vector2(108, 48)
 	UITheme.style_option(type_filter)
-	type_filter.add_theme_font_size_override("font_size", 14)
+	type_filter.add_theme_font_size_override("font_size", UITheme.scale_font_size(14))
 	type_filter.item_selected.connect(func(_i: int): _refresh_collection())
 	filters.add_child(type_filter)
 
@@ -464,14 +472,16 @@ func _build_collection_panel() -> Control:
 	UITheme.style_scroll(scroll)
 	left.add_child(scroll)
 	collection_grid = GridContainer.new()
-	collection_grid.columns = 4
+	collection_grid.columns = 3
 	collection_grid.add_theme_constant_override("h_separation", 8)
 	collection_grid.add_theme_constant_override("v_separation", 8)
 	collection_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(collection_grid)
 
 	var right := VBoxContainer.new()
-	right.custom_minimum_size = Vector2(214, 0)
+	# Keep the preview column compact enough to fit beside the three-column
+	# collection grid on a 720 px portrait canvas, including the safe margins.
+	right.custom_minimum_size = Vector2(198, 0)
 	right.add_theme_constant_override("separation", 4)
 	row.add_child(right)
 
@@ -494,7 +504,7 @@ func _build_collection_panel() -> Control:
 	var card_center := CenterContainer.new()
 	pv.add_child(card_center)
 	preview_card_view = CardViewScene.instantiate()
-	preview_card_view.set_ui_scale(0.86)
+	preview_card_view.set_ui_scale(0.98)
 	card_center.add_child(preview_card_view)
 
 	preview_name_label = UITheme.make_label("Selecciona una carta", 17, UITheme.COLOR_TEXT, true)
@@ -513,11 +523,11 @@ func _build_collection_panel() -> Control:
 	preview_text_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	pv.add_child(preview_text_label)
 	preview_inspect_btn = Button.new()
-	preview_inspect_btn.text = "AMPLIAR CARTA"
+	preview_inspect_btn.text = "VER CARTA"
 	preview_inspect_btn.custom_minimum_size = Vector2(0, 48)
 	preview_inspect_btn.focus_mode = Control.FOCUS_NONE
 	UITheme.style_button(preview_inspect_btn, "secondary")
-	preview_inspect_btn.add_theme_font_size_override("font_size", 15)
+	preview_inspect_btn.add_theme_font_size_override("font_size", UITheme.scale_font_size(15))
 	preview_inspect_btn.pressed.connect(func():
 		if not selected_preview.is_empty():
 			_open_card_overlay(selected_preview))
@@ -571,7 +581,7 @@ func _refresh_collection() -> void:
 			owned_unique += 1
 		var cv = CardViewScene.instantiate()
 		collection_grid.add_child(cv)
-		cv.set_ui_scale(0.60)
+		cv.set_ui_scale(0.76)
 		cv.set_card(card, -1)
 		cv.set_owned(owned)
 		cv.set_playable(owned > 0)
@@ -649,7 +659,7 @@ func _open_card_overlay(card: Dictionary) -> void:
 	if _overlay != null and is_instance_valid(_overlay):
 		return
 	var cid: String = str(card.get("id", ""))
-	_overlay = UIOverlay.open_card(self, card, 1.25, collection.get_count(cid))
+	_overlay = UIOverlay.open_card(self, card, 1.55, collection.get_count(cid))
 
 
 # ---------------------------------------------------------------------------
@@ -669,7 +679,7 @@ func _build_decks_panel() -> Control:
 	deck_list = ItemList.new()
 	deck_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	deck_list.custom_minimum_size = Vector2(0, 260)
-	deck_list.add_theme_font_size_override("font_size", 15)
+	deck_list.add_theme_font_size_override("font_size", UITheme.scale_font_size(15))
 	deck_list.add_theme_color_override("font_color", UITheme.COLOR_TEXT)
 	deck_list.add_theme_color_override("font_selected_color", Color.WHITE)
 	deck_list.add_theme_stylebox_override("panel", UITheme.panel_style(Color(0.02, 0.05, 0.1, 0.8), UITheme.COLOR_STROKE, 9, 1))
@@ -687,7 +697,7 @@ func _build_decks_panel() -> Control:
 	new_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	new_btn.focus_mode = Control.FOCUS_NONE
 	UITheme.style_button(new_btn, "secondary")
-	new_btn.add_theme_font_size_override("font_size", 14)
+	new_btn.add_theme_font_size_override("font_size", UITheme.scale_font_size(14))
 	new_btn.pressed.connect(_on_new_deck)
 	left_row.add_child(new_btn)
 	var del_btn := Button.new()
@@ -696,7 +706,7 @@ func _build_decks_panel() -> Control:
 	del_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	del_btn.focus_mode = Control.FOCUS_NONE
 	UITheme.style_button(del_btn, "danger")
-	del_btn.add_theme_font_size_override("font_size", 14)
+	del_btn.add_theme_font_size_override("font_size", UITheme.scale_font_size(14))
 	del_btn.pressed.connect(_on_delete_deck)
 	left_row.add_child(del_btn)
 
@@ -705,7 +715,7 @@ func _build_decks_panel() -> Control:
 	use_btn.custom_minimum_size = Vector2(0, 48)
 	use_btn.focus_mode = Control.FOCUS_NONE
 	UITheme.style_button(use_btn, "primary")
-	use_btn.add_theme_font_size_override("font_size", 15)
+	use_btn.add_theme_font_size_override("font_size", UITheme.scale_font_size(15))
 	use_btn.pressed.connect(_on_select_deck)
 	left.add_child(use_btn)
 
@@ -740,7 +750,7 @@ func _build_decks_panel() -> Control:
 	deck_cards_list = ItemList.new()
 	deck_cards_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	deck_cards_list.custom_minimum_size = Vector2(0, 220)
-	deck_cards_list.add_theme_font_size_override("font_size", 14)
+	deck_cards_list.add_theme_font_size_override("font_size", UITheme.scale_font_size(14))
 	deck_cards_list.add_theme_color_override("font_color", UITheme.COLOR_TEXT)
 	deck_cards_list.add_theme_stylebox_override("panel", UITheme.panel_style(Color(0.02, 0.05, 0.1, 0.8), UITheme.COLOR_STROKE, 9, 1))
 	deck_cards_list.add_theme_stylebox_override("selected", UITheme.panel_style(Color(0.1, 0.25, 0.42, 0.9), UITheme.COLOR_CYAN, 8, 1))
@@ -761,7 +771,7 @@ func _build_decks_panel() -> Control:
 	auto_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	auto_btn.focus_mode = Control.FOCUS_NONE
 	UITheme.style_button(auto_btn, "secondary")
-	auto_btn.add_theme_font_size_override("font_size", 13)
+	auto_btn.add_theme_font_size_override("font_size", UITheme.scale_font_size(13))
 	auto_btn.pressed.connect(_on_autocomplete_deck)
 	edit_actions.add_child(auto_btn)
 	var remove_btn := Button.new()
@@ -770,7 +780,7 @@ func _build_decks_panel() -> Control:
 	remove_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	remove_btn.focus_mode = Control.FOCUS_NONE
 	UITheme.style_button(remove_btn, "secondary")
-	remove_btn.add_theme_font_size_override("font_size", 13)
+	remove_btn.add_theme_font_size_override("font_size", UITheme.scale_font_size(13))
 	remove_btn.pressed.connect(_on_remove_from_deck)
 	edit_actions.add_child(remove_btn)
 	var save_btn := Button.new()
@@ -779,7 +789,7 @@ func _build_decks_panel() -> Control:
 	save_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	save_btn.focus_mode = Control.FOCUS_NONE
 	UITheme.style_button(save_btn, "primary")
-	save_btn.add_theme_font_size_override("font_size", 13)
+	save_btn.add_theme_font_size_override("font_size", UITheme.scale_font_size(13))
 	save_btn.pressed.connect(_on_save_deck)
 	edit_actions.add_child(save_btn)
 
@@ -979,7 +989,7 @@ func _refresh_deck_catalog() -> void:
 		btn.focus_mode = Control.FOCUS_NONE
 		btn.text = "%s  ·  %d CG  ·  %d/%d" % [str(card.get("name", cid)), int(card.get("cost", 0)), used, mini(owned, max_copies)]
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		btn.add_theme_font_size_override("font_size", 13)
+		btn.add_theme_font_size_override("font_size", UITheme.scale_font_size(13))
 		UITheme.style_button(btn, "tab")
 		var full: bool = used >= max_copies or cards.size() >= 30
 		btn.disabled = full
@@ -1199,7 +1209,7 @@ func _build_packs_panel() -> Control:
 	pack_buy_btn.text = "COMPRAR Y ABRIR SOBRE"
 	pack_buy_btn.custom_minimum_size = Vector2(0, 62)
 	pack_buy_btn.focus_mode = Control.FOCUS_NONE
-	pack_buy_btn.add_theme_font_size_override("font_size", 20)
+	pack_buy_btn.add_theme_font_size_override("font_size", UITheme.scale_font_size(20))
 	UITheme.style_button(pack_buy_btn, "primary")
 	pack_buy_btn.pressed.connect(_on_open_pack)
 	right.add_child(pack_buy_btn)
@@ -1225,6 +1235,137 @@ func _build_packs_panel() -> Control:
 	pack_results_box.alignment = BoxContainer.ALIGNMENT_CENTER
 	scroll.add_child(pack_results_box)
 	return root
+
+
+func _show_pack_reveal(cards: Array, selected_index: int = 0) -> void:
+	if cards.is_empty():
+		return
+	if _pack_reveal_layer != null and is_instance_valid(_pack_reveal_layer):
+		_pack_reveal_layer.queue_free()
+	var prepared_cards: Array[Dictionary] = []
+	for card_any in cards:
+		if typeof(card_any) == TYPE_DICTIONARY:
+			prepared_cards.append((card_any as Dictionary).duplicate(true))
+	_pack_reveal_cards = prepared_cards
+	if _pack_reveal_cards.is_empty():
+		return
+	_pack_reveal_index = clampi(selected_index, 0, _pack_reveal_cards.size() - 1)
+
+	_pack_reveal_layer = Control.new()
+	_pack_reveal_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_pack_reveal_layer.z_index = 100
+	_pack_reveal_layer.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(_pack_reveal_layer)
+
+	var scrim := ColorRect.new()
+	scrim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	scrim.color = Color(0.005, 0.012, 0.03, 0.94)
+	scrim.mouse_filter = Control.MOUSE_FILTER_STOP
+	_pack_reveal_layer.add_child(scrim)
+
+	var panel := PanelContainer.new()
+	panel.anchor_left = 0.035
+	panel.anchor_right = 0.965
+	panel.anchor_top = 0.025
+	panel.anchor_bottom = 0.975
+	panel.add_theme_stylebox_override("panel", UITheme.panel_style(
+		Color(0.025, 0.05, 0.1, 0.99), UITheme.with_alpha(UITheme.COLOR_CYAN, 0.65), 18, 2, 16))
+	panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	_pack_reveal_layer.add_child(panel)
+
+	var margin := MarginContainer.new()
+	for side in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 12)
+	panel.add_child(margin)
+
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 8)
+	margin.add_child(content)
+
+	var header := HBoxContainer.new()
+	content.add_child(header)
+	_pack_reveal_title = UITheme.make_label("REVELACIÓN DEL SOBRE", 24, UITheme.COLOR_CYAN, true)
+	header.add_child(_pack_reveal_title)
+	header.add_child(UITheme.make_hspacer())
+	_pack_reveal_counter = UITheme.make_label("1 / 5", 20, UITheme.COLOR_GOLD, true)
+	header.add_child(_pack_reveal_counter)
+	content.add_child(UITheme.make_separator(UITheme.with_alpha(UITheme.COLOR_CYAN, 0.35), 1))
+
+	var card_center := CenterContainer.new()
+	card_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	card_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.add_child(card_center)
+	_pack_reveal_card_view = CardViewScene.instantiate()
+	_pack_reveal_card_view.set_ui_scale(1.9)
+	_pack_reveal_card_view.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_pack_reveal_card_view.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_pack_reveal_card_view.card_inspect_requested.connect(_open_card_overlay)
+	card_center.add_child(_pack_reveal_card_view)
+
+	var navigation := HBoxContainer.new()
+	navigation.add_theme_constant_override("separation", 10)
+	content.add_child(navigation)
+	_pack_reveal_prev = Button.new()
+	_pack_reveal_prev.text = "‹ ANTERIOR"
+	_pack_reveal_prev.custom_minimum_size = Vector2(150, 56)
+	_pack_reveal_prev.focus_mode = Control.FOCUS_NONE
+	UITheme.style_button(_pack_reveal_prev, "secondary")
+	_pack_reveal_prev.pressed.connect(func(): _update_pack_reveal(_pack_reveal_index - 1))
+	navigation.add_child(_pack_reveal_prev)
+	var nav_spacer := Control.new()
+	nav_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	navigation.add_child(nav_spacer)
+	_pack_reveal_next = Button.new()
+	_pack_reveal_next.text = "SIGUIENTE ›"
+	_pack_reveal_next.custom_minimum_size = Vector2(150, 56)
+	_pack_reveal_next.focus_mode = Control.FOCUS_NONE
+	UITheme.style_button(_pack_reveal_next, "primary")
+	_pack_reveal_next.pressed.connect(func(): _update_pack_reveal(_pack_reveal_index + 1))
+	navigation.add_child(_pack_reveal_next)
+
+	var close_btn := Button.new()
+	close_btn.text = "CERRAR Y VER EL RESUMEN DEL SOBRE"
+	close_btn.custom_minimum_size = Vector2(0, 56)
+	close_btn.focus_mode = Control.FOCUS_NONE
+	UITheme.style_button(close_btn, "gold")
+	close_btn.pressed.connect(_close_pack_reveal)
+	content.add_child(close_btn)
+
+	_update_pack_reveal(_pack_reveal_index)
+	if _fx_enabled() and not UIFx.reduced_motion:
+		UIFx.fade_in(_pack_reveal_layer, 0.18)
+
+
+func _update_pack_reveal(index: int) -> void:
+	if _pack_reveal_cards.is_empty() or _pack_reveal_card_view == null:
+		return
+	_pack_reveal_index = clampi(index, 0, _pack_reveal_cards.size() - 1)
+	var card: Dictionary = _pack_reveal_cards[_pack_reveal_index]
+	_pack_reveal_card_view.set_card(card, _pack_reveal_index)
+	_pack_reveal_card_view.set_owned(collection.get_count(str(card.get("id", ""))))
+	_pack_reveal_card_view.set_playable(true)
+	var rarity := str(card.get("rarity", "common")).to_lower()
+	_pack_reveal_title.text = "%s · %s" % [
+		UITheme.rarity_name(rarity).to_upper(), str(card.get("name", "Carta"))]
+	_pack_reveal_title.add_theme_color_override("font_color", UITheme.rarity_color(rarity))
+	_pack_reveal_counter.text = "CARTA %d / %d" % [_pack_reveal_index + 1, _pack_reveal_cards.size()]
+	_pack_reveal_prev.disabled = _pack_reveal_index <= 0
+	_pack_reveal_next.disabled = _pack_reveal_index >= _pack_reveal_cards.size() - 1
+
+
+func _close_pack_reveal() -> void:
+	if _pack_reveal_layer != null and is_instance_valid(_pack_reveal_layer):
+		_pack_reveal_layer.queue_free()
+	_pack_reveal_layer = null
+	_pack_reveal_card_view = null
+	_pack_reveal_prev = null
+	_pack_reveal_next = null
+	_pack_reveal_title = null
+	_pack_reveal_counter = null
+
+
+func _on_pack_thumbnail_pressed(_signal_index: int, pack_index: int) -> void:
+	_show_pack_reveal(_pack_reveal_cards, pack_index)
 
 
 func _refresh_packs() -> void:
@@ -1280,6 +1421,8 @@ func _on_open_pack() -> void:
 		return
 
 	var cards: Array = result.get("cards", [])
+	_close_pack_reveal()
+	_pack_reveal_cards.clear()
 	for child in pack_results_box.get_children():
 		pack_results_box.remove_child(child)
 		child.queue_free()
@@ -1287,12 +1430,16 @@ func _on_open_pack() -> void:
 	for i in range(cards.size()):
 		var card: Dictionary = cards[i]
 		var cid: String = str(card.get("id", ""))
+		_pack_reveal_cards.append(card.duplicate(true))
 		collection.add_card(cid, 1)
 		var cv = CardViewScene.instantiate()
 		pack_results_box.add_child(cv)
-		cv.set_ui_scale(0.68)
+		cv.set_ui_scale(0.78)
+		cv.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		cv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		cv.set_card(card, -1)
 		cv.set_owned(collection.get_count(cid))
+		cv.card_pressed.connect(_on_pack_thumbnail_pressed.bind(i))
 		var rarity: String = str(card.get("rarity", "common"))
 		if _fx_enabled():
 			cv.modulate.a = 0.0
@@ -1321,6 +1468,7 @@ func _on_open_pack() -> void:
 	_refresh_header()
 	_refresh_packs()
 	_refresh_collection()
+	_show_pack_reveal(_pack_reveal_cards)
 
 
 # ---------------------------------------------------------------------------
@@ -1506,7 +1654,7 @@ func _mission_card(key: String, mission: Dictionary) -> Control:
 	var btn := Button.new()
 	btn.custom_minimum_size = Vector2(120, 48)
 	btn.focus_mode = Control.FOCUS_NONE
-	btn.add_theme_font_size_override("font_size", 14)
+	btn.add_theme_font_size_override("font_size", UITheme.scale_font_size(14))
 	if claimed:
 		btn.text = "RECLAMADA"
 		btn.disabled = true

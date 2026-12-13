@@ -2,13 +2,23 @@
 
 ## Current state
 
-- Current phase: **13 — Art direction and complete visual redesign**.
-- Phase status: **COMPLETED** after automated regression and visual QA on 2026-12-13.
+- Current phase: **14 — Visual readability improvements**.
+- Phase status: **COMPLETED** after automated regression, responsive layout, and runtime screenshot QA on 2026-12-13.
 - Level 1 remains an offline Godot 4.3 game with the existing three factions,
   card catalogue, combat engine, AI, collection, decks, economy, progression,
   and local persistence.
 - Phase 13 changed presentation and settings only. It did not change gameplay
   rules, combat validation, AI decisions, card data, or economy probabilities.
+
+## Phase 14 delivery
+
+- Increased shared UI font sizing and enlarged card presentation in menus,
+  collection, hand, battlefield, detail overlays, and pack reveals.
+- Reduced dark tint layers over battlefield units and card illustrations.
+- Pack opening now shows one complete enlarged card at a time, with previous
+  and next controls plus a route to the pack summary.
+- Adjusted the collection preview width to fit the 720 px portrait canvas.
+- Manual asset paths are documented in `docs/UI_VISUAL_SYSTEM.md`.
 
 ## Phase 13 delivery
 
@@ -37,6 +47,7 @@
 | 13.5 Main menu and metagame | COMPLETED | Runtime captures for menu, collection, decks, packs, and missions. |
 | 13.6 Responsive integration | COMPLETED | Layout audit passed at 720×1280, 874×1280, and 1080×1280. |
 | 13.7 QA and regression | COMPLETED | 398 GDScript, 12 Python, 17 UI-flow checks, 13 screenshot checks passed; scene transitions are covered. |
+| 14.0 Readability and card presentation | COMPLETED | 405 GDScript tests, 12 Python tests, 17 UI-flow checks, 0 layout issues at three widths, and 13 runtime screenshots passed. |
 
 ## Screenshots and technical notes
 
@@ -52,11 +63,13 @@ boundary, accessibility settings, and verification tools are documented in
 - No physical Android device or emulator was attached for this phase. Android
   portrait/touch readiness was checked through project configuration and
   logical layout/touch-target audits, not device interaction.
-- The Windows export was regenerated with Phase 13 assets on 2026-12-13 at the
-  project owner's request. The Android debug artifact remains the phase 11
-  build; neither artifact was published.
+- The Windows export was regenerated with Phase 14 visuals on 2026-12-13. The
+  Android debug artifact remains the phase 11 build; neither artifact was
+  published.
 - Card illustrations are original procedural production placeholders rather
   than commissioned final artwork.
+- Pack reveal and battlefield visuals were checked through runtime screenshots;
+  physical mobile device testing is still not available.
 
 ## Next
 

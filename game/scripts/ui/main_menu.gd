@@ -179,7 +179,7 @@ func _build_top_bar() -> Control:
 	settings_btn.text = "AJUSTES"
 	settings_btn.custom_minimum_size = Vector2(96, 44)
 	settings_btn.focus_mode = Control.FOCUS_NONE
-	settings_btn.add_theme_font_size_override("font_size", 14)
+	settings_btn.add_theme_font_size_override("font_size", UITheme.scale_font_size(14))
 	UITheme.style_button(settings_btn, "secondary")
 	settings_btn.pressed.connect(_open_settings)
 	row.add_child(settings_btn)
@@ -270,7 +270,7 @@ func _build_menu_block() -> Control:
 	panel.add_child(vbox)
 
 	var play := _menu_button("JUGAR", "Combate contra la IA", "primary", 64)
-	play.add_theme_font_size_override("font_size", 24)
+	play.add_theme_font_size_override("font_size", UITheme.scale_font_size(24))
 	play.pressed.connect(_on_play)
 	vbox.add_child(play)
 
@@ -308,7 +308,8 @@ func _menu_button(text: String, hint: String, variant: String, height: int) -> B
 	btn.text = text if hint == "" else "%s   ·   %s" % [text, hint]
 	btn.custom_minimum_size = Vector2(0, height)
 	btn.focus_mode = Control.FOCUS_NONE
-	btn.add_theme_font_size_override("font_size", 19 if hint == "" else 17)
+	btn.add_theme_font_size_override("font_size",
+		UITheme.scale_font_size(19 if hint == "" else 17))
 	btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	UITheme.style_button(btn, variant)
 	_menu_buttons.append(btn)

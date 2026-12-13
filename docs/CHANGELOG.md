@@ -1,5 +1,13 @@
 ﻿# CHANGELOG — Project Nexus
 
+## [2026-12-13] — Readability and card presentation
+### Changed
+- Increased shared UI typography and enlarged cards across menus, collection, combat, and overlays.
+- Brightened battlefield units and card illustrations; increased hand and unit card dimensions.
+- Pack opening now reveals one full enlarged card at a time with navigation and a summary view.
+- Adjusted the collection preview column to prevent horizontal overflow on the portrait canvas.
+- Documented manual art and UI asset locations in `docs/UI_VISUAL_SYSTEM.md`.
+
 ## [2026-12-13] — Phase 13 visual redesign
 ### Added
 - Central visual system (`UITheme`) with faction/rarity styles, shared controls, bundled Rajdhani typography, and original generated art for all 50 catalogue cards.

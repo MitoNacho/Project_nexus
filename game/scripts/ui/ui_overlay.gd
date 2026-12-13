@@ -122,7 +122,7 @@ static func open_settings(root: Control, settings, on_changed: Callable = Callab
 	fx_check.text = "Efectos visuales"
 	fx_check.button_pressed = bool(settings.data.get("visual_fx", true))
 	fx_check.add_theme_font_override("font", UITheme.font_semi())
-	fx_check.add_theme_font_size_override("font_size", 19)
+	fx_check.add_theme_font_size_override("font_size", UITheme.scale_font_size(19))
 	fx_check.add_theme_color_override("font_color", UITheme.COLOR_TEXT)
 	fx_check.toggled.connect(func(v: bool):
 		settings.set_value("visual_fx", v)
@@ -133,7 +133,7 @@ static func open_settings(root: Control, settings, on_changed: Callable = Callab
 	motion_check.text = "Movimiento reducido"
 	motion_check.button_pressed = bool(settings.data.get("reduced_motion", false))
 	motion_check.add_theme_font_override("font", UITheme.font_semi())
-	motion_check.add_theme_font_size_override("font_size", 19)
+	motion_check.add_theme_font_size_override("font_size", UITheme.scale_font_size(19))
 	motion_check.add_theme_color_override("font_color", UITheme.COLOR_TEXT)
 	motion_check.toggled.connect(func(v: bool):
 		settings.set_value("reduced_motion", v)

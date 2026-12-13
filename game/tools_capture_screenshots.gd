@@ -156,29 +156,44 @@ func _capture_combat() -> void:
 	await _snap("combat_units.png")
 
 	# Effects: cast a damage technology at the enemy commander.
-	p0.energy = 3
-	if _first_card_of(n, p0, "technology") < 0:
-		for cid in ["une_orbital_strike", "xenos_acid_spray", "nexus_pulse"]:
-			var tech: Dictionary = n.db.get_card(cid)
-			if not tech.is_empty():
-				p0.hand.append(tech.duplicate(true))
-				break
+	p0.energy = 10
+	var tech_idx := -1
+	for i in range(p0.hand.size()):
+		var candidate: Dictionary = p0.hand[i]
+		if str(candidate.get("type", "")) != "technology":
+			continue
+		for effect_any in candidate.get("effects", []):
+			if typeof(effect_any) == TYPE_DICTIONARY:
+				var effect: Dictionary = effect_any
+				if str(effect.get("type", "")) == "damage" and str(effect.get("target", "")) == "enemy_unit_or_commander":
+					tech_idx = i
+					break
+		if tech_idx >= 0:
+			break
+	if tech_idx < 0:
+		var tech: Dictionary = n.db.get_card("une_orbital_strike")
+		if not tech.is_empty():
+			p0.hand.append(tech.duplicate(true))
+			tech_idx = p0.hand.size() - 1
 	n._update_ui()
 	await create_timer(0.25).timeout
-	var tech_idx := _first_card_of(n, p0, "technology")
 	if tech_idx >= 0:
+		# The capture deliberately tops up energy after unit deployment so the
+		# chosen technology resolves through the ordinary validation/action path.
+		p0.energy = 10
 		n._on_hand_card_pressed(tech_idx)
 		await create_timer(0.2).timeout
 		await _snap("combat_targeting.png")
 		var check: Dictionary = n.engine.validator.can_play_card(
 			0, tech_idx, {"type": "commander", "player_index": 1})
-		print("DBG tech idx=%d busy=%s check=%s hp=%d" % [tech_idx, str(n._busy), str(check),
-			int(n.engine.state.players[1].hp)])
-		n._play_card_async(tech_idx, {"type": "commander", "player_index": 1})
-		print("DBG after call busy=%s hp=%d" % [str(n._busy), int(n.engine.state.players[1].hp)])
-		await create_timer(0.16).timeout
+		if bool(check.get("ok", false)):
+			n._play_card_async(tech_idx, {"type": "commander", "player_index": 1})
+			await _wait_until_idle(n, 2.0)
+			await create_timer(0.2).timeout
+			print("Effect screenshot: opponent HP=%d" % int(n.engine.state.players[1].hp))
+		else:
+			push_error("Screenshot technology action was rejected: %s" % str(check))
 		await _snap("combat_effect.png")
-		await _wait_until_idle(n, 2.0)
 
 	# Enlarged card overlay.
 	if p0.hand.size() > 0:

@@ -19,6 +19,7 @@ const EconomySystemScript = preload("res://scripts/systems/economy_system.gd")
 const ProgressionSystemScript = preload("res://scripts/systems/progression_system.gd")
 const SettingsSystemScript = preload("res://scripts/systems/settings_system.gd")
 const UIFxScript = preload("res://scripts/ui/ui_fx.gd")
+const UnitViewScript = preload("res://scripts/ui/unit_view.gd")
 
 var _passed: int = 0
 var _failed: int = 0
@@ -43,6 +44,7 @@ func _init() -> void:
 	_run_suite("phase9_sim_equivalence_fixture", _test_phase9_sim_equivalence_fixture)
 	_run_suite("phase10_persistence_audit", _test_phase10_persistence_audit)
 	await _run_suite_async("phase13_ui_presentation", _test_phase13_ui_presentation)
+	await _run_suite_async("phase13_pack_reveal", _test_phase13_pack_reveal)
 	await _run_suite_async("phase13_scene_transitions", _test_phase13_scene_transitions)
 
 	print("")
@@ -1091,6 +1093,17 @@ func _test_phase13_ui_presentation() -> void:
 		if not by_rarity.has(rarity):
 			by_rarity[rarity] = card
 	_assert_eq(missing_art.size(), 0, "all catalog cards have art")
+	var unit_view = UnitViewScript.new()
+	get_root().add_child(unit_view)
+	await create_timer(0.01).timeout
+	unit_view.set_unit(db.get_all_cards()[0], 0, true)
+	var unit_shade: ColorRect = unit_view.get("_shade")
+	_assert_true(unit_view.size.x >= 128.0 and unit_view.size.y >= 180.0,
+		"battlefield units use the enlarged readable presentation")
+	_assert_true(unit_shade != null and unit_shade.color.a <= 0.1,
+		"battlefield artwork is not darkened by a heavy overlay")
+	unit_view.queue_free()
+	await create_timer(0.01).timeout
 
 	var cv_scene = load("res://scenes/components/card_view.tscn")
 	_assert_true(cv_scene != null, "card view scene loads")
@@ -1170,6 +1183,32 @@ func _test_phase13_scene_transitions() -> void:
 	_assert_eq(current_scene.scene_file_path, "res://scenes/main_menu.tscn",
 		"metagame back navigation returns to the menu")
 	_assert_true(not _has_scene_transition_cover(), "transition cover is removed after returning to menu")
+
+
+func _test_phase13_pack_reveal() -> void:
+	UITheme.pending_meta_tab = "packs"
+	var meta_scene: PackedScene = load("res://scenes/meta.tscn")
+	var meta: Control = meta_scene.instantiate()
+	get_root().add_child(meta)
+	await create_timer(0.1).timeout
+	var cards: Array = meta.db.get_all_cards()
+	var sample: Array = []
+	for i in range(mini(5, cards.size())):
+		sample.append(cards[i])
+	meta._show_pack_reveal(sample)
+	await create_timer(0.05).timeout
+	_assert_true(meta._pack_reveal_layer != null and is_instance_valid(meta._pack_reveal_layer),
+		"pack opens a dedicated card reveal")
+	_assert_true(meta._pack_reveal_card_view.size.x >= 260.0 and meta._pack_reveal_card_view.size.y >= 360.0,
+		"pack reveal displays one complete, enlarged card")
+	meta._update_pack_reveal(sample.size() - 1)
+	_assert_eq(meta._pack_reveal_index, sample.size() - 1, "pack reveal navigates to the last card")
+	_assert_true(meta._pack_reveal_prev.disabled == false and meta._pack_reveal_next.disabled,
+		"pack reveal disables navigation at the final card")
+	meta._close_pack_reveal()
+	await create_timer(0.02).timeout
+	_assert_true(meta._pack_reveal_layer == null, "pack reveal closes to the card summary")
+	meta.queue_free()
 
 
 func _has_scene_transition_cover() -> bool:

@@ -30,6 +30,28 @@ pack, and result banners. Per-card images are keyed by existing card IDs. The
 bundled Rajdhani font is distributed with its OFL license in
 `game/assets/fonts/OFL.txt`. No external game artwork is used.
 
+### Manual visual customization
+
+- Card illustrations: `game/assets/cards/art_<card_id>.png`. The `<card_id>`
+  comes from `game/data/cards/core_set.json`; replace the PNG while preserving
+  its filename to change one card's illustration.
+- Main menu and battlefield backgrounds: `game/assets/backgrounds/`.
+- Logos, commander portraits, icons, pack art, rarity gems, and result banners:
+  `game/assets/ui/`.
+- Bundled fonts and font license: `game/assets/fonts/`.
+
+Use PNG files with transparency where suitable and preserve existing asset
+filenames so the current UI paths continue to resolve.
+
+## Readability update — 2026-12-13
+
+UI typography and button labels use the shared 1.16 font scale. The collection
+uses three larger card columns and a compact preview column that fits the
+720 px portrait canvas. Hand cards and battlefield units have larger readable
+dimensions; battlefield overlays no longer darken card art heavily. Opening a
+pack presents one complete enlarged card at a time with previous/next controls,
+followed by access to the pack summary.
+
 ## Layout and accessibility
 
 The project uses a 720×1280 portrait design canvas with Godot `canvas_items`
