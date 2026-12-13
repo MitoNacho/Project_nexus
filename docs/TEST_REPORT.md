@@ -1,5 +1,22 @@
 # Test Report — Project Nexus
 
+## Editor import hotfix — 2026-12-13
+
+| Check | Result | Evidence |
+|---|---|---|
+| Full GDScript regression | **PASS — 419 passed, 0 failed** | `game/tests/run_tests.gd`; adds a project-config suite |
+| `project.godot` version parse | **PASS** | `ConfigFile.load("res://project.godot")` returns `config_version=5`; the `4.3` feature is present |
+| Python simulation suite | **PASS — 12 passed, 0 failed** | `python -m tools.run_sim_tests` |
+| UI interaction flow | **PASS — 17 passed, 0 failed** | `game/tools_ui_flow_check.gd` |
+| Responsive/touch layout | **PASS — 0 issues** | `game/tools_layout_audit.gd` after the header change |
+| Diff whitespace validation | **PASS** | `git diff --check` |
+
+`project.godot` started with a `#` comment. Godot's `ConfigFile` parser uses
+`;` for comments, so the global `config_version=5` key was silently ignored and
+the project manager offered to convert a project that was already Godot 4.3.
+The header now uses `;`, and a regression test asserts the version and feature
+are readable. No gameplay or export settings changed.
+
 ## Phase 15.1 validation — 2026-12-13
 
 | Check | Result | Evidence |

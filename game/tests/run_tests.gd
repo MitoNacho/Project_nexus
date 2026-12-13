@@ -29,6 +29,7 @@ var _errors: Array[String] = []
 func _init() -> void:
 	print("=== PROJECT NEXUS TEST RUNNER ===")
 	_run_suite("smoke", _test_smoke)
+	_run_suite("project_config", _test_project_config)
 	_run_suite("core_sanity", _test_core_sanity)
 	_run_suite("phase1_setup", _test_phase1_setup)
 	_run_suite("phase1_play_card", _test_phase1_play_card)
@@ -163,6 +164,15 @@ func _test_smoke() -> void:
 	_assert(DirAccess.dir_exists_absolute("res://scripts/core"), "core dir exists")
 	_assert(DirAccess.dir_exists_absolute("res://scripts/cards"), "cards dir exists")
 	_assert(DirAccess.dir_exists_absolute("res://data/cards"), "data/cards dir exists")
+
+
+func _test_project_config() -> void:
+	var cf := ConfigFile.new()
+	var err := cf.load("res://project.godot")
+	_assert_eq(err, OK, "project.godot parses as ConfigFile")
+	_assert_eq(int(cf.get_value("", "config_version", 0)), 5, "project.godot declares config_version 5 in the global section")
+	var features: PackedStringArray = cf.get_value("application", "config/features", PackedStringArray())
+	_assert_true(features.has("4.3"), "project.godot declares the Godot 4.3 feature")
 
 
 func _test_core_sanity() -> void:

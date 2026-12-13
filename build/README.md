@@ -15,7 +15,7 @@ Prerequisite: Android device with USB debugging enabled, or an emulator.
 2. Launch package: `com.projectnexus.level1`.
 
 ## Validation performed
-- Godot GDScript tests: 416/416 PASS.
+- Godot GDScript tests: 419/419 PASS.
 - Python sim tests: 12/12 PASS.
 - Godot UI flow checks: 17/17 PASS.
 - Responsive layout audit: 0 issues at 720×1280, 874×1280, and 1080×1280 logical viewports, with populated combat boards.
