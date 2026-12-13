@@ -1,14 +1,16 @@
 # DECISIONS — Project Nexus
 
 ## 2026-12-13
-- **D-029 (Cartas de gran formato):** La colección elige columnas según el ancho del carril y centra las cartas; en portrait, el panel de vista previa se coloca debajo de la cuadrícula. La mano de combate usa 1.5× y las filas de unidades usan desplazamiento horizontal, con estadísticas siempre visibles.
-- **D-027 (Legibilidad visual):** La escala tipográfica compartida es 1.16; las cartas de sobres se muestran individualmente y ampliadas, y la vista de unidad mantiene el arte casi sin sombreado. La colección reserva un ancho compacto para la ficha en el canvas portrait de 720 px.
-- **D-028 (Edición manual de arte):** Se mantienen rutas basadas en ID para ilustraciones (`game/assets/cards/art_<card_id>.png`) y carpetas separadas para fondos, UI y fuentes; esto permite sustituir archivos sin cambiar el código si se conserva el nombre.
 - **D-022 (Sistema visual Fase 13):** `UITheme`, `CardView`, `UnitView`, `UIOverlay` y `UIFx` mantienen la presentación reutilizable separada del motor. El JSON existente sigue siendo la única fuente de datos de cartas; la ruta de arte se deriva de las definiciones e IDs actuales.
 - **D-023 (Arte y fuente):** El arte de la fase se genera localmente con `tools/generate_art_assets.py`; no se añaden recursos de videojuegos protegidos. Rajdhani se distribuye con su licencia OFL en `game/assets/fonts/OFL.txt`.
 - **D-024 (Accesibilidad de FX):** `SettingsSystem` sincroniza los ajustes guardados con `UIFx`. Desactivar efectos evita crear elementos decorativos; movimiento reducido quita traslaciones, escalado y partículas sin retrasar ni cambiar acciones del motor.
 - **D-025 (Verificación responsive):** El layout se audita en el canvas lógico portrait y en dos anchos de escritorio. Los chequeos automáticos de capturas runtime no se presentan como sustituto de un playtest humano en Android.
 - **D-026 (Limpieza de transición):** La capa de transición de escena vive en el root para cubrir el cambio, espera a que el `SceneTree` instale la escena nueva y luego se desvanece y elimina. La regresión automatizada comprueba navegación al hub y regreso al menú.
+- **D-027 (Legibilidad visual):** La escala tipográfica compartida es 1.16; las cartas de sobres se muestran individualmente y ampliadas, y la vista de unidad mantiene el arte casi sin sombreado. La colección reserva un ancho compacto para la ficha en el canvas portrait de 720 px.
+- **D-028 (Edición manual de arte):** Se mantienen rutas basadas en ID para ilustraciones (`game/assets/cards/art_<card_id>.png`) y carpetas separadas para fondos, UI y fuentes; esto permite sustituir archivos sin cambiar el código si se conserva el nombre.
+- **D-029 (Cartas de gran formato):** La colección elige columnas según el ancho del carril y centra las cartas; en portrait, el panel de vista previa se coloca debajo de la cuadrícula. La mano de combate usa 1.5× y las filas de unidades usan desplazamiento horizontal, con estadísticas siempre visibles.
+- **D-030 (Layout portrait Fase 15.1):** La columna de la cuadrícula de colección se expande verticalmente para que su `ScrollContainer` conserve altura útil en 720×1280; el preview se apila debajo. Los tamaños ampliados aprobados no se reducen para resolver el layout.
+- **D-031 (Acciones de combate en la mano):** Se elimina la fila de pie de combate y REGISTRO/AJUSTES pasan a la columna de acciones de la mano. Así el tablero poblado cabe en 720×1280 sin recortar botones, manteniendo los tamaños de carta, unidad y fuente.
 
 ## 2026-12-11
 - **D-001 (Entorno):** Godot 4.x no estaba instalado. Se descargó `Godot_v4.3-stable_win64.exe` desde release oficial a `%TEMP%/opencode/godot` para ejecutar tests headless. No se añade al repo.

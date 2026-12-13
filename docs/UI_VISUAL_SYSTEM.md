@@ -43,14 +43,17 @@ bundled Rajdhani font is distributed with its OFL license in
 Use PNG files with transparency where suitable and preserve existing asset
 filenames so the current UI paths continue to resolve.
 
-## Readability update — 2026-12-13
+## Large-format and portrait layout — 2026-12-13
 
-UI typography and button labels use the shared 1.16 font scale. The collection
-uses three larger card columns and a compact preview column that fits the
-720 px portrait canvas. Hand cards and battlefield units have larger readable
-dimensions; battlefield overlays no longer darken card art heavily. Opening a
-pack presents one complete enlarged card at a time with previous/next controls,
-followed by access to the pack summary.
+Collection cards render at 1.52× on desktop and 1.24× in portrait from the
+component base size; combat hand cards use 1.5×; battlefield units are
+160×180 px with always-visible attack/health badges. These sizes are the
+approved minimum readability target and are not reduced to solve layout.
+
+The portrait collection stacks the grid above the preview. Its grid column has
+vertical expansion so the `ScrollContainer` keeps real height at 720×1280.
+Combat keeps REGISTRO/AJUSTES in the hand action column instead of a separate
+footer row, so a fully populated battlefield fits the 1280 px logical height.
 
 ## Layout and accessibility
 
@@ -58,7 +61,9 @@ The project uses a 720×1280 portrait design canvas with Godot `canvas_items`
 stretch and `expand` aspect handling. Scrollable collection/deck content stays
 inside scroll containers. `tools_layout_audit.gd` audits phone portrait and two
 desktop logical widths, including 48 px interactive targets and viewport
-overflow. Android export remains configured for portrait/touch controls.
+overflow. The combat audit populates both boards and checks the root column
+fits; the collection audit checks the grid scroll keeps height. Android export
+remains configured for portrait/touch controls.
 
 The settings overlay can disable decorative effects globally or enable reduced
 motion. Disabling effects skips their nodes and animation waits. Reduced motion
@@ -71,8 +76,11 @@ combat feedback and immediate state changes.
   autocomplete, save/select/delete, and enlarged-card overlay.
 - `game/tools_layout_audit.gd`: phone portrait and desktop layout/touch targets.
 - `game/tools_capture_screenshots.gd`: captures visible runtime screens and
-  combat states from Godot.
+  combat states from Godot at the desktop logical width.
+- `game/tools_capture_portrait.gd`: captures collection and populated combat at
+  the native 720×1280 logical portrait viewport.
 - `python -m tools.verify_screenshots`: verifies the expected runtime captures
-  exist, have adequate detail, differ across states, and show key palette cues.
+  exist, have adequate detail, differ across states, show key palette cues, and
+  that Phase 15.1 captures are genuinely portrait.
 
 These checks do not replace a human playtest on a physical Android device.

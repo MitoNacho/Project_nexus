@@ -25,9 +25,12 @@
 | 13.5 | Menu and metagame redesign | COMPLETED |
 | 13.6 | Integration, responsive layout, and optimization | COMPLETED |
 | 13.7 | Visual QA and regression | COMPLETED |
+| 14 | Readability and card presentation | COMPLETED |
+| 15 | Large-format collection and combat cards | COMPLETED |
+| 15.1 | Portrait layout hardening | COMPLETED |
 
-Phase 13 did not change the combat engine, card rules, AI decisions, or economy
-probabilities. See `PROJECT_STATUS.md`, `TEST_REPORT.md`, and
+Phases 13–15.1 did not change the combat engine, card rules, AI decisions, or
+economy probabilities. See `PROJECT_STATUS.md`, `TEST_REPORT.md`, and
 `UI_VISUAL_SYSTEM.md` for the verification evidence and remaining limits.
 
 ## Dependencies
@@ -45,6 +48,9 @@ probabilities. See `PROJECT_STATUS.md`, `TEST_REPORT.md`, and
 - Phase 11 depends on phases 3 and 10.
 - Phase 12 depends on all Level 1 phases.
 - Phase 13 builds on phases 3, 4, and 6–8.
+- Phase 14 builds on phase 13.
+- Phase 15 builds on phase 14.
+- Phase 15.1 builds on phase 15 (portrait layout regression fixes).
 
 ## Future scope
 

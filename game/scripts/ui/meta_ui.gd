@@ -40,6 +40,7 @@ var active_tab: String = "collection"
 var collection_grid: GridContainer
 var collection_card_scale: float = 1.52
 var collection_layout: BoxContainer
+var collection_grid_column: VBoxContainer
 var collection_preview_column: VBoxContainer
 var search_edit: LineEdit
 var faction_filter: OptionButton
@@ -427,8 +428,10 @@ func _build_collection_panel() -> Control:
 
 	var left := VBoxContainer.new()
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	left.size_flags_stretch_ratio = 2.6
 	left.add_theme_constant_override("separation", 6)
+	collection_grid_column = left
 	collection_layout.add_child(left)
 
 	var filters := HBoxContainer.new()
@@ -628,6 +631,9 @@ func _update_collection_layout() -> void:
 	var viewport_width := get_viewport_rect().size.x
 	collection_card_scale = 1.52 if viewport_width >= 800.0 else 1.24
 	collection_layout.vertical = viewport_width < 800.0
+	# In portrait the grid stacks above the preview, so its column must claim
+	# the remaining vertical space; otherwise the scroll collapses to 0 px.
+	collection_grid_column.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	collection_preview_column.custom_minimum_size.x = 0.0 if collection_layout.vertical else 198.0
 	collection_preview_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL if collection_layout.vertical else Control.SIZE_FILL
 	var grid_lane_width := viewport_width - 24.0

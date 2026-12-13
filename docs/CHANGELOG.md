@@ -1,10 +1,21 @@
 ﻿# CHANGELOG — Project Nexus
 
-## [2026-12-13] — Large-format collection and combat cards
+## [2026-12-13] - Portrait layout hardening (Phase 15.1)
+### Fixed
+- Portrait collection grid no longer collapses to 0 px: its column now expands vertically so cards remain visible and scrollable at 720×1280.
+- Combat no longer overflows with populated boards: the footer row was removed and REGISTRO/AJUSTES moved into the hand action column, keeping every control inside the logical viewport.
+- Added regression tests for the collection scroll height, populated boards, reachable log/settings buttons, and hand dimensions.
+- Layout audit now populates combat boards before checking overflow and flags collapsed collection/combat scrolls.
+- Added native 720×1280 portrait captures to the screenshot QA with an explicit portrait-aspect check.
+
 ### Changed
-- Enlarged collection cards to nearly twice their previous size on desktop and centered responsive columns in the available lane.
+- Documentation now records the actual previous scales and the Phase 15.1 verification evidence. Card, unit, and font sizes were not reduced.
+
+## [2026-12-13] - Large-format collection and combat cards
+### Changed
+- Enlarged collection cards from 0.60 to 1.52 on desktop and 1.24 in portrait (about 2.5× larger) and centered responsive columns in the available lane.
 - Switched the portrait collection to a full-width grid above its preview.
-- Increased combat hand card scale from 0.8 to 1.5 and added horizontal scrolling for full hands and boards.
+- Increased combat hand card scale from 0.70 to 1.5 (about 2.1×) and added horizontal scrolling for full hands and boards.
 - Enlarged battlefield units and their always-visible attack and health badges.
 
 ## [2026-12-13] — Readability and card presentation

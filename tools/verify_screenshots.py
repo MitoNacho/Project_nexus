@@ -45,6 +45,18 @@ REQUIRED = {
     "phase13_combat_effect.png": "technology effect resolution",
     "phase13_combat_enlarged_card.png": "enlarged card overlay",
     "phase13_victory.png": "victory banner",
+    "phase15_portrait_collection.png": "portrait 720x1280 collection grid",
+    "phase15_portrait_collection_preview.png": "portrait collection with preview",
+    "phase15_portrait_combat_units.png": "portrait combat with populated boards",
+}
+
+# Phase 15.1 shots are captured at the native 720x1280 logical viewport, so
+# they must be genuinely portrait (the Phase 13 set uses the wider 720x1055
+# window client area, whose logical viewport is 874x1280).
+PORTRAIT = {
+    "phase15_portrait_collection.png",
+    "phase15_portrait_collection_preview.png",
+    "phase15_portrait_combat_units.png",
 }
 
 
@@ -88,6 +100,11 @@ def main() -> int:
             failures.append(f"{name}: looks blank (std={arr.std():.1f})")
         if entry["unique_colours"] < MIN_UNIQUE:
             failures.append(f"{name}: too few colours ({entry['unique_colours']})")
+        if name in PORTRAIT and arr.shape[0] < arr.shape[1] * 1.6:
+            failures.append(
+                f"{name}: not a native portrait capture "
+                f"({arr.shape[1]}x{arr.shape[0]})"
+            )
         checks.append(f"{name}: {arr.shape[1]}x{arr.shape[0]} std={entry['std']}")
 
     # The futuristic UI intentionally leans on the cyan token; every screen in
@@ -110,6 +127,8 @@ def main() -> int:
         ("phase13_packs.png", "phase13_pack_opening.png"),
         ("phase13_collection.png", "phase13_deck_builder.png"),
         ("phase13_main_menu.png", "phase13_collection.png"),
+        ("phase15_portrait_collection_preview.png", "phase15_portrait_combat_units.png"),
+        ("phase15_portrait_collection.png", "phase15_portrait_combat_units.png"),
     ]
     for a, b in pairs:
         if a not in images or b not in images:

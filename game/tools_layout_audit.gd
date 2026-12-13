@@ -14,7 +14,9 @@ extends SceneTree
 ## window (874x1280 = 720x1055 window) and a wide desktop window (1080x1280).
 ##
 ## ScrollContainer descendants are exempt from the overflow check because their
-## content is intentionally clipped and scrollable.
+## content is intentionally clipped and scrollable. Explicit screen checks cover
+## the two regressions fixed in Phase 15.1: the collection grid scroll collapse
+## in portrait and the combat layout overflow with populated boards.
 ##
 ## Usage:
 ##   Godot --headless --path game -s res://tools_layout_audit.gd
@@ -64,6 +66,11 @@ func _audit(name: String, path: String, tab: String = "") -> void:
 	root.add_child(n)
 	await create_timer(0.7).timeout
 	var vp := root.size
+	if name == "combat":
+		await _populate_combat(n)
+		_audit_combat_layout(n, vp)
+	if name == "meta_collection":
+		_audit_collection_layout(n, vp)
 	var interactive := 0
 	for cls in ["Button", "LineEdit", "OptionButton", "ItemList", "ProgressBar"]:
 		for node in n.find_children("*", cls, true, false):
@@ -97,3 +104,40 @@ func _inside_scroll(node: Node) -> bool:
 			return true
 		p = p.get_parent()
 	return false
+
+
+func _populate_combat(n: Control) -> void:
+	if n.engine == null or n.db == null:
+		return
+	var unit_card: Dictionary = {}
+	for card_any in n.db.get_all_cards():
+		if str((card_any as Dictionary).get("type", "")) == "unit":
+			unit_card = card_any
+			break
+	if unit_card.is_empty():
+		return
+	n.engine.board.summon_unit(0, unit_card)
+	n.engine.board.summon_unit(1, unit_card)
+	n._update_ui()
+	await create_timer(0.4).timeout
+
+
+func _audit_combat_layout(n: Control, vp: Vector2i) -> void:
+	# The hand panel holds the log/settings actions since Phase 15.1, so the
+	# root column must end inside the logical viewport even with two boards full.
+	var root_rect: Rect2 = n.root_box.get_global_rect()
+	if root_rect.end.y > vp.y + 1.0:
+		print("[OVERFLOW] combat (populated): root_box bottom=%.0f viewport=%s"
+			% [root_rect.end.y, str(vp)])
+		_size_issues += 1
+	if n.hand_scroll.size.y < 100.0 or n.hand_scroll.size.x < 300.0:
+		print("[COLLAPSE] combat: hand scroll size=%s" % str(n.hand_scroll.size))
+		_size_issues += 1
+
+
+func _audit_collection_layout(n: Control, vp: Vector2i) -> void:
+	var grid_scroll := n.collection_grid.get_parent().get_parent() as ScrollContainer
+	if grid_scroll == null or grid_scroll.size.y < 100.0:
+		var shown := "missing" if grid_scroll == null else str(grid_scroll.size)
+		print("[COLLAPSE] meta_collection: grid scroll=%s viewport=%s" % [shown, str(vp)])
+		_size_issues += 1

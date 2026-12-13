@@ -66,10 +66,9 @@ var log_panel: PanelContainer
 var log_label: RichTextLabel
 var hand_scroll: ScrollContainer
 var player_hand_box: HBoxContainer
-var hand_count_label: Label
+var min_cost_label: Label
 var draw_pile_count: Label
 var energy_value_label: Label
-var deck_count_label: Label
 
 var enemy_commander_panel: PanelContainer
 var player_commander_panel: PanelContainer
@@ -161,7 +160,6 @@ func _build_ui() -> void:
 	_build_board_zone(true)
 	_build_commander_strip(true)
 	_build_hand_area()
-	_build_footer()
 
 	fx_layer = Control.new()
 	fx_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -503,21 +501,18 @@ func _build_hand_area() -> void:
 	var pile_l := UITheme.make_label("MAZO", 10, UITheme.COLOR_TEXT_DIM)
 	pile_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	pile_v.add_child(pile_l)
+	min_cost_label = UITheme.make_label("MÍN 0", 10, UITheme.COLOR_TEXT_FAINT)
+	min_cost_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pile_v.add_child(min_cost_label)
 
 	# Hand
 	var hand_side := VBoxContainer.new()
 	hand_side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hand_side.add_theme_constant_override("separation", 3)
+	hand_side.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	row.add_child(hand_side)
-	var hand_header := HBoxContainer.new()
-	hand_header.add_theme_constant_override("separation", 8)
-	hand_side.add_child(hand_header)
-	hand_header.add_child(UITheme.make_label("TU MANO", 12, UITheme.COLOR_CYAN, true))
-	hand_header.add_child(UITheme.make_hspacer())
-	hand_count_label = UITheme.make_label("", 11, UITheme.COLOR_TEXT_FAINT)
-	hand_header.add_child(hand_count_label)
 
 	hand_scroll = ScrollContainer.new()
+	hand_scroll.tooltip_text = "Toca una carta · mantén pulsada para ampliarla"
 	hand_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	hand_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	hand_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
@@ -572,39 +567,25 @@ func _build_hand_area() -> void:
 	menu_btn.pressed.connect(_start_new_game)
 	action_col.add_child(menu_btn)
 
-
-func _build_footer() -> void:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	root_box.add_child(row)
-
+	# Secondary actions live in the hand column: the footer row is removed so
+	# the 720x1280 portrait layout fits even when both boards are full.
 	log_btn = Button.new()
 	log_btn.text = "REGISTRO"
-	log_btn.custom_minimum_size = Vector2(104, 48)
+	log_btn.custom_minimum_size = Vector2(156, 48)
 	log_btn.focus_mode = Control.FOCUS_NONE
 	UITheme.style_button(log_btn, "secondary")
 	log_btn.add_theme_font_size_override("font_size", UITheme.scale_font_size(13))
 	log_btn.pressed.connect(_toggle_log)
-	row.add_child(log_btn)
+	action_col.add_child(log_btn)
 
 	settings_btn = Button.new()
 	settings_btn.text = "AJUSTES"
-	settings_btn.custom_minimum_size = Vector2(96, 48)
+	settings_btn.custom_minimum_size = Vector2(156, 48)
 	settings_btn.focus_mode = Control.FOCUS_NONE
 	UITheme.style_button(settings_btn, "secondary")
 	settings_btn.add_theme_font_size_override("font_size", UITheme.scale_font_size(13))
 	settings_btn.pressed.connect(_open_settings)
-	row.add_child(settings_btn)
-
-	row.add_child(UITheme.make_hspacer())
-
-	deck_count_label = UITheme.make_label("MAZO 0 · DESCARTE 0", 12, UITheme.COLOR_TEXT_FAINT)
-	deck_count_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	row.add_child(deck_count_label)
-
-	var hint := UITheme.make_label("Toca una carta · mantén pulsado para ampliar", 12, UITheme.COLOR_TEXT_FAINT)
-	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	row.add_child(hint)
+	action_col.add_child(settings_btn)
 
 
 func _build_log_panel() -> void:
@@ -778,9 +759,8 @@ func _update_ui() -> void:
 
 	end_turn_btn.disabled = _busy or not player_turn or engine.state.is_ended()
 	energy_value_label.text = "%d/%d" % [p0.energy, p0.max_energy]
-	deck_count_label.text = "MAZO %d · DESCARTE %d" % [p0.deck.size(), p0.graveyard.size()]
 	draw_pile_count.text = str(p0.deck.size())
-	hand_count_label.text = "%d cartas · coste mínimo %d" % [p0.hand.size(), _min_hand_cost(p0)]
+	min_cost_label.text = "MÍN %d" % _min_hand_cost(p0)
 
 	status_label.text = status_text
 	_render_hand()
@@ -844,7 +824,8 @@ func _update_commander(is_player: bool, p) -> void:
 
 	energy_label.text = "ENERGÍA %d/%d" % [int(p.energy), int(p.max_energy)]
 	_refresh_pips(pips, int(p.energy), int(p.max_energy))
-	hand_label.text = "MANO %d · MAZO %d" % [p.hand.size(), p.deck.size()]
+	hand_label.text = "MANO %d · MAZO %d · DESCARTE %d" % [
+		p.hand.size(), p.deck.size(), p.graveyard.size()]
 
 
 func _refresh_pips(box: HBoxContainer, energy: int, max_energy: int) -> void:
@@ -999,7 +980,7 @@ func _update_target_hint() -> void:
 		else:
 			target_hint_label.text = "%s seleccionada" % str(card.get("name", "Carta"))
 	elif engine.state.current_player_index == 0:
-		target_hint_label.text = "Selecciona una carta de tu mano o una unidad lista para atacar."
+		target_hint_label.text = "Toca una carta o unidad · mantén pulsada para ampliar"
 	else:
 		target_hint_label.text = "La IA está resolviendo su turno."
 

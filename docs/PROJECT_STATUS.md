@@ -2,13 +2,45 @@
 
 ## Current state
 
-- Current phase: **15 — Large-format collection and combat cards**.
-- Phase status: **COMPLETED** after automated regression, responsive layout, and runtime screenshot QA on 2026-12-13.
+- Current phase: **15.1 — Portrait layout hardening**.
+- Phase status: **COMPLETED** after automated regression, populated-board layout checks, native 720×1280 portrait capture, and full screenshot QA on 2026-12-13.
 - Level 1 remains an offline Godot 4.3 game with the existing three factions,
   card catalogue, combat engine, AI, collection, decks, economy, progression,
   and local persistence.
-- Phase 13 changed presentation and settings only. It did not change gameplay
-  rules, combat validation, AI decisions, card data, or economy probabilities.
+- Phases 13–15.1 changed presentation and layout only. They did not change
+  gameplay rules, combat validation, AI decisions, card data, or economy
+  probabilities.
+
+## Phase 15.1 delivery
+
+- Fixed the portrait collection regression: the card grid column now expands
+  vertically, so its scroll keeps real height at 720×1280 instead of collapsing
+  to 0 px. The stacked portrait layout keeps three columns and a readable
+  preview.
+- Removed the separate combat footer row and moved REGISTRO/AJUSTES into the
+  hand action column. With both boards populated, the full combat column now
+  ends at 1268 px inside the 1280 px logical viewport; no control leaves the
+  screen and the hand keeps its height and width.
+- Added regression coverage for the collection scroll height, populated
+  battleboards, reachable log/settings buttons, and hand dimensions.
+- The layout audit now populates the combat board before checking overflow and
+  reports collection/combat scroll collapses.
+- Added native 720×1280 portrait captures (`phase15_portrait_*.png`) to the
+  screenshot QA, including a genuine portrait aspect check.
+- Card, unit, and font sizes approved in phases 14–15 were not reduced.
+
+## Phase 15 delivery
+
+- Collection cards render at 1.52× on desktop and 1.24× in portrait, up from
+  the previous 0.60× scale (about 2.5× larger), with responsive column count
+  and centered placement. Portrait stacks the grid above the preview and uses
+  three columns on the 720 px canvas.
+- Combat hand cards use scale 1.5 (previously 0.70), about 2.1× their previous
+  rendered size. Hand and board rows scroll horizontally when needed.
+- Battlefield units are larger and show attack and health in prominent badges
+  without requiring the player to open an inspection view.
+- Shared typography remains at its validated 1.16 scale to preserve layout;
+  card text grows with card scale and battlefield stats use larger labels.
 
 ## Phase 14 delivery
 
@@ -19,18 +51,6 @@
   and next controls plus a route to the pack summary.
 - Adjusted the collection preview width to fit the 720 px portrait canvas.
 - Manual asset paths are documented in `docs/UI_VISUAL_SYSTEM.md`.
-
-## Phase 15 delivery
-
-- Collection card size is nearly doubled from its previous scale on desktop,
-  with responsive column count and centered placement. Portrait layout stacks
-  the grid above the preview and uses three columns on the 720 px canvas.
-- Combat hand cards use scale 1.5 (previously 0.8), nearly doubling their
-  rendered size. Hand and board rows scroll horizontally when needed.
-- Battlefield units are larger and show attack and health in prominent badges
-  without requiring the player to open an inspection view.
-- Shared typography remains at its validated 1.16 scale to preserve layout;
-  card text grows with card scale and battlefield stats use larger labels.
 
 ## Phase 13 delivery
 
@@ -61,13 +81,15 @@
 | 13.7 QA and regression | COMPLETED | 398 GDScript, 12 Python, 17 UI-flow checks, 13 screenshot checks passed; scene transitions are covered. |
 | 14.0 Readability and card presentation | COMPLETED | 405 GDScript tests, 12 Python tests, 17 UI-flow checks, 0 layout issues at three widths, and 13 runtime screenshots passed. |
 | 15.0 Large-format collection and combat cards | COMPLETED | 407 GDScript tests, 12 Python tests, 17 UI-flow checks, 0 layout issues at three widths, and 13 runtime screenshots passed. |
+| 15.1 Portrait layout hardening | COMPLETED | 416 GDScript tests, 12 Python tests, 17 UI-flow checks, 0 populated-layout issues at three widths, and 16 runtime screenshots (3 native 720×1280 portrait) passed. |
 
 ## Screenshots and technical notes
 
-Runtime captures are in `tools/screenshots/phase13_*.png`; their QA results are
-in `tools/reports/phase13_screenshots.json`. Components, art source, engine/UI
-boundary, accessibility settings, and verification tools are documented in
-`docs/UI_VISUAL_SYSTEM.md`.
+Runtime captures are in `tools/screenshots/phase13_*.png` (desktop logical
+width) and `tools/screenshots/phase15_portrait_*.png` (native 720×1280 logical
+portrait); their QA results are in `tools/reports/phase13_screenshots.json`.
+Components, art source, engine/UI boundary, accessibility settings, and
+verification tools are documented in `docs/UI_VISUAL_SYSTEM.md`.
 
 ## Limitations
 
@@ -76,8 +98,8 @@ boundary, accessibility settings, and verification tools are documented in
 - No physical Android device or emulator was attached for this phase. Android
   portrait/touch readiness was checked through project configuration and
   logical layout/touch-target audits, not device interaction.
-- The Windows export was regenerated with Phase 15 visuals on 2026-12-13. The
-  Android debug artifact remains the phase 11 build; neither artifact was
+- The Windows export is regenerated from the Phase 15.1 source on 2026-12-13.
+  The Android debug artifact remains the phase 11 build; neither artifact was
   published.
 - Card illustrations are original procedural production placeholders rather
   than commissioned final artwork.
@@ -86,6 +108,6 @@ boundary, accessibility settings, and verification tools are documented in
 
 ## Next
 
-Phase 15 is closed. Level 1 has no further planned implementation phase; any
+Phase 15.1 is closed. Level 1 has no further planned implementation phase; any
 future work should be scoped as a new phase after the project owner's design
 decisions.

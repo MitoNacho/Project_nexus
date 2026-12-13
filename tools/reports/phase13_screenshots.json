@@ -130,6 +130,36 @@
       "cyan_share": 0.0024,
       "gold_share": 0.0056,
       "red_share": 0.0005
+    },
+    "phase15_portrait_collection.png": {
+      "width": 720,
+      "height": 1280,
+      "mean": 31.27,
+      "std": 36.55,
+      "unique_colours": 15416,
+      "cyan_share": 0.0004,
+      "gold_share": 0.0017,
+      "red_share": 0.0005
+    },
+    "phase15_portrait_collection_preview.png": {
+      "width": 720,
+      "height": 1280,
+      "mean": 31.36,
+      "std": 36.69,
+      "unique_colours": 15561,
+      "cyan_share": 0.0004,
+      "gold_share": 0.0017,
+      "red_share": 0.0005
+    },
+    "phase15_portrait_combat_units.png": {
+      "width": 720,
+      "height": 1280,
+      "mean": 33.87,
+      "std": 43.38,
+      "unique_colours": 14036,
+      "cyan_share": 0.0025,
+      "gold_share": 0.0,
+      "red_share": 0.0011
     }
   },
   "checks": [
@@ -146,13 +176,18 @@
     "phase13_combat_effect.png: 720x1055 std=39.68",
     "phase13_combat_enlarged_card.png: 720x1055 std=24.21",
     "phase13_victory.png: 720x1055 std=34.44",
+    "phase15_portrait_collection.png: 720x1280 std=36.55",
+    "phase15_portrait_collection_preview.png: 720x1280 std=36.69",
+    "phase15_portrait_combat_units.png: 720x1280 std=43.38",
     "phase13_combat_start.png vs phase13_combat_units.png: mean diff 14.52",
     "phase13_combat_units.png vs phase13_combat_targeting.png: mean diff 12.43",
     "phase13_combat_targeting.png vs phase13_combat_effect.png: mean diff 14.28",
     "phase13_combat_units.png vs phase13_victory.png: mean diff 19.24",
     "phase13_packs.png vs phase13_pack_opening.png: mean diff 15.60",
     "phase13_collection.png vs phase13_deck_builder.png: mean diff 21.03",
-    "phase13_main_menu.png vs phase13_collection.png: mean diff 21.87"
+    "phase13_main_menu.png vs phase13_collection.png: mean diff 21.87",
+    "phase15_portrait_collection_preview.png vs phase15_portrait_combat_units.png: mean diff 27.92",
+    "phase15_portrait_collection.png vs phase15_portrait_combat_units.png: mean diff 27.90"
   ],
   "failures": []
 }

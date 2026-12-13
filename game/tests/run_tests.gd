@@ -46,6 +46,7 @@ func _init() -> void:
 	await _run_suite_async("phase13_ui_presentation", _test_phase13_ui_presentation)
 	await _run_suite_async("phase13_pack_reveal", _test_phase13_pack_reveal)
 	await _run_suite_async("phase13_scene_transitions", _test_phase13_scene_transitions)
+	await _run_suite_async("phase15_portrait_layout", _test_phase15_portrait_layout)
 
 	print("")
 	print("=== RESULTS: %d passed, %d failed ===" % [_passed, _failed])
@@ -1216,6 +1217,58 @@ func _test_phase13_pack_reveal() -> void:
 	await create_timer(0.02).timeout
 	_assert_true(meta._pack_reveal_layer == null, "pack reveal closes to the card summary")
 	meta.queue_free()
+
+
+func _test_phase15_portrait_layout() -> void:
+	# Phase 15.1 regression: the enlarged cards must stay usable at the native
+	# 720x1280 logical viewport (Android portrait and the default desktop window).
+	get_root().size = Vector2i(720, 1280)
+	await create_timer(0.1).timeout
+
+	# Collection: grid scroll must keep real height; the preview must not steal it.
+	UITheme.pending_meta_tab = "collection"
+	var meta_scene: PackedScene = load("res://scenes/meta.tscn")
+	var meta: Control = meta_scene.instantiate()
+	get_root().add_child(meta)
+	await create_timer(0.5).timeout
+	var grid_scroll: ScrollContainer = meta.collection_grid.get_parent().get_parent()
+	_assert_true(meta.collection_layout.vertical, "portrait collection uses the stacked layout")
+	_assert_true(meta.collection_grid.columns >= 2, "portrait collection keeps a multi-column grid")
+	_assert_true(grid_scroll.size.y >= 200.0,
+		"portrait collection grid keeps a usable scroll height (%.0f px)" % grid_scroll.size.y)
+	_assert_true(meta.preview_card_view.size.x >= 150.0,
+		"portrait collection preview keeps a readable card")
+	meta.queue_free()
+	await create_timer(0.1).timeout
+
+	# Combat: both populated boards must fit inside the logical viewport.
+	var combat_scene: PackedScene = load("res://scenes/combat.tscn")
+	var combat: Control = combat_scene.instantiate()
+	get_root().add_child(combat)
+	await create_timer(0.5).timeout
+	var unit_card: Dictionary = {}
+	for card_any in combat.db.get_all_cards():
+		if str((card_any as Dictionary).get("type", "")) == "unit":
+			unit_card = card_any
+			break
+	_assert_true(not unit_card.is_empty(), "combat layout fixture finds a unit card")
+	if not unit_card.is_empty():
+		combat.engine.board.summon_unit(0, unit_card)
+		combat.engine.board.summon_unit(1, unit_card)
+		combat._update_ui()
+	await create_timer(0.3).timeout
+	var root_rect: Rect2 = combat.root_box.get_global_rect()
+	_assert_true(root_rect.end.y <= 1280.5,
+		"combat fits 720x1280 with both boards populated (bottom %.0f px)" % root_rect.end.y)
+	_assert_true(combat.log_btn.get_global_rect().end.y <= 1280.0
+		and combat.settings_btn.get_global_rect().end.y <= 1280.0,
+		"combat log and settings stay reachable in portrait")
+	_assert_true(combat.hand_scroll.size.y >= 100.0,
+		"combat hand keeps a usable height (%.0f px)" % combat.hand_scroll.size.y)
+	_assert_true(combat.hand_scroll.size.x >= 300.0,
+		"combat hand keeps a usable width (%.0f px)" % combat.hand_scroll.size.x)
+	combat.queue_free()
+	await create_timer(0.1).timeout
 
 
 func _has_scene_transition_cover() -> bool:
