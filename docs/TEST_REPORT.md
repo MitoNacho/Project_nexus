@@ -1,5 +1,23 @@
 # Test Report — Project Nexus
 
+## Phase 15 validation — 2026-12-13
+
+| Check | Result | Evidence |
+|---|---|---|
+| GDScript full regression | **PASS — 407 passed, 0 failed** | `game/tests/run_tests.gd`; checks collection columns, enlarged battlefield units, and always-visible attack/health stats |
+| Python simulation suite | **PASS — 12 passed, 0 failed** | `python -m tools.run_sim_tests` |
+| UI interaction flow | **PASS — 17 passed, 0 failed** | `game/tools_ui_flow_check.gd` |
+| Responsive/touch layout | **PASS — 0 issues** | `game/tools_layout_audit.gd`; 720×1280, 874×1280, 1080×1280 logical viewports |
+| Runtime screenshot QA | **PASS — 13 captures, 0 failures** | `python -m tools.verify_screenshots`; collection and combat captures refreshed |
+| Diff whitespace validation | **PASS** | `git diff --check` |
+
+Combat captures show larger hand cards and attack/health badges on board units
+without opening an inspection view. Godot's JSON parser emits expected
+diagnostics in corrupted-save recovery cases; all recovery assertions pass.
+The refreshed Windows release export completed at
+`build/windows/ProjectNexus.exe` (92,093,648 bytes); its headless smoke launch
+with `--quit-after 3` exited successfully. Android was not rebuilt.
+
 ## Phase 14 validation — 2026-12-13
 
 | Check | Result | Evidence |

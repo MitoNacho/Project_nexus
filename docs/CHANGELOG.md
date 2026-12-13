@@ -1,5 +1,12 @@
 ﻿# CHANGELOG — Project Nexus
 
+## [2026-12-13] — Large-format collection and combat cards
+### Changed
+- Enlarged collection cards to nearly twice their previous size on desktop and centered responsive columns in the available lane.
+- Switched the portrait collection to a full-width grid above its preview.
+- Increased combat hand card scale from 0.8 to 1.5 and added horizontal scrolling for full hands and boards.
+- Enlarged battlefield units and their always-visible attack and health badges.
+
 ## [2026-12-13] — Readability and card presentation
 ### Changed
 - Increased shared UI typography and enlarged cards across menus, collection, combat, and overlays.

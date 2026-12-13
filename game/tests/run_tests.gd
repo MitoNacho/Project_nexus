@@ -1098,8 +1098,12 @@ func _test_phase13_ui_presentation() -> void:
 	await create_timer(0.01).timeout
 	unit_view.set_unit(db.get_all_cards()[0], 0, true)
 	var unit_shade: ColorRect = unit_view.get("_shade")
-	_assert_true(unit_view.size.x >= 128.0 and unit_view.size.y >= 180.0,
+	_assert_true(unit_view.size.x >= 160.0 and unit_view.size.y >= 180.0,
 		"battlefield units use the enlarged readable presentation")
+	_assert_true(unit_view.get("_atk_label").is_visible_in_tree()
+		and unit_view.get("_hp_label").is_visible_in_tree()
+		and unit_view.get("_atk_label").get_theme_font_size("font_size") >= 24,
+		"deployed unit attack and health stats stay visible at readable size")
 	_assert_true(unit_shade != null and unit_shade.color.a <= 0.1,
 		"battlefield artwork is not darkened by a heavy overlay")
 	unit_view.queue_free()
@@ -1186,11 +1190,14 @@ func _test_phase13_scene_transitions() -> void:
 
 
 func _test_phase13_pack_reveal() -> void:
+	get_root().size = Vector2i(720, 1280)
 	UITheme.pending_meta_tab = "packs"
 	var meta_scene: PackedScene = load("res://scenes/meta.tscn")
 	var meta: Control = meta_scene.instantiate()
 	get_root().add_child(meta)
 	await create_timer(0.1).timeout
+	_assert_true(meta.collection_layout.vertical and meta.collection_grid.columns >= 2,
+		"portrait collection centers a multi-column grid above its preview")
 	var cards: Array = meta.db.get_all_cards()
 	var sample: Array = []
 	for i in range(mini(5, cards.size())):

@@ -1,6 +1,7 @@
 # DECISIONS — Project Nexus
 
 ## 2026-12-13
+- **D-029 (Cartas de gran formato):** La colección elige columnas según el ancho del carril y centra las cartas; en portrait, el panel de vista previa se coloca debajo de la cuadrícula. La mano de combate usa 1.5× y las filas de unidades usan desplazamiento horizontal, con estadísticas siempre visibles.
 - **D-027 (Legibilidad visual):** La escala tipográfica compartida es 1.16; las cartas de sobres se muestran individualmente y ampliadas, y la vista de unidad mantiene el arte casi sin sombreado. La colección reserva un ancho compacto para la ficha en el canvas portrait de 720 px.
 - **D-028 (Edición manual de arte):** Se mantienen rutas basadas en ID para ilustraciones (`game/assets/cards/art_<card_id>.png`) y carpetas separadas para fondos, UI y fuentes; esto permite sustituir archivos sin cambiar el código si se conserva el nombre.
 - **D-022 (Sistema visual Fase 13):** `UITheme`, `CardView`, `UnitView`, `UIOverlay` y `UIFx` mantienen la presentación reutilizable separada del motor. El JSON existente sigue siendo la única fuente de datos de cartas; la ruta de arte se deriva de las definiciones e IDs actuales.

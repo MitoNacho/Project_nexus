@@ -38,6 +38,9 @@ var active_tab: String = "collection"
 
 # Collection
 var collection_grid: GridContainer
+var collection_card_scale: float = 1.52
+var collection_layout: BoxContainer
+var collection_preview_column: VBoxContainer
 var search_edit: LineEdit
 var faction_filter: OptionButton
 var rarity_filter: OptionButton
@@ -96,6 +99,8 @@ func _ready() -> void:
 	if not panels.has(requested):
 		requested = "collection"
 	_show_tab(requested)
+	get_viewport().size_changed.connect(_on_collection_viewport_resized)
+	call_deferred("_update_collection_layout")
 	if UITheme.pending_meta_notice != "":
 		_set_status(UITheme.pending_meta_notice, UITheme.COLOR_GOLD)
 		UITheme.pending_meta_notice = ""
@@ -416,14 +421,15 @@ func _show_tab(tab_id: String) -> void:
 # ---------------------------------------------------------------------------
 
 func _build_collection_panel() -> Control:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
+	collection_layout = BoxContainer.new()
+	collection_layout.vertical = get_viewport_rect().size.x < 800.0
+	collection_layout.add_theme_constant_override("separation", 10)
 
 	var left := VBoxContainer.new()
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left.size_flags_stretch_ratio = 2.6
 	left.add_theme_constant_override("separation", 6)
-	row.add_child(left)
+	collection_layout.add_child(left)
 
 	var filters := HBoxContainer.new()
 	filters.add_theme_constant_override("separation", 6)
@@ -472,18 +478,23 @@ func _build_collection_panel() -> Control:
 	UITheme.style_scroll(scroll)
 	left.add_child(scroll)
 	collection_grid = GridContainer.new()
-	collection_grid.columns = 3
+	collection_grid.columns = 2
 	collection_grid.add_theme_constant_override("h_separation", 8)
 	collection_grid.add_theme_constant_override("v_separation", 8)
-	collection_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(collection_grid)
+	collection_grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var grid_center := CenterContainer.new()
+	grid_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid_center.add_child(collection_grid)
+	scroll.add_child(grid_center)
 
 	var right := VBoxContainer.new()
 	# Keep the preview column compact enough to fit beside the three-column
 	# collection grid on a 720 px portrait canvas, including the safe margins.
-	right.custom_minimum_size = Vector2(198, 0)
+	right.custom_minimum_size = Vector2(0 if collection_layout.vertical else 198, 0)
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL if collection_layout.vertical else Control.SIZE_FILL
 	right.add_theme_constant_override("separation", 4)
-	row.add_child(right)
+	collection_preview_column = right
+	collection_layout.add_child(right)
 
 	var preview_panel := PanelContainer.new()
 	preview_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -532,12 +543,13 @@ func _build_collection_panel() -> Control:
 		if not selected_preview.is_empty():
 			_open_card_overlay(selected_preview))
 	pv.add_child(preview_inspect_btn)
-	return row
+	return collection_layout
 
 
 func _refresh_collection() -> void:
 	if collection_grid == null:
 		return
+	_update_collection_layout()
 	for child in collection_grid.get_children():
 		collection_grid.remove_child(child)
 		child.queue_free()
@@ -581,7 +593,7 @@ func _refresh_collection() -> void:
 			owned_unique += 1
 		var cv = CardViewScene.instantiate()
 		collection_grid.add_child(cv)
-		cv.set_ui_scale(0.76)
+		cv.set_ui_scale(collection_card_scale)
 		cv.set_card(card, -1)
 		cv.set_owned(owned)
 		cv.set_playable(owned > 0)
@@ -608,6 +620,30 @@ func _refresh_collection() -> void:
 			preview_text_label.text = ""
 	elif not selected_preview.is_empty():
 		_show_preview(selected_preview)
+
+
+func _update_collection_layout() -> void:
+	if collection_grid == null:
+		return
+	var viewport_width := get_viewport_rect().size.x
+	collection_card_scale = 1.52 if viewport_width >= 800.0 else 1.24
+	collection_layout.vertical = viewport_width < 800.0
+	collection_preview_column.custom_minimum_size.x = 0.0 if collection_layout.vertical else 198.0
+	collection_preview_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL if collection_layout.vertical else Control.SIZE_FILL
+	var grid_lane_width := viewport_width - 24.0
+	if not collection_layout.vertical:
+		grid_lane_width -= 10.0 + 198.0
+	var card_width := 176.0 * collection_card_scale
+	var columns := maxi(1, floori((grid_lane_width + 8.0) / (card_width + 8.0)))
+	if collection_grid.columns != columns:
+		collection_grid.columns = columns
+	for child in collection_grid.get_children():
+		if child.has_method("set_ui_scale"):
+			child.set_ui_scale(collection_card_scale)
+
+
+func _on_collection_viewport_resized() -> void:
+	_update_collection_layout()
 
 
 func _matches_filters(card: Dictionary, faction: String, rarity: String, ctype: String, query: String) -> bool:

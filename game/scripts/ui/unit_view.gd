@@ -10,7 +10,7 @@ signal pressed(board_index: int, is_player_side: bool)
 signal inspect_requested(card: Dictionary)
 
 const LONG_PRESS_SECONDS := 0.4
-const VIEW_SIZE := Vector2(128, 180)
+const VIEW_SIZE := Vector2(160, 180)
 
 var card_data: Dictionary = {}
 var board_index: int = -1
@@ -114,7 +114,7 @@ func _build() -> void:
 
 	vbox.add_child(UITheme.make_vspacer())
 
-	_state_label = UITheme.make_label("", 10, UITheme.COLOR_CYAN, true)
+	_state_label = UITheme.make_label("", 14, UITheme.COLOR_CYAN, true)
 	_state_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_state_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_state_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
@@ -131,7 +131,7 @@ func _build() -> void:
 	name_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vbox.add_child(name_plate)
 
-	_name_label = UITheme.make_label("Unidad", 12, UITheme.COLOR_TEXT, true)
+	_name_label = UITheme.make_label("Unidad", 16, UITheme.COLOR_TEXT, true)
 	_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_name_label.max_lines_visible = 2
@@ -149,9 +149,9 @@ func _make_chip(icon_path: String, color: Color) -> PanelContainer:
 	style.content_margin_bottom = 0
 	chip.add_theme_stylebox_override("panel", style)
 	chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var icon := UITheme.make_icon(icon_path, 14)
+	var icon := UITheme.make_icon(icon_path, 18)
 	chip.add_child(icon)
-	var l := UITheme.make_label("0", 14, color, true)
+	var l := UITheme.make_label("0", 22, color, true)
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	chip.add_child(l)

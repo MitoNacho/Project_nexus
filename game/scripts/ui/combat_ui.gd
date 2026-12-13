@@ -95,6 +95,8 @@ var enemy_hand_label: Label
 var player_hand_label: Label
 var enemy_board_box: HBoxContainer
 var player_board_box: HBoxContainer
+var enemy_board_scroll: ScrollContainer
+var player_board_scroll: ScrollContainer
 var enemy_board_empty: Label
 var player_board_empty: Label
 var enemy_board_count: Label
@@ -149,7 +151,7 @@ func _build_ui() -> void:
 	add_child(safe)
 
 	root_box = VBoxContainer.new()
-	root_box.add_theme_constant_override("separation", 7)
+	root_box.add_theme_constant_override("separation", 0)
 	safe.add_child(root_box)
 
 	_build_top_bar()
@@ -375,7 +377,7 @@ func _make_shield_chip() -> PanelContainer:
 func _build_board_zone(is_player: bool) -> void:
 	var zone := PanelContainer.new()
 	zone.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	zone.custom_minimum_size = Vector2(0, 168)
+	zone.custom_minimum_size = Vector2(0, 224)
 	var border_col := UITheme.with_alpha(UITheme.faction_color(_player_faction if is_player else _enemy_faction), 0.32)
 	zone.add_theme_stylebox_override("panel", UITheme.panel_style(Color(0.02, 0.05, 0.1, 0.52), border_col, 13, 1))
 	root_box.add_child(zone)
@@ -399,12 +401,19 @@ func _build_board_zone(is_player: bool) -> void:
 	var count_label := UITheme.make_label("0/5", 12, UITheme.COLOR_TEXT_FAINT)
 	header.add_child(count_label)
 
+	var board_scroll := ScrollContainer.new()
+	board_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	board_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	board_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	board_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	UITheme.style_scroll(board_scroll)
+	vbox.add_child(board_scroll)
 	var board_box := HBoxContainer.new()
 	board_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	board_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	board_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	board_box.add_theme_constant_override("separation", 8)
 	board_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	vbox.add_child(board_box)
+	board_scroll.add_child(board_box)
 
 	var empty := UITheme.make_label("Sin unidades desplegadas", 14, UITheme.COLOR_TEXT_FAINT)
 	empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -417,11 +426,13 @@ func _build_board_zone(is_player: bool) -> void:
 	if is_player:
 		player_board_zone = zone
 		player_board_box = board_box
+		player_board_scroll = board_scroll
 		player_board_empty = empty
 		player_board_count = count_label
 	else:
 		enemy_board_zone = zone
 		enemy_board_box = board_box
+		enemy_board_scroll = board_scroll
 		enemy_board_empty = empty
 		enemy_board_count = count_label
 
@@ -460,7 +471,7 @@ func _build_divider() -> void:
 
 func _build_hand_area() -> void:
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(0, 250)
+	panel.custom_minimum_size = Vector2(0, 385)
 	panel.add_theme_stylebox_override("panel", UITheme.panel_style(
 		Color(0.03, 0.06, 0.12, 0.86), UITheme.with_alpha(UITheme.COLOR_CYAN, 0.35), 14, 1, 6))
 	root_box.add_child(panel)
@@ -861,7 +872,7 @@ func _render_hand() -> void:
 	for i in range(p0.hand.size()):
 		var card: Dictionary = p0.hand[i]
 		var cv = CardViewScene.instantiate()
-		cv.set_ui_scale(0.80)
+		cv.set_ui_scale(1.5)
 		cv.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		cv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		player_hand_box.add_child(cv)
