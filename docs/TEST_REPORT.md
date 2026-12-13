@@ -1,5 +1,28 @@
 # Test Report — Project Nexus
 
+## Angular card frame restyle — 2026-12-13
+
+| Check | Result | Evidence |
+|---|---|---|
+| Full GDScript regression | **PASS — 432 passed, 0 failed** | `game/tests/run_tests.gd`; adds frame geometry and angular-badge assertions |
+| Python simulation suite | **PASS — 12 passed, 0 failed** | `python -m tools.run_sim_tests` |
+| UI interaction flow | **PASS — 17 passed, 0 failed** | `game/tools_ui_flow_check.gd` |
+| Responsive/touch layout | **PASS — 0 issues** | `game/tools_layout_audit.gd`; 720×1280, 874×1280, 1080×1280 |
+| Runtime screenshot QA | **PASS — 16 captures, 0 failures** | `python -m tools.verify_screenshots`; desktop and native portrait captures regenerated |
+| Diff whitespace validation | **PASS** | `git diff --check` |
+
+The card panel keeps its faction-dark plate, rarity border, and shadow, while
+`_draw()` adds a chamfered inner faction frame, header band, art-window frame,
+footer notch, and chamfer-aligned corner brackets. Badges use the skewed
+`UITheme.angular_style()` plate. Sizes and layout structure were not changed.
+
+Rendered pixels were checked on a dedicated preview capture: the outer border
+of common, rare, epic, and legendary cards matches the `RARITY_COLORS` tokens
+(#a9b4c6, #4a8dff, #b05cff, #ffcf5c), and the inner faction line renders about
+4 px inside the edge. The Windows release was re-exported from this source
+(`build/windows/ProjectNexus.exe`, 92,102,736 bytes) and its headless smoke
+launch exited with code 0. The Android APK was not rebuilt.
+
 ## Editor import hotfix — 2026-12-13
 
 | Check | Result | Evidence |

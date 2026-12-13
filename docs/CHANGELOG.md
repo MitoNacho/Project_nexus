@@ -1,5 +1,14 @@
 ﻿# CHANGELOG — Project Nexus
 
+## [2026-12-13] - Angular NEXUS card frame
+### Changed
+- `CardView` now draws a chamfered double frame (rarity outer border, faction inner octagon), a cut-metal header band, a framed art window with rarity ticks, a footer divider, and corner brackets aligned with the bisels.
+- Cost, type, stat, and owned badges use `UITheme.angular_style()`, a skewed flat plate that reads as cut metal; button corners are sharper (8 px radius).
+- Sizes, margins, and layout structure are unchanged; collection, hand, pack reveal, and overlay cards keep their Phase 15.1 dimensions.
+
+### Tests
+- Added frame assertions across the four rarities (sharp silhouette, rarity border colour, closed chamfer outline) and an angular badge style check. Full suite: 432 passed.
+
 ## [2026-12-13] - Editor project version header
 ### Fixed
 - `game/project.godot` used `#` for its header comment, but Godot's `ConfigFile` parser only treats `;` as a comment. The global `config_version=5` key was silently ignored, so the Godot 4.3 project manager offered to convert the project. The header now uses `;` and the version is read correctly.

@@ -11,6 +11,7 @@
 - **D-029 (Cartas de gran formato):** La colección elige columnas según el ancho del carril y centra las cartas; en portrait, el panel de vista previa se coloca debajo de la cuadrícula. La mano de combate usa 1.5× y las filas de unidades usan desplazamiento horizontal, con estadísticas siempre visibles.
 - **D-030 (Layout portrait Fase 15.1):** La columna de la cuadrícula de colección se expande verticalmente para que su `ScrollContainer` conserve altura útil en 720×1280; el preview se apila debajo. Los tamaños ampliados aprobados no se reducen para resolver el layout.
 - **D-031 (Acciones de combate en la mano):** Se elimina la fila de pie de combate y REGISTRO/AJUSTES pasan a la columna de acciones de la mano. Así el tablero poblado cabe en 720×1280 sin recortar botones, manteniendo los tamaños de carta, unidad y fuente.
+- **D-032 (Marco angular NEXUS):** `CardView` dibuja un marco de doble línea —rareza en el borde exterior y facción en un octógono biselado interior—, banda de cabecera, marco de la ventana de arte con marcas de rareza, separador de pie y corchetes alineados con los biseles. Los badges (coste, tipo, estadísticas, propiedad) usan `UITheme.angular_style()` con un ligero sesgo de paralelogramo. Tamaños, márgenes y estructura de layout no cambian; las pruebas siguen cubriendo las cuatro rarezas.
 
 ## 2026-12-11
 - **D-001 (Entorno):** Godot 4.x no estaba instalado. Se descargó `Godot_v4.3-stable_win64.exe` desde release oficial a `%TEMP%/opencode/godot` para ejecutar tests headless. No se añade al repo.

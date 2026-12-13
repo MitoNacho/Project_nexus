@@ -1144,6 +1144,15 @@ func _test_phase13_ui_presentation() -> void:
 			"card view shows art (%s)" % rarity)
 		_assert_true(view.size.x >= 90.0 and view.size.y >= 120.0,
 			"card view readable size (%s)" % rarity)
+		var frame: StyleBoxFlat = view.get("_base_style")
+		_assert_true(frame != null and frame.corner_radius_top_left <= 8,
+			"card frame uses a sharp angular silhouette (%s)" % rarity)
+		_assert_eq(frame.border_color, UITheme.rarity_color(rarity),
+			"card frame outer border keeps the rarity colour (%s)" % rarity)
+		var chamfer: PackedVector2Array = view.call("_chamfered_points", Rect2(0, 0, 100, 100), 12.0)
+		_assert_true(chamfer.size() == 9 and chamfer[0] == chamfer[chamfer.size() - 1]
+			and chamfer[0] != Vector2.ZERO,
+			"card frame inner chamfer is a closed cut outline (%s)" % rarity)
 		view.queue_free()
 		await create_timer(0.01).timeout
 
@@ -1160,6 +1169,11 @@ func _test_phase13_ui_presentation() -> void:
 		_assert_true(has_styles, "button variant complete: %s" % variant)
 	btn.queue_free()
 	await create_timer(0.01).timeout
+
+	# Angular NEXUS badges skew their plate while keeping the border contract.
+	var angular: StyleBoxFlat = UITheme.angular_style(Color.BLACK, UITheme.COLOR_CYAN, 4, 2, 0.12)
+	_assert_true(angular.skew.x > 0.0 and angular.border_width_left == 2,
+		"angular badge style is skewed and bordered")
 
 	# Global visual-effects setting suppresses decorative nodes across screens.
 	var fx_layer := Control.new()

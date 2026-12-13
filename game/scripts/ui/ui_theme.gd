@@ -185,6 +185,15 @@ static func panel_style(bg: Color, border: Color = COLOR_STROKE, radius: int = 1
 	return sb
 
 
+## Angular NEXUS variant: a flat plate skewed into a subtle parallelogram.
+## Used by small badges and tags so they read as cut metal instead of pills.
+static func angular_style(bg: Color, border: Color = COLOR_STROKE, radius: int = 4,
+		border_width: int = 1, skew: float = 0.12) -> StyleBoxFlat:
+	var sb := panel_style(bg, border, radius, border_width)
+	sb.skew = Vector2(skew, 0.0)
+	return sb
+
+
 static func style_panel(panel: PanelContainer, color: Color = COLOR_PANEL,
 		border: Color = COLOR_STROKE, radius: int = 14) -> void:
 	panel.add_theme_stylebox_override("panel", panel_style(color, border, radius, 1, 6))
@@ -227,7 +236,7 @@ static func _button_palette(variant: String) -> Dictionary:
 	var disabled := StyleBoxFlat.new()
 	for sb in [normal, hover, pressed, disabled]:
 		sb.set_border_width_all(1)
-		sb.set_corner_radius_all(12)
+		sb.set_corner_radius_all(8)
 		sb.content_margin_left = 18
 		sb.content_margin_right = 18
 		sb.content_margin_top = 12

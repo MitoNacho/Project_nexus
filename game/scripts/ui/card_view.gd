@@ -8,6 +8,10 @@ signal card_inspect_requested(card_data: Dictionary)
 
 const BASE_SIZE := Vector2(176, 246)
 const LONG_PRESS_SECONDS := 0.45
+# Angular NEXUS frame proportions (all multiplied by the card UI scale).
+const FRAME_CHAMFER := 12.0
+const FRAME_INSET := 1.0
+const FRAME_BORDER := 2.4
 
 var card_index: int = -1
 var card_data: Dictionary = {}
@@ -63,12 +67,12 @@ func _ready() -> void:
 
 func _build() -> void:
 	_base_style = StyleBoxFlat.new()
-	_base_style.set_corner_radius_all(14)
+	_base_style.set_corner_radius_all(7)
 	_base_style.bg_color = UITheme.faction_dark(_faction)
 	_base_style.border_color = UITheme.rarity_color(_rarity)
 	_base_style.set_border_width_all(2)
 	_base_style.shadow_color = Color(0, 0, 0, 0.45)
-	_base_style.shadow_size = 8
+	_base_style.shadow_size = 10
 	_base_style.shadow_offset = Vector2(0, 4)
 	add_theme_stylebox_override("panel", _base_style)
 
@@ -91,7 +95,7 @@ func _build() -> void:
 	_cost_panel = PanelContainer.new()
 	_cost_panel.custom_minimum_size = Vector2(38, 34)
 	_cost_panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var cost_style := UITheme.panel_style(Color("06101f"), UITheme.COLOR_CYAN, 10, 2)
+	var cost_style := UITheme.angular_style(Color("06101f"), UITheme.COLOR_CYAN, 4, 2, 0.10)
 	cost_style.content_margin_left = 2
 	cost_style.content_margin_right = 2
 	_cost_panel.add_theme_stylebox_override("panel", cost_style)
@@ -121,7 +125,7 @@ func _build() -> void:
 	_art_panel.custom_minimum_size = Vector2(0, 88)
 	_art_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_art_panel.clip_contents = true
-	var art_style := UITheme.panel_style(Color("03060c"), Color(0.3, 0.45, 0.65, 0.55), 8, 1)
+	var art_style := UITheme.panel_style(Color("03060c"), Color(0.3, 0.45, 0.65, 0.55), 3, 1)
 	_art_panel.add_theme_stylebox_override("panel", art_style)
 	_vbox.add_child(_art_panel)
 
@@ -160,7 +164,7 @@ func _build() -> void:
 	_type_pill.offset_top = -22
 	_type_pill.offset_bottom = -4
 	_type_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var pill_style := UITheme.panel_style(Color(0.02, 0.05, 0.10, 0.85), Color(0, 0, 0, 0), 6, 0)
+	var pill_style := UITheme.angular_style(Color(0.02, 0.05, 0.10, 0.85), Color(0, 0, 0, 0), 3, 0, 0.18)
 	pill_style.content_margin_left = 7
 	pill_style.content_margin_right = 7
 	pill_style.content_margin_top = 1
@@ -172,7 +176,7 @@ func _build() -> void:
 	_type_pill.add_child(_type_label)
 
 	_ability_panel = PanelContainer.new()
-	var abil_style := UITheme.panel_style(Color(0.02, 0.05, 0.10, 0.55), Color(0, 0, 0, 0), 7, 0)
+	var abil_style := UITheme.panel_style(Color(0.02, 0.05, 0.10, 0.55), Color(0, 0, 0, 0), 4, 0)
 	abil_style.content_margin_left = 7
 	abil_style.content_margin_right = 7
 	abil_style.content_margin_top = 3
@@ -216,7 +220,7 @@ func _build() -> void:
 	_owned_badge.offset_right = -6
 	_owned_badge.offset_bottom = 28
 	_owned_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var own_style := UITheme.panel_style(Color(0.02, 0.05, 0.10, 0.9), UITheme.COLOR_GOLD, 8, 1)
+	var own_style := UITheme.angular_style(Color(0.02, 0.05, 0.10, 0.9), UITheme.COLOR_GOLD, 4, 1, 0.10)
 	own_style.content_margin_left = 4
 	own_style.content_margin_right = 4
 	_owned_badge.add_theme_stylebox_override("panel", own_style)
@@ -242,7 +246,7 @@ func _set_ignore_mouse_recursive(node: Node) -> void:
 
 func _make_chip(icon_path: String, color: Color) -> PanelContainer:
 	var chip := PanelContainer.new()
-	var style := UITheme.panel_style(Color(0.03, 0.06, 0.11, 0.85), UITheme.with_alpha(color, 0.55), 8, 1)
+	var style := UITheme.angular_style(Color(0.03, 0.06, 0.11, 0.85), UITheme.with_alpha(color, 0.55), 4, 1, 0.14)
 	style.content_margin_left = 5
 	style.content_margin_right = 7
 	style.content_margin_top = 1
@@ -271,7 +275,7 @@ func set_card(data: Dictionary, index: int = -1) -> void:
 
 	_cost_label.text = str(int(data.get("cost", 0)))
 	_cost_label.add_theme_color_override("font_color", fcol.lightened(0.25))
-	var cost_style := UITheme.panel_style(Color("040b15"), fcol, 10, 2)
+	var cost_style := UITheme.angular_style(Color("040b15"), fcol, 4, 2, 0.10)
 	cost_style.content_margin_left = 2
 	cost_style.content_margin_right = 2
 	_cost_panel.add_theme_stylebox_override("panel", cost_style)
@@ -306,9 +310,10 @@ func set_card(data: Dictionary, index: int = -1) -> void:
 
 	_base_style.bg_color = Color(fdark.r, fdark.g, fdark.b, 0.97)
 	_base_style.border_color = rcol
+	_base_style.set_corner_radius_all(7)
 	_base_style.set_border_width_all(3 if _rarity in ["epic", "legendary"] else 2)
 	_base_style.shadow_color = UITheme.with_alpha(rcol, 0.30 if _rarity == "legendary" else 0.16)
-	_base_style.shadow_size = 12 if _rarity == "legendary" else 8
+	_base_style.shadow_size = 14 if _rarity == "legendary" else 10
 
 	if _rarity == "legendary":
 		_start_legendary_glow()
@@ -355,6 +360,7 @@ func _apply_scale() -> void:
 	_owned_badge.offset_right = -6 * s
 	_owned_badge.offset_bottom = 28 * s
 	_owned_label.add_theme_font_size_override("font_size", maxi(9, UITheme.scale_font_size(int(13 * s))))
+	queue_redraw()
 
 
 func set_playable(playable: bool) -> void:
@@ -458,17 +464,112 @@ func _stop_legendary_glow() -> void:
 	_legendary_tween = null
 
 
+## Chamfered octagon (closed outline) used by the angular NEXUS frame.
+func _chamfered_points(rect: Rect2, chamfer: float) -> PackedVector2Array:
+	var c := clampf(chamfer, 1.0, minf(rect.size.x, rect.size.y) * 0.4)
+	var l := rect.position.x
+	var t := rect.position.y
+	var r := rect.end.x
+	var b := rect.end.y
+	var pts := PackedVector2Array([
+		Vector2(l + c, t), Vector2(r - c, t), Vector2(r, t + c),
+		Vector2(r, b - c), Vector2(r - c, b), Vector2(l + c, b),
+		Vector2(l, b - c), Vector2(l, t + c),
+	])
+	pts.append(pts[0])
+	return pts
+
+
+## Maps a descendant Control into this card's drawing space. Positions are
+## accumulated without global transforms so hover/selection scaling is not
+## applied twice.
+func _local_rect(control: Control) -> Rect2:
+	var offset := Vector2.ZERO
+	var node: Node = control
+	while node != null and node != self:
+		if node is Control:
+			offset += (node as Control).position
+		node = node.get_parent()
+	return Rect2(offset, control.size)
+
+
 func _draw() -> void:
 	if not is_node_ready():
 		return
 	var w := size.x
 	var h := size.y
+	if w <= 0.0 or h <= 0.0:
+		return
+	var s := _scale
 	var rcol := UITheme.rarity_color(_rarity)
 	var fcol := UITheme.faction_color(_faction)
-	var pad := 4.0 * _scale
-	# Corner brackets, a small signature of the NEXUS frame.
-	var arm := 13.0 * _scale
-	var col := UITheme.with_alpha(rcol, 0.85 if _selected else 0.55)
+	var fdark := UITheme.faction_dark(_faction)
+	var chamfer := FRAME_CHAMFER * s
+	var pad := 3.0 * s
+	var inner := Rect2(Vector2(pad, pad), Vector2(w - pad * 2.0, h - pad * 2.0))
+	if inner.size.x <= 2.0 or inner.size.y <= 2.0:
+		return
+
+	# Header plate: a cut-metal band behind the cost/name row.
+	var header_bottom := (6.0 + 34.0) * s + pad
+	var band := Rect2(inner.position,
+		Vector2(inner.size.x, clampf(header_bottom - inner.position.y, 0.0, inner.size.y)))
+	if band.size.y > 1.0:
+		var band_pts := PackedVector2Array([
+			Vector2(band.position.x + chamfer * 0.6, band.position.y),
+			Vector2(band.end.x - chamfer * 0.6, band.position.y),
+			Vector2(band.end.x, band.position.y + chamfer * 0.6),
+			Vector2(band.end.x, band.end.y),
+			Vector2(band.position.x, band.end.y),
+			Vector2(band.position.x, band.position.y + chamfer * 0.6),
+		])
+		draw_colored_polygon(band_pts, UITheme.with_alpha(fcol.lerp(fdark, 0.5), 0.22))
+		draw_line(Vector2(band.position.x + chamfer, band.end.y),
+			Vector2(band.end.x - chamfer * 0.5, band.end.y),
+			UITheme.with_alpha(fcol, 0.55), maxf(1.0, 1.6 * s), true)
+		# Downward chevron closing the faction underline.
+		draw_polyline(PackedVector2Array([
+			Vector2(band.end.x - chamfer * 0.5, band.end.y),
+			Vector2(band.end.x - chamfer * 0.5 - 4.0 * s, band.end.y + 4.0 * s),
+		]), UITheme.with_alpha(fcol, 0.55), maxf(1.0, 1.4 * s), true)
+
+	# Double frame: rarity on the stylebox border, faction chamfer inside.
+	draw_polyline(_chamfered_points(inner, chamfer * 0.7),
+		UITheme.with_alpha(fcol, 0.62 if _selected else 0.40),
+		maxf(1.0, FRAME_BORDER * s * 0.55), true)
+
+	# Art window frame plus rarity ticks on its top-left and bottom-right.
+	var art := _local_rect(_art_panel)
+	if art.size.x > 2.0 and art.size.y > 2.0:
+		var art_chamfer := chamfer * 0.5
+		draw_polyline(_chamfered_points(art, art_chamfer), UITheme.with_alpha(fcol, 0.85),
+			maxf(1.0, FRAME_BORDER * s), true)
+		var tick := 8.0 * s
+		var tick_col := UITheme.with_alpha(rcol, 0.9)
+		draw_line(art.position + Vector2(art_chamfer, 0.0),
+			art.position + Vector2(art_chamfer + tick, 0.0),
+			tick_col, maxf(1.0, FRAME_BORDER * s), true)
+		draw_line(art.end + Vector2(-art_chamfer, 0.0),
+			art.end + Vector2(-art_chamfer - tick, 0.0),
+			tick_col, maxf(1.0, FRAME_BORDER * s), true)
+
+	# Footer divider with a central diamond notch.
+	var footer := _local_rect(_footer)
+	if footer.size.y > 1.0:
+		var fy := footer.position.y - 2.0 * s
+		draw_line(Vector2(inner.position.x + chamfer, fy), Vector2(w * 0.5 - 6.0 * s, fy),
+			UITheme.with_alpha(fcol, 0.30), maxf(1.0, 1.0 * s), true)
+		draw_line(Vector2(w * 0.5 + 6.0 * s, fy), Vector2(inner.end.x - chamfer, fy),
+			UITheme.with_alpha(fcol, 0.30), maxf(1.0, 1.0 * s), true)
+		var dm := 3.0 * s
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(w * 0.5, fy - dm), Vector2(w * 0.5 + dm, fy),
+			Vector2(w * 0.5, fy + dm), Vector2(w * 0.5 - dm, fy),
+		]), UITheme.with_alpha(fcol, 0.7))
+
+	# Corner brackets keep the NEXUS signature aligned to the chamfers.
+	var arm := 11.0 * s
+	var bracket_col := UITheme.with_alpha(rcol, 0.85 if _selected else 0.55)
 	for corner in [
 		[Vector2(pad, pad), Vector2(1, 1)],
 		[Vector2(w - pad, pad), Vector2(-1, 1)],
@@ -477,23 +578,24 @@ func _draw() -> void:
 	]:
 		var p: Vector2 = corner[0]
 		var d: Vector2 = corner[1]
-		draw_line(p, p + Vector2(arm * d.x, 0), col, 2.0)
-		draw_line(p, p + Vector2(0, arm * d.y), col, 2.0)
-	# Faction chevron under the header.
-	var y := (44.0 * _scale)
-	draw_line(Vector2(8, y), Vector2(w * 0.42, y), UITheme.with_alpha(fcol, 0.45), 1.0)
-	draw_line(Vector2(w * 0.58, y), Vector2(w - 8, y), UITheme.with_alpha(fcol, 0.2), 1.0)
+		draw_line(p, p + Vector2(arm * d.x, 0), bracket_col, maxf(1.0, 1.8 * s), true)
+		draw_line(p, p + Vector2(0, arm * d.y), bracket_col, maxf(1.0, 1.8 * s), true)
+
 	# Interior tech marks for technologies.
 	if _ctype == "technology":
-		var base_y := h - (38.0 * _scale)
+		var base_y := h - (38.0 * s)
 		for i in range(3):
-			var x := 12.0 + i * 9.0 * _scale
-			draw_line(Vector2(x, base_y), Vector2(x, base_y + 5.0 * _scale), UITheme.with_alpha(fcol, 0.35), 1.0)
+			var x := 12.0 * s + i * 9.0 * s
+			draw_line(Vector2(x, base_y), Vector2(x, base_y + 5.0 * s),
+				UITheme.with_alpha(fcol, 0.35), 1.0)
+
 	if _selected:
-		draw_rect(Rect2(Vector2(2, 2), Vector2(w - 4, h - 4)), UITheme.with_alpha(UITheme.COLOR_CYAN, 0.9), false, 2.0)
+		draw_polyline(_chamfered_points(Rect2(Vector2(1, 1), Vector2(w - 2, h - 2)), chamfer),
+			UITheme.with_alpha(UITheme.COLOR_CYAN, 0.9), maxf(1.5, 2.5 * s), true)
 	if _rarity == "legendary":
 		var pulse := 0.55 + 0.25 * sin(Time.get_ticks_msec() / 320.0)
-		draw_rect(Rect2(Vector2(1, 1), Vector2(w - 2, h - 2)), UITheme.with_alpha(UITheme.COLOR_GOLD, pulse), false, 1.5)
+		draw_polyline(_chamfered_points(Rect2(Vector2(1, 1), Vector2(w - 2, h - 2)), chamfer),
+			UITheme.with_alpha(UITheme.COLOR_GOLD, pulse), maxf(1.0, 1.8 * s), true)
 
 
 func _process(_delta: float) -> void:

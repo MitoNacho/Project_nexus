@@ -43,6 +43,25 @@ bundled Rajdhani font is distributed with its OFL license in
 Use PNG files with transparency where suitable and preserve existing asset
 filenames so the current UI paths continue to resolve.
 
+## Angular card frame — 2026-12-13
+
+`CardView` builds the frame in two layers. The panel `StyleBoxFlat` keeps the
+faction-dark plate, the rarity-coloured outer border, and the rarity shadow.
+`_draw()` adds the angular NEXUS detailing on top:
+
+- A chamfered inner octagon in the faction colour completes the double frame
+  (rarity outside, faction inside).
+- A cut-metal header band with a faction underline and a chevron end.
+- An art-window frame with rarity ticks at its top-left and bottom-right.
+- A footer divider with a central diamond notch.
+- Corner brackets, the selected outline, and the legendary pulse follow the
+  chamfer geometry instead of plain rectangles.
+
+Cost, type, stat, and owned badges use `UITheme.angular_style()`, a
+`StyleBoxFlat` with a small `skew` so the plates read as cut metal. Buttons use
+an 8 px corner radius. These are presentation-only changes: base sizes, margins,
+and layout structure are unchanged, so the Phase 15.1 size targets still apply.
+
 ## Large-format and portrait layout — 2026-12-13
 
 Collection cards render at 1.52× on desktop and 1.24× in portrait from the
