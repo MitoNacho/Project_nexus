@@ -20,11 +20,14 @@ the complete unit-deployment path (a travelling card is launched, the resolved
 unit lands on the board, and the action lock is released) without touching
 combat rules.
 
-Pixel analysis of the regenerated captures confirmed the deployment pads are
-visible on both sides (the enemy may be XENOS green, the player UNE blue) and
-that the hand and commander strips contain their full card/panel regions.
-Screenshot QA adds explicit size floors for the derived strips while keeping
-full-frame checks for every screen.
+Pixel analysis of the regenerated captures confirmed the expected faction
+palette in the commander bands (XENOS green on the enemy strip, UNE blue on
+the player strip), and the derived hand/commander strips meet their own size
+and detail floors. The deployment fields themselves are covered by the
+scene-tree checks (both fields exist and adopt the correct faction); their
+colour wash is intentionally subtle over the generated backdrop. Screenshot QA
+adds explicit size floors for the derived strips while keeping full-frame
+checks for every screen.
 
 ## Combat turn and restart safety — 2026-12-14
 
