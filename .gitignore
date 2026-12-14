@@ -19,3 +19,7 @@ Thumbs.db
 /tools/bin/
 /tools/reports/test15*.json
 /tools/reports/test15*.csv
+
+# referencias visuales (no son assets del juego)
+/docs/reference/*
+!/docs/reference/README.md

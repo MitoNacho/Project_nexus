@@ -39,6 +39,7 @@ var visual_fx_enabled: bool = true
 
 var _settings
 var _busy: bool = false
+var _ai_run_token: int = 0
 var _end_banner_shown: bool = false
 var _overlay: Control
 var _player_faction: String = "UNE"
@@ -47,6 +48,7 @@ var _player_views: Array = []
 var _enemy_views: Array = []
 var _hand_views: Array = []
 var _turn_announced: bool = false
+var _restart_confirm_layer: Control = null
 
 # Layout refs
 var root_box: VBoxContainer
@@ -564,7 +566,7 @@ func _build_hand_area() -> void:
 	menu_btn.focus_mode = Control.FOCUS_NONE
 	UITheme.style_button(menu_btn, "secondary")
 	menu_btn.add_theme_font_size_override("font_size", UITheme.scale_font_size(14))
-	menu_btn.pressed.connect(_start_new_game)
+	menu_btn.pressed.connect(_confirm_restart_match)
 	action_col.add_child(menu_btn)
 
 	# Secondary actions live in the hand column: the footer row is removed so
@@ -643,12 +645,14 @@ func _toggle_log() -> void:
 # ---------------------------------------------------------------------------
 
 func _start_new_game() -> void:
+	_ai_run_token += 1
 	_busy = false
 	_end_banner_shown = false
 	_turn_announced = false
 	selected_hand_index = -1
 	selected_attacker_index = -1
 	_overlay = null
+	_clear_restart_confirm()
 	if banner_layer != null:
 		for c in banner_layer.get_children():
 			banner_layer.remove_child(c)
@@ -757,7 +761,8 @@ func _update_ui() -> void:
 	_update_commander(true, p0)
 	_update_commander(false, p1)
 
-	end_turn_btn.disabled = _busy or not player_turn or engine.state.is_ended()
+	# Always clickable during an active match; the handler validates timing.
+	end_turn_btn.disabled = engine.state.is_ended()
 	energy_value_label.text = "%d/%d" % [p0.energy, p0.max_energy]
 	draw_pile_count.text = str(p0.deck.size())
 	min_cost_label.text = "MÍN %d" % _min_hand_cost(p0)
@@ -1119,9 +1124,15 @@ func _on_commander_gui_input(event: InputEvent, is_player_side: bool) -> void:
 
 
 func _on_end_turn() -> void:
-	if _busy or engine == null or engine.state.is_ended():
+	if engine == null or engine.state.is_ended():
 		return
 	if engine.state.current_player_index != 0:
+		status_text = "No es tu turno."
+		_update_ui()
+		return
+	if _busy:
+		status_text = "Espera a que termine la acción actual."
+		_update_ui()
 		return
 	var res: Dictionary = engine.end_turn(0)
 	if res.get("ok", false):
@@ -1185,6 +1196,98 @@ func _on_back() -> void:
 		get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
 	else:
 		UIFx.fade_to_scene(get_tree(), "res://scenes/main_menu.tscn")
+
+
+## Restarting mid-match discards the current duel, so it asks first. The
+## confirmation covers the board and blocks input until it is resolved.
+func _confirm_restart_match() -> void:
+	if _restart_confirm_layer != null and is_instance_valid(_restart_confirm_layer):
+		return
+	if engine != null and engine.state.is_ended():
+		_start_new_game()
+		return
+	_restart_confirm_layer = Control.new()
+	_restart_confirm_layer.name = "RestartConfirm"
+	_restart_confirm_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_restart_confirm_layer.mouse_filter = Control.MOUSE_FILTER_STOP
+	_restart_confirm_layer.z_index = 70
+	add_child(_restart_confirm_layer)
+
+	var dim := ColorRect.new()
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(0.01, 0.02, 0.05, 0.74)
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	_restart_confirm_layer.add_child(dim)
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_restart_confirm_layer.add_child(center)
+
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(460, 0)
+	panel.add_theme_stylebox_override("panel", UITheme.panel_style(
+		Color(0.03, 0.06, 0.11, 0.98), UITheme.COLOR_RED, 10, 2, 20))
+	center.add_child(panel)
+
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 26)
+	margin.add_theme_constant_override("margin_right", 26)
+	margin.add_theme_constant_override("margin_top", 22)
+	margin.add_theme_constant_override("margin_bottom", 20)
+	panel.add_child(margin)
+
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 14)
+	margin.add_child(box)
+
+	var title := UITheme.make_label("REINICIAR PARTIDA", 26, UITheme.COLOR_GOLD, true)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(title)
+
+	var body := UITheme.make_label(
+		"Se perderá el progreso de esta partida. ¿Quieres reiniciar?", 17, UITheme.COLOR_TEXT_DIM)
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	body.custom_minimum_size = Vector2(0, 52)
+	box.add_child(body)
+
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 12)
+	box.add_child(row)
+
+	var cancel := Button.new()
+	cancel.text = "CANCELAR"
+	cancel.custom_minimum_size = Vector2(160, 52)
+	cancel.focus_mode = Control.FOCUS_NONE
+	UITheme.style_button(cancel, "secondary")
+	cancel.pressed.connect(_clear_restart_confirm)
+	row.add_child(cancel)
+
+	var confirm := Button.new()
+	confirm.text = "SÍ, REINICIAR"
+	confirm.custom_minimum_size = Vector2(190, 52)
+	confirm.focus_mode = Control.FOCUS_NONE
+	UITheme.style_button(confirm, "danger")
+	confirm.pressed.connect(_do_restart_match)
+	row.add_child(confirm)
+
+	if _fx_enabled() and not UIFx.reduced_motion:
+		panel.modulate.a = 0.0
+		var t := panel.create_tween()
+		t.tween_property(panel, "modulate:a", 1.0, 0.12)
+
+
+func _clear_restart_confirm() -> void:
+	if _restart_confirm_layer != null and is_instance_valid(_restart_confirm_layer):
+		_restart_confirm_layer.queue_free()
+	_restart_confirm_layer = null
+
+
+func _do_restart_match() -> void:
+	_clear_restart_confirm()
+	_start_new_game()
 
 
 # ---------------------------------------------------------------------------
@@ -1264,9 +1367,14 @@ func _maybe_run_ai() -> void:
 	if engine.state.current_player_index != 1:
 		_busy = false
 		return
+	var token := _ai_run_token
 	_busy = true
 	await get_tree().create_timer(0.30).timeout
-	await _run_ai_turn()
+	if token != _ai_run_token:
+		return
+	await _run_ai_turn(token)
+	if token != _ai_run_token:
+		return
 	_busy = false
 	_update_ui()
 	if not engine.state.is_ended() and engine.state.current_player_index == 0:
@@ -1276,9 +1384,11 @@ func _maybe_run_ai() -> void:
 			_announce_turn("TU TURNO", UITheme.COLOR_CYAN, "Turno %d" % engine.state.turn_number)
 
 
-func _run_ai_turn() -> void:
+func _run_ai_turn(token: int) -> void:
 	var safety := 40
 	while not engine.state.is_ended() and engine.state.current_player_index == 1 and safety > 0:
+		if token != _ai_run_token:
+			return
 		safety -= 1
 		var action: Dictionary = ai.choose_action(engine, 1, ai_difficulty)
 		var t := str(action.get("type", "end_turn"))
@@ -1295,8 +1405,14 @@ func _run_ai_turn() -> void:
 				status_text = "La IA juega %s." % str(card.get("name", "carta"))
 				if str(card.get("type", "")) == "technology":
 					await _technology_fx(card, false)
+					if token != _ai_run_token:
+						return
 				await _animate_events(r.get("events", []), false)
+				if token != _ai_run_token:
+					return
 				await _animate_deaths(before)
+				if token != _ai_run_token:
+					return
 				_update_ui()
 				await get_tree().create_timer(0.22).timeout
 			else:
@@ -1312,7 +1428,11 @@ func _run_ai_turn() -> void:
 				_log("IA ataca.")
 				status_text = "La IA ataca."
 				await _animate_attack(att_idx, target, r2, false)
+				if token != _ai_run_token:
+					return
 				await _animate_deaths(before2)
+				if token != _ai_run_token:
+					return
 				_update_ui()
 				await get_tree().create_timer(0.22).timeout
 			else:
@@ -1322,6 +1442,8 @@ func _run_ai_turn() -> void:
 		else:
 			engine.end_turn(1)
 			break
+	if token != _ai_run_token:
+		return
 	if not engine.state.is_ended() and engine.state.current_player_index == 1:
 		engine.end_turn(1)
 	_log("La IA termina su turno.")

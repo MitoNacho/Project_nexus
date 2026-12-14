@@ -103,3 +103,11 @@ combat feedback and immediate state changes.
   that Phase 15.1 captures are genuinely portrait.
 
 These checks do not replace a human playtest on a physical Android device.
+
+## Visual references
+
+`docs/reference/` holds style references supplied by the project owner (screen
+captures, sketches, palettes, annotated shots). They are documentation only:
+they are excluded from git except for `docs/reference/README.md` and are never
+exported or loaded at runtime. Final assets still live under `game/assets/`
+using the path rules documented above.

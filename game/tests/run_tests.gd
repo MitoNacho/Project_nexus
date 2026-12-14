@@ -1291,6 +1291,37 @@ func _test_phase15_portrait_layout() -> void:
 		"combat hand keeps a usable height (%.0f px)" % combat.hand_scroll.size.y)
 	_assert_true(combat.hand_scroll.size.x >= 300.0,
 		"combat hand keeps a usable width (%.0f px)" % combat.hand_scroll.size.x)
+
+	# End-turn availability and restart confirmation.
+	_assert_true(not combat.end_turn_btn.disabled,
+		"end turn button is enabled on the player's turn")
+	combat._busy = true
+	combat._update_ui()
+	_assert_true(not combat.end_turn_btn.disabled,
+		"end turn button stays enabled while the UI resolves an action")
+	combat._busy = false
+	combat._update_ui()
+	combat._confirm_restart_match()
+	await create_timer(0.1).timeout
+	_assert_true(combat._restart_confirm_layer != null
+		and is_instance_valid(combat._restart_confirm_layer),
+		"restart asks for confirmation before discarding the match")
+	combat._clear_restart_confirm()
+	await create_timer(0.05).timeout
+	_assert_true(combat._restart_confirm_layer == null,
+		"restart confirmation can be cancelled")
+	var old_engine_id: int = combat.engine.get_instance_id()
+	combat._confirm_restart_match()
+	await create_timer(0.1).timeout
+	combat._do_restart_match()
+	await create_timer(0.6).timeout
+	_assert_true(combat._restart_confirm_layer == null,
+		"restart confirmation closes after confirming")
+	_assert_true(combat.engine != null
+		and combat.engine.get_instance_id() != old_engine_id,
+		"confirmed restart starts a fresh match")
+	_assert_true(not combat.end_turn_btn.disabled,
+		"end turn button stays enabled in the restarted match")
 	combat.queue_free()
 	await create_timer(0.1).timeout
 

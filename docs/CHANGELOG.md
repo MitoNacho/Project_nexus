@@ -1,5 +1,14 @@
 ﻿# CHANGELOG — Project Nexus
 
+## [2026-12-14] - Combat turn and restart safety
+### Changed
+- FIN DE TURNO stays enabled during an active match, including while an action animation resolves. Pressing it off-turn or during an action now shows a status message instead of leaving the button unresponsive.
+- REINICIAR opens an in-game confirmation overlay ("Se perderá el progreso de esta partida") with CANCELAR and SÍ, REINICIAR. The overlay blocks board input and fits 720×1280.
+- Restarting increments an AI run token so a pending enemy coroutine cannot keep acting on the freshly restarted match.
+
+### Tests
+- Added checks for end-turn availability (normal and busy), restart confirmation open/cancel/confirm, and a fresh engine after restart. Full suite: 439 passed.
+
 ## [2026-12-13] - Angular NEXUS card frame
 ### Changed
 - `CardView` now draws a chamfered double frame (rarity outer border, faction inner octagon), a cut-metal header band, a framed art window with rarity ticks, a footer divider, and corner brackets aligned with the bisels.

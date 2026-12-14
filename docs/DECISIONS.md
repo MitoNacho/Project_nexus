@@ -1,5 +1,10 @@
 # DECISIONS — Project Nexus
 
+## 2026-12-14
+- **D-033 (Fin de turno siempre disponible):** El botón FIN DE TURNO permanece activo durante una partida en curso, incluso mientras se resuelve una animación, para que el jugador pueda pulsarlo cuando quiera. El handler valida turno y estado ocupado y escribe el motivo en la línea de estado en lugar de ignorar la pulsación; solo se desactiva cuando la partida ha terminado. No cambia ninguna regla del motor.
+- **D-034 (Confirmación de reinicio):** REINICIAR abre una capa de confirmación propia (no un `ConfirmationDialog` nativo) dibujada con `UITheme`, con fondo atenuado que bloquea la entrada, panel de 460 px, CANCELAR y SÍ, REINICIAR. REVANCHA tras el banner final reinicia directamente porque la partida ya terminó.
+- **D-035 (Token de turno IA):** Cada reinicio incrementa `_ai_run_token`; la corrutina de la IA comprueba el token tras cada espera y tras cada acción, de modo que una resolución pendiente no puede seguir actuando sobre la partida nueva.
+
 ## 2026-12-13
 - **D-022 (Sistema visual Fase 13):** `UITheme`, `CardView`, `UnitView`, `UIOverlay` y `UIFx` mantienen la presentación reutilizable separada del motor. El JSON existente sigue siendo la única fuente de datos de cartas; la ruta de arte se deriva de las definiciones e IDs actuales.
 - **D-023 (Arte y fuente):** El arte de la fase se genera localmente con `tools/generate_art_assets.py`; no se añaden recursos de videojuegos protegidos. Rajdhani se distribuye con su licencia OFL en `game/assets/fonts/OFL.txt`.

@@ -2,14 +2,35 @@
 
 ## Current state
 
-- Current phase: **15.1 — Portrait layout hardening**.
-- Phase status: **COMPLETED** after automated regression, populated-board layout checks, native 720×1280 portrait capture, and full screenshot QA on 2026-12-13.
+- Current phase: **15.3 — Combat turn and restart safety**.
+- Phase status: **COMPLETED** on 2026-12-14 after full regression, Python
+  simulation, UI flow, responsive layout audit, runtime overlay capture, and a
+  Windows release re-export.
 - Level 1 remains an offline Godot 4.3 game with the existing three factions,
   card catalogue, combat engine, AI, collection, decks, economy, progression,
   and local persistence.
-- Phases 13–15.1 changed presentation and layout only. They did not change
-  gameplay rules, combat validation, AI decisions, card data, or economy
-  probabilities.
+- Phases 13–15.3 changed presentation, layout, and combat UI affordances only.
+  They did not change gameplay rules, combat validation, AI decisions, card
+  data, or economy probabilities.
+
+## Phase 15.2–15.3 delivery
+
+- `CardView` now draws the angular NEXUS frame: chamfered inner faction
+  octagon, chevron header band, framed art window with rarity ticks, diamond
+  footer notch, chamfer-aligned brackets, and selected/legendary outlines.
+  Badges use the skewed `UITheme.angular_style()` plate; buttons use an 8 px
+  radius. Rarity border colours are unchanged (`#a9b4c6`, `#4a8dff`,
+  `#b05cff`, `#ffcf5c`).
+- FIN DE TURNO is enabled during an active match, including while an action
+  animation is resolving. Pressing it off-turn or mid-action reports the reason
+  in the status line instead of doing nothing. It is disabled only once the
+  match has ended.
+- REINICIAR now opens a confirmation overlay ("Se perderá el progreso de esta
+  partida") with CANCELAR and SÍ, REINICIAR. The overlay blocks board input and
+  fits 720×1280; REVANCHA after the end banner still restarts directly.
+- Restarting invalidates an in-flight AI coroutine through a run token, so a
+  pending enemy turn cannot act on the freshly restarted match.
+- Card, unit, and font sizes approved in phases 14–15.1 were not reduced.
 
 ## Phase 15.1 delivery
 
@@ -83,6 +104,7 @@
 | 15.0 Large-format collection and combat cards | COMPLETED | 407 GDScript tests, 12 Python tests, 17 UI-flow checks, 0 layout issues at three widths, and 13 runtime screenshots passed. |
 | 15.1 Portrait layout hardening | COMPLETED | 419 GDScript tests, 12 Python tests, 17 UI-flow checks, 0 populated-layout issues at three widths, and 16 runtime screenshots (3 native 720×1280 portrait) passed. |
 | 15.2 Angular card frame restyle | COMPLETED | `CardView` double frame (rarity + faction chamfer), header band, art frame, footer notch, and angular badges; 432 GDScript tests, 12 Python tests, 17 UI-flow checks, 0 layout issues, and 16 screenshot checks passed. |
+| 15.3 Combat turn and restart safety | COMPLETED | FIN DE TURNO stays enabled during an active match and explains off-turn/busy presses; REINICIAR asks for confirmation in an in-game overlay; 439 GDScript tests, 12 Python tests, 17 UI-flow checks, 0 layout issues, 16 screenshot checks, and a 720×1280 overlay capture passed. |
 
 ## Screenshots and technical notes
 
@@ -99,7 +121,7 @@ verification tools are documented in `docs/UI_VISUAL_SYSTEM.md`.
 - No physical Android device or emulator was attached for this phase. Android
   portrait/touch readiness was checked through project configuration and
   logical layout/touch-target audits, not device interaction.
-- The Windows export is regenerated from the Phase 15.1 source on 2026-12-13.
+- The Windows export is regenerated from the Phase 15.3 source on 2026-12-14.
   The Android debug artifact remains the phase 11 build; neither artifact was
   published.
 - Card illustrations are original procedural production placeholders rather
@@ -109,6 +131,7 @@ verification tools are documented in `docs/UI_VISUAL_SYSTEM.md`.
 
 ## Next
 
-Phase 15.1 is closed. Level 1 has no further planned implementation phase; any
+Phase 15.3 is closed. Level 1 has no further planned implementation phase; any
 future work should be scoped as a new phase after the project owner's design
-decisions.
+decisions. Visual references supplied by the project owner live in
+`docs/reference/` (documentation only, never exported).

@@ -1,5 +1,25 @@
 # Test Report — Project Nexus
 
+## Combat turn and restart safety — 2026-12-14
+
+| Check | Result | Evidence |
+|---|---|---|
+| Full GDScript regression | **PASS — 439 passed, 0 failed** | `game/tests/run_tests.gd`; adds end-turn and restart-confirmation checks |
+| Python simulation suite | **PASS — 12 passed, 0 failed** | `python -m tools.run_sim_tests` |
+| UI interaction flow | **PASS — 17 passed, 0 failed** | `game/tools_ui_flow_check.gd` |
+| Responsive/touch layout | **PASS — 0 issues** | `game/tools_layout_audit.gd`; 720×1280, 874×1280, 1080×1280 |
+| Restart overlay fit | **PASS** | Runtime capture at 720×1280: panel 460×221 centered (y 529–750), dim backdrop, red border and both buttons render |
+| Diff whitespace validation | **PASS** | `git diff --check` |
+
+FIN DE TURNO is now disabled only when the match has ended. The handler still
+rejects presses during the enemy turn or an in-flight action and reports why in
+the status line. REINICIAR asks for confirmation before discarding progress;
+REVANCHA after the end banner keeps its direct behavior.
+
+The Windows release was re-exported from this source
+(`build/windows/ProjectNexus.exe`, 92,105,824 bytes) and its headless smoke
+launch exited with code 0. The Android APK was not rebuilt.
+
 ## Angular card frame restyle — 2026-12-13
 
 | Check | Result | Evidence |
