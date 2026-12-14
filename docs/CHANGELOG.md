@@ -1,5 +1,20 @@
 ﻿# CHANGELOG — Project Nexus
 
+## [2026-12-14] - Cinematic depth pass (Phase 13 follow-up)
+### Added
+- `BoardBackdrop` layers hangar trusses, faction atmosphere, side rails, a central confrontation seam and ambient motes behind the battlefield without touching combat state.
+- `DeployField` draws five broken holographic deployment pads per side with alignment ticks and a scanner sweep, replacing the plain empty-slot look.
+- Faction manufacturing detail on `CardView`: UNE rivets/welded seams/service stripe, XENOS organic ridges and veins, NEXUS circuit traces. Rarity now also changes finish: rare secondary light, epic corner energy nodes, legendary gold filigree and base fans; costs get a faction ring and technologies a hex seal.
+- Commander damage, heal and shield feedback helpers (portrait/panel flash, jolt, rings, motes, signed floating amounts) and a faction-coloured attack beam.
+- `Sfx` integration points for draw, summon, technology, attack, impact, destroy, heal, shield, end-turn, turn, victory, defeat and select. No audio files are bundled; each cue is a silent no-op until a matching `res://assets/audio/<cue>.ogg|wav` exists.
+
+### Fixed
+- Commander portrait, battlefield atmosphere and deploy pads now derive the dominant non-neutral faction from each deck instead of the first card, so a deck beginning with a neutral card no longer renders the enemy as NEUTRAL.
+
+### Tests
+- Added visual-depth regression checks for the new scripts, silent SFX fallback, deploy/backdrop faction configuration, motion toggles, dominant-faction derivation, commander feedback and malformed event cues. Full suite: 456 passed.
+- Screenshot QA now covers 19 captures, adding hand and stacked commander reference strips and an attack-in-progress frame.
+
 ## [2026-12-14] - Combat turn and restart safety
 ### Changed
 - FIN DE TURNO stays enabled during an active match, including while an action animation resolves. Pressing it off-turn or during an action now shows a status message instead of leaving the button unresponsive.

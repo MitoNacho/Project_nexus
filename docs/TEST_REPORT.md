@@ -1,5 +1,29 @@
 # Test Report — Project Nexus
 
+## Cinematic depth pass (Phase 13 follow-up) — 2026-12-14
+
+| Check | Result | Evidence |
+|---|---|---|
+| Full GDScript regression | **PASS — 456 passed, 0 failed** | `game/tests/run_tests.gd`; adds `phase13_visual_depth` checks |
+| Python simulation suite | **PASS — 12 passed, 0 failed** | `py -3.11 -m tools.run_sim_tests` |
+| UI interaction flow | **PASS — 17 passed, 0 failed** | `game/tools_ui_flow_check.gd` |
+| Responsive/touch layout | **PASS — 0 issues** | `game/tools_layout_audit.gd`; 720×1280, 874×1280, 1080×1280 |
+| Runtime screenshot QA | **PASS — 19 captures, 0 failures** | `py -3.11 -m tools.verify_screenshots`; adds hand, commander and attack captures |
+| Diff whitespace validation | **PASS** | `git diff --check` |
+| Windows release export + smoke | **PASS** | `build/windows/ProjectNexus.exe` (92,222,912 bytes); `--headless --quit-after` launch printed the engine banner and exited with no script or parse errors |
+
+New regression checks cover the decorative scripts (`BoardBackdrop`,
+`DeployField`, `Sfx`), the silent no-op behaviour of missing audio cues,
+faction configuration and motion toggles, dominant-faction derivation when a
+deck starts with neutral cards, and commander damage/heal/shield feedback
+without touching combat state.
+
+Pixel analysis of the regenerated captures confirmed the deployment pads are
+visible on both sides (the enemy may be XENOS green, the player UNE blue) and
+that the hand and commander strips contain their full card/panel regions.
+Screenshot QA adds explicit size floors for the derived strips while keeping
+full-frame checks for every screen.
+
 ## Combat turn and restart safety — 2026-12-14
 
 | Check | Result | Evidence |

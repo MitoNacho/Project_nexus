@@ -11,6 +11,9 @@ __pycache__/
 *.pyc
 # Local Godot binary (downloaded for tests)
 /tools/godot/
+# Isolated Godot profile used by headless test runs
+/.godot_test_appdata/
+/.godot_test_localappdata/
 # OS
 Thumbs.db
 .DS_Store

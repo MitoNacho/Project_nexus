@@ -21,6 +21,12 @@ events. It does not own card rules, rewards, turn order, or combat validation.
   numbers, banners, and screen transitions. Combat UI calls it after the engine
   accepts an action, using the engine's returned events and state snapshots.
   These effects never change game state.
+- `BoardBackdrop` and `DeployField` are procedural `CanvasItem` layers for the
+  battlefield: hangar structure, faction atmosphere, side rails, a central
+  confrontation seam, ambient motes, and five holographic deployment pads per
+  side. They are decorative and follow the same motion settings.
+- `Sfx` is an optional audio router. It never creates nodes when a cue file is
+  absent; see the cue contract below.
 
 ## Asset pipeline
 
@@ -42,6 +48,40 @@ bundled Rajdhani font is distributed with its OFL license in
 
 Use PNG files with transparency where suitable and preserve existing asset
 filenames so the current UI paths continue to resolve.
+
+## Cinematic depth pass — 2026-12-14
+
+`CardView._draw()` extends the angular frame with faction and rarity finish
+layers. Faction detail is structural: UNE rivets, welded seams and a red
+service stripe; XENOS organic arcs, growth nubs and a vein; NEXUS right-angled
+circuit traces with terminal nodes. Rarity adds a secondary line and base
+chevrons (rare), corner energy nodes and edge conduits (epic), and a gold
+filigree crest, base fan brackets and edge shimmer (legendary). Costs sit in a
+faction ring with a diamond core; technologies show a hex seal in the footer.
+
+The battlefield backdrop is layered as follows, from back to front:
+
+1. Generated `board_bg.png`.
+2. A light tint `ColorRect`.
+3. `BoardBackdrop`: hangar trusses, faction end-glow bands, side rails, the
+   central energy seam and ambient motes.
+4. Board-zone panels; each contains a `DeployField` with five broken
+   holographic pads and a scanner sweep, behind the scrolling unit row.
+5. Unit views, commander panels, hand and HUD.
+
+Commander feedback is centralised in `CombatUI._commander_hit_fx`,
+`_commander_heal_fx` and `_commander_shield_fx`; attacks also draw a
+faction-coloured `_attack_beam`. All helpers read already-resolved engine state
+and only add presentation nodes.
+
+### Audio cue contract
+
+No audio files are bundled. `Sfx.play(host, cue, volume_db)` looks for
+`res://assets/audio/<cue>.ogg` then `.wav`. Supported cue names are `draw`,
+`summon`, `technology`, `attack`, `impact`, `destroy`, `heal`, `shield`,
+`end_turn`, `turn`, `victory`, `defeat`, and `select`. When a file is missing,
+the call returns immediately and creates no node, so the game remains silent
+but fully functional. Add a matching file to enable that cue.
 
 ## Angular card frame — 2026-12-13
 
@@ -95,12 +135,14 @@ combat feedback and immediate state changes.
   autocomplete, save/select/delete, and enlarged-card overlay.
 - `game/tools_layout_audit.gd`: phone portrait and desktop layout/touch targets.
 - `game/tools_capture_screenshots.gd`: captures visible runtime screens and
-  combat states from Godot at the desktop logical width.
+  combat states from Godot at the desktop logical width, including a hand crop,
+  a stacked commander strip, and an attack-in-progress frame.
 - `game/tools_capture_portrait.gd`: captures collection and populated combat at
   the native 720×1280 logical portrait viewport.
 - `python -m tools.verify_screenshots`: verifies the expected runtime captures
   exist, have adequate detail, differ across states, show key palette cues, and
-  that Phase 15.1 captures are genuinely portrait.
+  that Phase 15.1 captures are genuinely portrait. Derived hand/commander strips
+  use their own size and colour-complexity floors.
 
 These checks do not replace a human playtest on a physical Android device.
 

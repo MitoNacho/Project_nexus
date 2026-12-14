@@ -16,6 +16,9 @@ const DeckSystemScript = preload("res://scripts/systems/deck_system.gd")
 const EconomySystemScript = preload("res://scripts/systems/economy_system.gd")
 const ProgressionSystemScript = preload("res://scripts/systems/progression_system.gd")
 const SettingsSystemScript = preload("res://scripts/systems/settings_system.gd")
+const BoardBackdropScript = preload("res://scripts/ui/board_backdrop.gd")
+const DeployFieldScript = preload("res://scripts/ui/deploy_field.gd")
+const SfxScript = preload("res://scripts/audio/sfx.gd")
 
 const COMMANDERS := {
 	"UNE": {"name": "ALMIRANTA VOSS", "tagline": "Flota de la Unión Terrestre"},
@@ -49,6 +52,11 @@ var _enemy_views: Array = []
 var _hand_views: Array = []
 var _turn_announced: bool = false
 var _restart_confirm_layer: Control = null
+var _board_backdrop: Control = null
+var _player_deploy_field: Control = null
+var _enemy_deploy_field: Control = null
+var _player_portrait_frame: Control = null
+var _enemy_portrait_frame: Control = null
 
 # Layout refs
 var root_box: VBoxContainer
@@ -144,6 +152,13 @@ func _build_ui() -> void:
 	tint.color = Color(0.01, 0.03, 0.07, 0.34)
 	tint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(tint)
+
+	# Depth dressing over the painted backdrop: hangar structure, faction
+	# atmosphere and the central confrontation seam.
+	_board_backdrop = BoardBackdropScript.new()
+	_board_backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_board_backdrop.configure(_player_faction, _enemy_faction)
+	add_child(_board_backdrop)
 
 	var safe := MarginContainer.new()
 	safe.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -327,6 +342,7 @@ func _build_commander_strip(is_player: bool) -> void:
 	if is_player:
 		player_commander_panel = panel
 		_player_cmd_style = style
+		_player_portrait_frame = portrait_frame
 		player_portrait = portrait
 		player_commander_name = name_label
 		player_commander_tag = tag_label
@@ -341,6 +357,7 @@ func _build_commander_strip(is_player: bool) -> void:
 	else:
 		enemy_commander_panel = panel
 		_enemy_cmd_style = style
+		_enemy_portrait_frame = portrait_frame
 		enemy_portrait = portrait
 		enemy_commander_name = name_label
 		enemy_commander_tag = tag_label
@@ -401,13 +418,25 @@ func _build_board_zone(is_player: bool) -> void:
 	var count_label := UITheme.make_label("0/5", 12, UITheme.COLOR_TEXT_FAINT)
 	header.add_child(count_label)
 
+	# Stack: holographic deployment pads behind the scrolling unit row, with the
+	# empty-state text centered on the same surface.
+	var stack := Control.new()
+	stack.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vbox.add_child(stack)
+
+	var field: Control = DeployFieldScript.new()
+	field.set_anchors_preset(Control.PRESET_FULL_RECT)
+	field.configure(_player_faction if is_player else _enemy_faction, is_player)
+	stack.add_child(field)
+
 	var board_scroll := ScrollContainer.new()
-	board_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	board_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	board_scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
 	board_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	board_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	UITheme.style_scroll(board_scroll)
-	vbox.add_child(board_scroll)
+	stack.add_child(board_scroll)
 	var board_box := HBoxContainer.new()
 	board_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	board_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -416,12 +445,12 @@ func _build_board_zone(is_player: bool) -> void:
 	board_scroll.add_child(board_box)
 
 	var empty := UITheme.make_label("Sin unidades desplegadas", 14, UITheme.COLOR_TEXT_FAINT)
+	empty.set_anchors_preset(Control.PRESET_FULL_RECT)
 	empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	empty.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	empty.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	empty.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	# Kept outside board_box so clearing unit views never frees this label.
-	vbox.add_child(empty)
+	empty.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Overlaid on the deployment surface; clearing unit views never frees it.
+	stack.add_child(empty)
 
 	if is_player:
 		player_board_zone = zone
@@ -429,12 +458,14 @@ func _build_board_zone(is_player: bool) -> void:
 		player_board_scroll = board_scroll
 		player_board_empty = empty
 		player_board_count = count_label
+		_player_deploy_field = field
 	else:
 		enemy_board_zone = zone
 		enemy_board_box = board_box
 		enemy_board_scroll = board_scroll
 		enemy_board_empty = empty
 		enemy_board_count = count_label
+		_enemy_deploy_field = field
 
 
 func _build_divider() -> void:
@@ -677,11 +708,13 @@ func _start_new_game() -> void:
 		_update_ui()
 		return
 
-	_player_faction = str((p0_deck[0] as Dictionary).get("faction", "UNE"))
-	_enemy_faction = str((p1_deck[0] as Dictionary).get("faction", "XENOS"))
-	for f in [_player_faction, _enemy_faction]:
-		if not COMMANDERS.has(f):
-			f = "NEUTRAL"
+	_player_faction = _deck_faction(p0_deck, "UNE")
+	_enemy_faction = _deck_faction(p1_deck, "XENOS")
+	if not COMMANDERS.has(_player_faction):
+		_player_faction = "NEUTRAL"
+	if not COMMANDERS.has(_enemy_faction):
+		_enemy_faction = "NEUTRAL"
+	_apply_battlefield_identity()
 
 	var seed := int(Time.get_unix_time_from_system()) % 1000000
 	match_id = "match_%d_%d" % [seed, randi() % 100000]
@@ -695,6 +728,28 @@ func _start_new_game() -> void:
 	else:
 		status_text = "Error al iniciar: %s" % str(res)
 	_update_ui()
+
+
+## Pushes the current faction pairing into the decorative battlefield layers.
+func _apply_battlefield_identity() -> void:
+	if _board_backdrop != null and is_instance_valid(_board_backdrop):
+		_board_backdrop.configure(_player_faction, _enemy_faction)
+	if _player_deploy_field != null and is_instance_valid(_player_deploy_field):
+		_player_deploy_field.configure(_player_faction, true)
+	if _enemy_deploy_field != null and is_instance_valid(_enemy_deploy_field):
+		_enemy_deploy_field.configure(_enemy_faction, false)
+	_apply_decor_motion()
+
+
+## Ambient motion follows the same settings as the rest of the visual effects.
+func _apply_decor_motion() -> void:
+	var motion := _fx_enabled() and not UIFx.reduced_motion
+	if _board_backdrop != null and is_instance_valid(_board_backdrop):
+		_board_backdrop.set_motion_enabled(motion)
+	if _player_deploy_field != null and is_instance_valid(_player_deploy_field):
+		_player_deploy_field.set_motion_enabled(motion)
+	if _enemy_deploy_field != null and is_instance_valid(_enemy_deploy_field):
+		_enemy_deploy_field.set_motion_enabled(motion)
 
 
 func _load_player_deck() -> Array:
@@ -712,15 +767,36 @@ func _load_player_deck() -> Array:
 
 
 func _load_ai_deck(player_deck: Array) -> Array:
-	var player_faction := "UNE"
-	if not player_deck.is_empty():
-		player_faction = str((player_deck[0] as Dictionary).get("faction", "UNE"))
+	var player_faction := _deck_faction(player_deck, "UNE")
 	var ai_faction := "XENOS"
 	if player_faction == "XENOS":
 		ai_faction = "UNE"
 	elif player_faction == "NEXUS":
 		ai_faction = "UNE"
 	return _build_fallback_deck(ai_faction)
+
+
+## Dominant non-neutral faction in a runtime deck. Presentation only: the
+## commander portrait, card frame accents and deploy pads use it, while the
+## engine keeps its own card-level faction data untouched.
+func _deck_faction(deck: Array, fallback: String = "NEUTRAL") -> String:
+	var counts := {}
+	for card_any in deck:
+		if typeof(card_any) != TYPE_DICTIONARY:
+			continue
+		var card: Dictionary = card_any
+		var f := str(card.get("faction", "")).to_upper()
+		if f == "" or f == "NEUTRAL":
+			continue
+		counts[f] = int(counts.get(f, 0)) + 1
+	var best := fallback
+	var best_count := 0
+	for f in counts.keys():
+		var c := int(counts[f])
+		if c > best_count:
+			best = str(f)
+			best_count = c
+	return best
 
 
 func _build_fallback_deck(faction: String) -> Array:
@@ -1137,6 +1213,7 @@ func _on_end_turn() -> void:
 	var res: Dictionary = engine.end_turn(0)
 	if res.get("ok", false):
 		_log("Terminas tu turno.")
+		SfxScript.play(self, "end_turn", -8.0)
 		selected_hand_index = -1
 		selected_attacker_index = -1
 		status_text = "Turno del enemigo..."
@@ -1167,6 +1244,7 @@ func _on_fx_toggled(pressed: bool) -> void:
 	fx_btn.text = "FX"
 	if _settings != null:
 		_settings.set_value("visual_fx", pressed)
+	_apply_decor_motion()
 	status_text = "Efectos visuales activados." if pressed else "Efectos visuales desactivados."
 	_update_ui()
 
@@ -1180,6 +1258,7 @@ func _open_settings() -> void:
 func _on_settings_changed() -> void:
 	visual_fx_enabled = _settings.visual_fx_enabled()
 	fx_btn.set_pressed_no_signal(visual_fx_enabled)
+	_apply_decor_motion()
 
 
 func _open_card_view(card: Dictionary) -> void:
@@ -1313,7 +1392,11 @@ func _play_card_async(hand_index: int, target: Dictionary) -> void:
 	selected_attacker_index = -1
 	_log("Juegas %s." % str(card.get("name", "carta")))
 	status_text = "%s desplegada." % str(card.get("name", "Carta"))
+	# Technology cards cue from _technology_fx, which also covers AI plays.
+	if str(card.get("type", "")) != "technology":
+		SfxScript.play(self, "summon", -6.0)
 	var events: Array = res.get("events", [])
+	_play_event_cues(events)
 	if str(card.get("type", "")) == "technology":
 		await _technology_fx(card)
 	elif _fx_enabled():
@@ -1351,6 +1434,8 @@ func _attack_async(attacker_index: int, target: Dictionary) -> void:
 			target_name = str(engine.state.players[1].board[t_idx].get("name", "unidad"))
 	_log("%s ataca a %s." % [str(attacker.get("name", "Unidad")), target_name])
 	status_text = "Ataque resuelto."
+	SfxScript.play(self, "attack", -4.0)
+	_play_event_cues(res.get("events", []))
 	await _animate_attack(attacker_index, target, res, true)
 	await _animate_deaths(before)
 	_update_ui()
@@ -1403,6 +1488,9 @@ func _run_ai_turn(token: int) -> void:
 			if r.get("ok", false):
 				_log("IA juega %s." % str(card.get("name", "carta")))
 				status_text = "La IA juega %s." % str(card.get("name", "carta"))
+				if str(card.get("type", "")) != "technology":
+					SfxScript.play(self, "summon", -8.0)
+				_play_event_cues(r.get("events", []))
 				if str(card.get("type", "")) == "technology":
 					await _technology_fx(card, false)
 					if token != _ai_run_token:
@@ -1427,6 +1515,8 @@ func _run_ai_turn(token: int) -> void:
 			if r2.get("ok", false):
 				_log("IA ataca.")
 				status_text = "La IA ataca."
+				SfxScript.play(self, "attack", -8.0)
+				_play_event_cues(r2.get("events", []))
 				await _animate_attack(att_idx, target, r2, false)
 				if token != _ai_run_token:
 					return
@@ -1471,7 +1561,7 @@ func _live_instance_ids() -> Dictionary:
 
 
 func _animate_deaths(before: Dictionary) -> void:
-	if not _fx_enabled() or before.is_empty():
+	if before.is_empty():
 		return
 	var live := _live_instance_ids()
 	var died := false
@@ -1481,9 +1571,12 @@ func _animate_deaths(before: Dictionary) -> void:
 		var v = before[id]
 		if not is_instance_valid(v):
 			continue
+		if not died:
+			SfxScript.play(self, "destroy", -6.0)
 		died = true
-		_death_fx(v)
-	if died:
+		if _fx_enabled():
+			_death_fx(v)
+	if died and _fx_enabled():
 		await get_tree().create_timer(0.26).timeout
 
 
@@ -1553,23 +1646,18 @@ func _animate_attack(attacker_index: int, target: Dictionary, res: Dictionary, a
 	if _fx_enabled() and target_view != null:
 		UIFx.hit_jolt(target_view, 0.06)
 		UIFx.flash(target_view, Color(1, 0.15, 0.2, 0.35), 0.25)
+	if attacker_view != null:
+		var fcol := UITheme.faction_color(str(attacker_view.card_data.get("faction", "NEUTRAL")))
+		_attack_beam(attacker_view.get_global_rect().get_center(), target_pos, fcol)
+		UIFx.burst(fx_layer, target_pos, fcol, 15, 190.0)
+		UIFx.ring(fx_layer, target_pos, fcol, 58.0, 0.36)
 	UIFx.screen_flash(self, UITheme.COLOR_RED, 0.10, 0.18)
 
 	var events: Array = res.get("events", [])
 	for ev in events:
 		var d: Dictionary = ev
 		if str(d.get("type", "")) == "attack_commander":
-			var dmg := int(d.get("damage", 0))
-			if target_player == 0:
-				UIFx.float_text(fx_layer, player_commander_panel.get_global_rect().get_center(),
-					"-%d" % dmg, UITheme.COLOR_RED, 30)
-				UIFx.hit_jolt(player_commander_panel, 0.04)
-				UIFx.flash(player_commander_panel, Color(1, 0.1, 0.15, 0.35), 0.3)
-			else:
-				UIFx.float_text(fx_layer, enemy_commander_panel.get_global_rect().get_center(),
-					"-%d" % dmg, UITheme.COLOR_RED, 30)
-				UIFx.hit_jolt(enemy_commander_panel, 0.04)
-				UIFx.flash(enemy_commander_panel, Color(1, 0.1, 0.15, 0.35), 0.3)
+			_commander_hit_fx(target_player, int(d.get("damage", 0)))
 		elif str(d.get("type", "")) == "attack_unit":
 			if target_view != null:
 				UIFx.float_text(fx_layer, target_pos, "-%d" % int(d.get("damage_to_target", 0)),
@@ -1599,19 +1687,11 @@ func _animate_events(events: Array, actor_is_player: bool = true) -> void:
 				if _fx_enabled():
 					await get_tree().create_timer(0.09).timeout
 			"damage_commander":
-				var pidx := int(d.get("target_player", -1))
-				var panel := player_commander_panel if pidx == 0 else enemy_commander_panel
-				UIFx.float_text(fx_layer, panel.get_global_rect().get_center(), "-%d" % int(d.get("amount", 0)),
-					UITheme.COLOR_RED, 30)
-				UIFx.hit_jolt(panel, 0.04)
-				UIFx.flash(panel, Color(1, 0.1, 0.15, 0.3), 0.3)
+				_commander_hit_fx(int(d.get("target_player", -1)), int(d.get("amount", 0)))
 				if _fx_enabled():
 					await get_tree().create_timer(0.12).timeout
 			"shield_absorbed":
-				var pidx2 := int(d.get("player_index", -1))
-				var panel2 := player_commander_panel if pidx2 == 0 else enemy_commander_panel
-				UIFx.float_text(fx_layer, panel2.get_global_rect().get_center(), "ESCUDO -%d" % int(d.get("absorbed", 0)),
-					UITheme.COLOR_CYAN, 20)
+				_commander_shield_fx(int(d.get("player_index", -1)), -int(d.get("absorbed", 0)))
 			"heal_unit":
 				var v2 := _view_for(int(d.get("target_player", -1)), int(d.get("board_index", -1)))
 				if v2 != null:
@@ -1621,11 +1701,7 @@ func _animate_events(events: Array, actor_is_player: bool = true) -> void:
 				if _fx_enabled():
 					await get_tree().create_timer(0.1).timeout
 			"heal_commander":
-				var pidx3 := int(d.get("target_player", -1))
-				var panel3 := player_commander_panel if pidx3 == 0 else enemy_commander_panel
-				UIFx.float_text(fx_layer, panel3.get_global_rect().get_center(), "+%d" % int(d.get("amount", 0)),
-					UITheme.COLOR_GREEN, 28)
-				UIFx.flash(panel3, Color(0.2, 1.0, 0.55, 0.18), 0.3)
+				_commander_heal_fx(int(d.get("target_player", -1)), int(d.get("amount", 0)))
 			"shield_unit":
 				var v3 := _view_for(int(d.get("target_player", -1)), int(d.get("board_index", -1)))
 				if v3 != null:
@@ -1638,18 +1714,37 @@ func _animate_events(events: Array, actor_is_player: bool = true) -> void:
 					UIFx.float_text(fx_layer, v4.get_global_rect().get_center(),
 						"+%d/+%d" % [int(d.get("attack", 0)), int(d.get("health", 0))], UITheme.COLOR_GOLD, 20)
 			"shield_commander":
-				var pidx4 := int(d.get("target_player", -1))
-				var panel4 := player_commander_panel if pidx4 == 0 else enemy_commander_panel
-				UIFx.float_text(fx_layer, panel4.get_global_rect().get_center(),
-					"ESCUDO +%d" % int(d.get("amount", 0)), UITheme.COLOR_CYAN, 24)
-				UIFx.ring(fx_layer, panel4.get_global_rect().get_center(), UITheme.COLOR_CYAN, 80.0, 0.45)
+				_commander_shield_fx(int(d.get("target_player", -1)), int(d.get("amount", 0)))
 			"draw":
 				if actor_is_player:
 					UIFx.float_text(fx_layer, draw_pile_count.get_global_rect().get_center(), "+1",
 						UITheme.COLOR_GOLD, 22, 40.0, 0.6)
 			_:
 				pass
+
+
+## Maps resolved engine events to optional audio cues. Cues are fire-and-forget
+## presentation: they never wait, never alter resolution, and follow the master
+## volume rather than the visual-effects toggle.
+func _play_event_cues(events: Array) -> void:
+	for ev in events:
+		if typeof(ev) != TYPE_DICTIONARY:
+			continue
+		var t := str((ev as Dictionary).get("type", ""))
+		match t:
+			"attack_commander", "attack_unit", "damage_unit", "damage_commander":
+				SfxScript.play(self, "impact", -8.0)
+			"heal_unit", "heal_commander":
+				SfxScript.play(self, "heal", -8.0)
+			"shield_unit", "shield_commander", "shield_absorbed":
+				SfxScript.play(self, "shield", -8.0)
+			"draw":
+				SfxScript.play(self, "draw", -10.0)
+			_:
+				pass
 func _technology_fx(card: Dictionary, actor_is_player: bool = true) -> void:
+	# Audio is independent of the visual-effects toggle.
+	SfxScript.play(self, "technology", -5.0)
 	if not _fx_enabled():
 		return
 	var faction := str(card.get("faction", "NEUTRAL")).to_upper()
@@ -1748,6 +1843,100 @@ func _reason_text(reason: String) -> String:
 # Feedback, banners, rewards
 # ---------------------------------------------------------------------------
 
+func _commander_panel_for(player_index: int) -> Control:
+	return player_commander_panel if player_index == 0 else enemy_commander_panel
+
+
+func _commander_portrait_for(player_index: int) -> Control:
+	return player_portrait if player_index == 0 else enemy_portrait
+
+
+func _commander_portrait_frame_for(player_index: int) -> Control:
+	return _player_portrait_frame if player_index == 0 else _enemy_portrait_frame
+
+
+## Damage reaction: portrait flash/jolt, impact ring and floating number. The
+## real HP value is already resolved by the engine; this only reflects it.
+func _commander_hit_fx(player_index: int, amount: int) -> void:
+	if not _fx_enabled() or amount <= 0:
+		return
+	var panel := _commander_panel_for(player_index)
+	var portrait := _commander_portrait_for(player_index)
+	if panel == null or not is_instance_valid(panel):
+		return
+	var center := panel.get_global_rect().get_center()
+	UIFx.float_text(fx_layer, center, "-%d" % amount, UITheme.COLOR_RED, 30)
+	UIFx.hit_jolt(panel, 0.04)
+	UIFx.flash(panel, Color(1, 0.1, 0.15, 0.30), 0.3)
+	if portrait != null and is_instance_valid(portrait):
+		UIFx.hit_jolt(portrait, 0.07)
+		UIFx.flash(portrait, Color(1, 0.10, 0.14, 0.52), 0.34)
+		var pframe := _commander_portrait_frame_for(player_index)
+		if pframe != null and is_instance_valid(pframe):
+			UIFx.flash(pframe, Color(1, 0.16, 0.2, 0.42), 0.3)
+		UIFx.ring(fx_layer, portrait.get_global_rect().get_center(), UITheme.COLOR_RED, 74.0, 0.4)
+
+
+## Healing reaction: soft green wash, ascending motes and a recovery ring.
+func _commander_heal_fx(player_index: int, amount: int) -> void:
+	if not _fx_enabled() or amount <= 0:
+		return
+	var panel := _commander_panel_for(player_index)
+	var portrait := _commander_portrait_for(player_index)
+	if panel == null or not is_instance_valid(panel):
+		return
+	var center := panel.get_global_rect().get_center()
+	UIFx.float_text(fx_layer, center, "+%d" % amount, UITheme.COLOR_GREEN, 28)
+	UIFx.flash(panel, Color(0.2, 1.0, 0.55, 0.18), 0.34)
+	if portrait != null and is_instance_valid(portrait):
+		UIFx.flash(portrait, Color(0.25, 1.0, 0.6, 0.34), 0.36)
+		var pframe := _commander_portrait_frame_for(player_index)
+		if pframe != null and is_instance_valid(pframe):
+			UIFx.flash(pframe, Color(0.25, 1.0, 0.6, 0.30), 0.34)
+		var c := portrait.get_global_rect().get_center()
+		UIFx.ring(fx_layer, c, UITheme.COLOR_GREEN, 78.0, 0.5)
+		UIFx.burst(fx_layer, c, UITheme.COLOR_GREEN, 12, 110.0)
+
+
+## Shield reaction: cyan energy ring around the portrait and a signed amount.
+## A negative amount means the shield absorbed damage.
+func _commander_shield_fx(player_index: int, amount: int) -> void:
+	if not _fx_enabled() or amount == 0:
+		return
+	var panel := _commander_panel_for(player_index)
+	var portrait := _commander_portrait_for(player_index)
+	if panel == null or not is_instance_valid(panel):
+		return
+	var label_text := ("ESCUDO -%d" % -amount) if amount < 0 else ("ESCUDO +%d" % amount)
+	UIFx.float_text(fx_layer, panel.get_global_rect().get_center(), label_text, UITheme.COLOR_CYAN, 22)
+	if portrait != null and is_instance_valid(portrait):
+		var c := portrait.get_global_rect().get_center()
+		UIFx.flash(portrait, Color(0.2, 0.9, 1.0, 0.34), 0.32)
+		UIFx.ring(fx_layer, c, UITheme.COLOR_CYAN, 84.0, 0.5)
+		UIFx.burst(fx_layer, c, UITheme.COLOR_CYAN, 10, 90.0)
+
+
+## Directional energy beam for attacks. Purely decorative; the engine already
+## resolved damage before this is called.
+func _attack_beam(from_global: Vector2, to_global: Vector2, color: Color) -> void:
+	if not _fx_enabled() or fx_layer == null or UIFx.reduced_motion:
+		return
+	var layer_pos := fx_layer.global_position
+	var line := Line2D.new()
+	line.width = 3.0
+	line.default_color = UITheme.with_alpha(color.lightened(0.2), 0.9)
+	line.antialiased = true
+	line.joint_mode = Line2D.LINE_JOINT_ROUND
+	line.begin_cap_mode = Line2D.LINE_CAP_ROUND
+	line.end_cap_mode = Line2D.LINE_CAP_ROUND
+	line.points = PackedVector2Array([from_global - layer_pos, to_global - layer_pos])
+	line.z_index = 32
+	fx_layer.add_child(line)
+	var t := line.create_tween()
+	t.tween_property(line, "modulate:a", 0.0, 0.24).set_trans(Tween.TRANS_QUAD)
+	t.tween_callback(line.queue_free)
+
+
 func _fx_enabled() -> bool:
 	if not visual_fx_enabled:
 		return false
@@ -1757,6 +1946,7 @@ func _fx_enabled() -> bool:
 
 
 func _announce_turn(text: String, color: Color, subtitle: String) -> void:
+	SfxScript.play(self, "turn", -10.0)
 	UIFx.banner(self, text, color, subtitle)
 
 
@@ -1765,6 +1955,7 @@ func _show_end_banner(victory: bool) -> void:
 		return
 	_end_banner_shown = true
 	var accent := UITheme.COLOR_GOLD if victory else UITheme.COLOR_RED
+	SfxScript.play(self, "victory" if victory else "defeat", -4.0)
 	var panel := PanelContainer.new()
 	panel.anchor_left = 0.08
 	panel.anchor_right = 0.92

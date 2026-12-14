@@ -28,15 +28,65 @@ func _init() -> void:
 	quit()
 
 
-func _snap(name: String) -> void:
+func _snap(name: String) -> Image:
 	await RenderingServer.frame_post_draw
 	var img: Image = root.get_texture().get_image()
 	if img == null:
 		print("NO_IMAGE ", name)
-		return
+		return null
+	_save(name, img)
+	return img
+
+
+func _save(name: String, img: Image) -> void:
 	var path := OUT + name
 	var err := img.save_png(path)
 	print("SAVED %s (%dx%d) err=%d" % [path, img.get_width(), img.get_height(), err])
+
+
+## Saves a relative crop of a full frame (all values 0..1 of the image size).
+func _save_crop(name: String, img: Image, rel: Rect2) -> void:
+	var w := img.get_width()
+	var h := img.get_height()
+	var region := Rect2i(
+		Vector2i(int(rel.position.x * w), int(rel.position.y * h)),
+		Vector2i(int(rel.size.x * w), int(rel.size.y * h)))
+	region = region.intersection(Rect2i(Vector2i.ZERO, img.get_size()))
+	if region.size.x <= 1 or region.size.y <= 1:
+		return
+	_save(name, img.get_region(region))
+
+
+## Builds a stacked commander reference image (enemy strip above player strip)
+## from the same frame, using the real control rects so HP/shield bars are
+## always fully included.
+func _save_commander_strip(name: String, n: Control, img: Image) -> void:
+	var enemy_panel = n.get("enemy_commander_panel")
+	var player_panel = n.get("player_commander_panel")
+	if not (enemy_panel is Control) or not (player_panel is Control):
+		return
+	var scale := float(img.get_width()) / maxf(n.size.x, 1.0)
+	var e: Image = _crop_rect(img, (enemy_panel as Control).get_global_rect(), scale)
+	var p: Image = _crop_rect(img, (player_panel as Control).get_global_rect(), scale)
+	if e == null or p == null:
+		return
+	var gap := 8
+	var out := Image.create(maxi(e.get_width(), p.get_width()),
+		e.get_height() + p.get_height() + gap, false, img.get_format())
+	out.fill(Color(0.02, 0.03, 0.06, 1.0))
+	out.blit_rect(e, Rect2i(Vector2i.ZERO, e.get_size()), Vector2i.ZERO)
+	out.blit_rect(p, Rect2i(Vector2i.ZERO, p.get_size()), Vector2i(0, e.get_height() + gap))
+	_save(name, out)
+
+
+func _crop_rect(img: Image, rect: Rect2, scale: float) -> Image:
+	var region := Rect2i(
+		Vector2i(int(rect.position.x * scale), int(rect.position.y * scale)),
+		Vector2i(int(rect.size.x * scale), int(rect.size.y * scale)))
+	region = region.intersection(Rect2i(Vector2i.ZERO, img.get_size()))
+	if region.size.x <= 1 or region.size.y <= 1:
+		return null
+	return img.get_region(region)
 
 
 func _capture_menu() -> void:
@@ -112,9 +162,10 @@ func _capture_combat() -> void:
 
 	var p0 = n.engine.state.players[0]
 	# Show a readable turn with an inflated energy pool and known cards so the
-	# shot always displays units, not an empty board.
-	p0.max_energy = 10
-	p0.energy = 10
+	# shot always displays units, not an empty board. The pool is intentionally
+	# high enough to deploy every injected unit; this is capture-only state.
+	p0.max_energy = 30
+	p0.energy = 30
 	var want_units := _unit_ids(n.db, n._player_faction)
 	for cid in want_units:
 		var card: Dictionary = n.db.get_card(cid)
@@ -153,7 +204,32 @@ func _capture_combat() -> void:
 	p0.energy = 3
 	n._update_ui()
 	await create_timer(0.4).timeout
-	await _snap("combat_units.png")
+	var units_img: Image = await _snap("combat_units.png")
+
+	# Hand and commander close reads derived from the same frame: the hand band
+	# and a stacked strip with both real commander panels (HP/shield included).
+	if units_img != null:
+		_save_crop("combat_hand.png", units_img, Rect2(0.0, 0.66, 1.0, 0.34))
+		_save_commander_strip("combat_commanders.png", n, units_img)
+
+	# Attack in progress: a real attack through the normal UI handler. The
+	# engine already resolved the numbers; the capture lands while the lunge,
+	# beam and impact ring are still on screen.
+	var attacker_idx := -1
+	for i in range(p0.board.size()):
+		var candidate_unit: Dictionary = p0.board[i]
+		if int(candidate_unit.get("attack", 0)) > 0:
+			candidate_unit["can_attack"] = true
+			attacker_idx = i
+			break
+	if attacker_idx >= 0:
+		n._update_ui()
+		await create_timer(0.2).timeout
+		n._attack_async(attacker_idx, {"type": "commander", "player_index": 1})
+		await create_timer(0.12).timeout
+		await _snap("combat_attack.png")
+		await _wait_until_idle(n, 2.5)
+		await create_timer(0.2).timeout
 
 	# Effects: cast a damage technology at the enemy commander.
 	p0.energy = 10

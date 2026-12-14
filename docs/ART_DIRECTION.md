@@ -22,12 +22,42 @@ scales to desktop.
 The reusable card frame uses the faction for its visual accent and the rarity
 for its border and gem. Every catalogue entry has its own original illustration
 mapped from its existing ID in `core_set.json`. Units and technologies share
-the readable card hierarchy but present different stats. The battlefield uses
-an orbital combat environment, separate commander panels, two unit rows, a
-turn indicator, energy and deck counters, a hand, and a large end-turn control.
+the readable card hierarchy but present different stats.
+
+Faction identity is structural, not just a colour: UNE cards carry paired
+rivets, welded seams and a tactical red service stripe; XENOS cards carry
+stacked organic ridges, growth nubs and a vein along the frame; NEXUS cards
+carry right-angled circuit traces with terminal nodes. Rarity adds finish:
+rare cards get a secondary light line and base chevrons, epic cards get corner
+energy nodes and edge conduits, and legendary cards get a gold filigree crest,
+base fan brackets and edge shimmer. Costs sit inside a faction ring with a
+diamond core; technologies carry a hex seal instead of combat stats.
+
+The battlefield uses an orbital combat environment, separate commander panels,
+two unit rows, a turn indicator, energy and deck counters, a hand, and a large
+end-turn control. Over the generated backdrop, `BoardBackdrop` adds hangar
+trusses, faction atmosphere at each deployment end, side rails, a central
+confrontation seam and slow ambient motes. `DeployField` replaces plain empty
+slots with five broken holographic pads per side, alignment ticks and a scanner
+sweep. Both layers follow the global FX and reduced-motion settings, so the
+arena can become fully static without changing readability.
+
+Commander panels integrate the portrait, frame, HP/shield bars and resources.
+Damage flashes and jolts the portrait, adds an impact ring and a signed red
+amount; healing washes the portrait green with ascending motes; shields add cyan
+rings. Attacks fire a faction-coloured energy beam from attacker to target.
+These reactions mirror engine results and never resolve or alter combat.
 
 Collection, deck building, packs, missions, profile, and the main menu use the
 same palette, typography, panels, and button treatments as combat.
+
+## Sound integration
+
+No audio files are bundled or invented. `Sfx` documents the cue contract
+(`draw`, `summon`, `technology`, `attack`, `impact`, `destroy`, `heal`,
+`shield`, `end_turn`, `turn`, `victory`, `defeat`, `select`) and silently
+resolves `res://assets/audio/<cue>.ogg|wav` when a designer adds it. Missing
+cues are no-ops, so gameplay, tests and exports stay unchanged.
 
 ## Typography and accessibility
 

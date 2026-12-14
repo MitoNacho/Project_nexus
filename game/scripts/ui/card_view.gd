@@ -589,6 +589,12 @@ func _draw() -> void:
 			draw_line(Vector2(x, base_y), Vector2(x, base_y + 5.0 * s),
 				UITheme.with_alpha(fcol, 0.35), 1.0)
 
+	_draw_cost_insignia(fcol, s)
+	_draw_faction_signature(inner, fcol, s)
+	_draw_rarity_finish(inner, rcol, s)
+	if _ctype == "technology":
+		_draw_tech_seal(fcol, s)
+
 	if _selected:
 		draw_polyline(_chamfered_points(Rect2(Vector2(1, 1), Vector2(w - 2, h - 2)), chamfer),
 			UITheme.with_alpha(UITheme.COLOR_CYAN, 0.9), maxf(1.5, 2.5 * s), true)
@@ -596,6 +602,174 @@ func _draw() -> void:
 		var pulse := 0.55 + 0.25 * sin(Time.get_ticks_msec() / 320.0)
 		draw_polyline(_chamfered_points(Rect2(Vector2(1, 1), Vector2(w - 2, h - 2)), chamfer),
 			UITheme.with_alpha(UITheme.COLOR_GOLD, pulse), maxf(1.0, 1.8 * s), true)
+
+
+## Energy insignia around the cost badge: a faction ring with a diamond core
+## and two feed lines, so the cost reads as a component instead of a chip.
+func _draw_cost_insignia(fcol: Color, s: float) -> void:
+	var cp := _local_rect(_cost_panel)
+	if cp.size.y <= 2.0:
+		return
+	var cc := cp.get_center()
+	var r := cp.size.y * 0.54
+	draw_circle(cc, r, UITheme.with_alpha(fcol, 0.10))
+	draw_arc(cc, r, 0.0, TAU, 24, UITheme.with_alpha(fcol, 0.5), maxf(1.0, 1.2 * s), true)
+	for i in range(4):
+		var ang := PI * 0.5 * float(i)
+		draw_line(cc + Vector2(cos(ang), sin(ang)) * (r + 1.0),
+			cc + Vector2(cos(ang), sin(ang)) * (r + 4.0 * s),
+			UITheme.with_alpha(fcol, 0.45), maxf(1.0, 1.1 * s), true)
+	var d := maxf(2.0, 3.0 * s)
+	draw_colored_polygon(PackedVector2Array([
+		cc + Vector2(0, -d), cc + Vector2(d, 0), cc + Vector2(0, d), cc + Vector2(-d, 0),
+	]), UITheme.with_alpha(fcol, 0.55))
+
+
+## Faction manufacturing signatures on the frame margins. These are structural
+## details (rivets, organic ridges, circuit traces), not gameplay indicators.
+func _draw_faction_signature(inner: Rect2, fcol: Color, s: float) -> void:
+	var left := inner.position.x + 2.0 * s
+	var right := inner.end.x - 2.0 * s
+	var top := inner.position.y + 48.0 * s
+	var bottom := inner.end.y - 46.0 * s
+	if bottom <= top:
+		return
+	match _faction:
+		"UNE":
+			# Riveted armour plates: paired rivets and short welded seams.
+			for i in range(4):
+				var y := lerpf(top, bottom, 0.14 + float(i) * 0.24)
+				draw_circle(Vector2(left + 1.5 * s, y), 1.5 * s, UITheme.with_alpha(fcol, 0.55))
+				draw_circle(Vector2(right - 1.5 * s, y), 1.5 * s, UITheme.with_alpha(fcol, 0.55))
+				draw_circle(Vector2(left + 1.5 * s, y), 0.6 * s, UITheme.with_alpha(Color.WHITE, 0.35))
+				draw_circle(Vector2(right - 1.5 * s, y), 0.6 * s, UITheme.with_alpha(Color.WHITE, 0.35))
+			draw_line(Vector2(left + 6.0 * s, top), Vector2(left + 6.0 * s, bottom),
+				UITheme.with_alpha(fcol, 0.10), maxf(1.0, 1.0 * s), true)
+			# Tactical red service stripe near the header.
+			draw_line(Vector2(left + 12.0 * s, inner.position.y + 3.0 * s),
+				Vector2(left + 30.0 * s, inner.position.y + 3.0 * s),
+				UITheme.with_alpha(UITheme.COLOR_RED, 0.55), maxf(1.0, 2.0 * s), true)
+		"XENOS":
+			# Organic ridges: stacked arcs with irregular growth nubs.
+			for i in range(3):
+				var ay := lerpf(top, bottom, 0.22 + float(i) * 0.26)
+				var rr := (8.0 + float(i) * 5.0) * s
+				draw_arc(Vector2(left + rr * 0.4, ay), rr, -1.15, 1.15, 10,
+					UITheme.with_alpha(fcol, 0.32 - float(i) * 0.06), maxf(1.0, 1.5 * s), true)
+				draw_arc(Vector2(right - rr * 0.4, ay + 12.0 * s), rr, PI - 1.15, PI + 1.15, 10,
+					UITheme.with_alpha(UITheme.faction_accent(_faction), 0.28 - float(i) * 0.05),
+					maxf(1.0, 1.4 * s), true)
+				draw_circle(Vector2(left + rr * 0.4 + rr, ay), 1.2 * s,
+					UITheme.with_alpha(UITheme.faction_accent(_faction), 0.45))
+			# Biological vein running along the right edge.
+			draw_line(Vector2(right - 3.0 * s, top + 6.0 * s),
+				Vector2(right - 1.0 * s, bottom - 6.0 * s),
+				UITheme.with_alpha(fcol, 0.22), maxf(1.0, 1.6 * s), true)
+		_:
+			# NEXUS circuit traces: right-angled paths with terminal nodes.
+			var trace_col := UITheme.with_alpha(fcol, 0.30)
+			for i in range(2):
+				var y := lerpf(top, bottom, 0.26 + float(i) * 0.36)
+				draw_polyline(PackedVector2Array([
+					Vector2(left + 1.0 * s, y),
+					Vector2(left + 7.0 * s, y),
+					Vector2(left + 7.0 * s, y + 6.0 * s),
+					Vector2(left + 11.0 * s, y + 6.0 * s),
+				]), trace_col, maxf(1.0, 1.1 * s), true)
+				draw_circle(Vector2(left + 11.0 * s, y + 6.0 * s), 1.2 * s,
+					UITheme.with_alpha(fcol, 0.6))
+				draw_polyline(PackedVector2Array([
+					Vector2(right - 1.0 * s, y + 14.0 * s),
+					Vector2(right - 7.0 * s, y + 14.0 * s),
+					Vector2(right - 7.0 * s, y + 20.0 * s),
+					Vector2(right - 11.0 * s, y + 20.0 * s),
+				]), trace_col, maxf(1.0, 1.1 * s), true)
+				draw_circle(Vector2(right - 11.0 * s, y + 20.0 * s), 1.2 * s,
+					UITheme.with_alpha(fcol, 0.6))
+
+
+## Rarity finishing pass. Rarity is expressed through manufacturing detail,
+## not only border colour: brushed metal, secondary light, energy nodes, and a
+## gold filigree crest for legendaries.
+func _draw_rarity_finish(inner: Rect2, rcol: Color, s: float) -> void:
+	var w := size.x
+	match _rarity:
+		"rare":
+			draw_polyline(_chamfered_points(inner.grow(-4.0 * s), FRAME_CHAMFER * s * 0.5),
+				UITheme.with_alpha(rcol, 0.30), maxf(1.0, 1.1 * s), true)
+			for side in [-1.0, 1.0]:
+				var x: float = w * 0.5 + float(side) * (inner.size.x * 0.5 - 26.0 * s)
+				draw_line(Vector2(x, inner.end.y - 12.0 * s),
+					Vector2(x + side * 10.0 * s, inner.end.y - 18.0 * s),
+					UITheme.with_alpha(rcol, 0.55), maxf(1.0, 1.4 * s), true)
+		"epic":
+			# Energy nodes at the chamfer corners plus edge conduits.
+			var corners := [
+				Vector2(inner.position.x + 6.0 * s, inner.position.y + 6.0 * s),
+				Vector2(inner.end.x - 6.0 * s, inner.position.y + 6.0 * s),
+				Vector2(inner.position.x + 6.0 * s, inner.end.y - 6.0 * s),
+				Vector2(inner.end.x - 6.0 * s, inner.end.y - 6.0 * s),
+			]
+			for p in corners:
+				var d := 3.2 * s
+				draw_colored_polygon(PackedVector2Array([
+					p + Vector2(0, -d), p + Vector2(d, 0), p + Vector2(0, d), p + Vector2(-d, 0),
+				]), UITheme.with_alpha(rcol, 0.65))
+				draw_circle(p, 1.2 * s, UITheme.with_alpha(Color.WHITE, 0.55))
+			draw_line(Vector2(inner.position.x + 5.0 * s, inner.position.y + 52.0 * s),
+				Vector2(inner.position.x + 5.0 * s, inner.end.y - 46.0 * s),
+				UITheme.with_alpha(rcol, 0.18), maxf(1.0, 1.0 * s), true)
+			draw_line(Vector2(inner.end.x - 5.0 * s, inner.position.y + 52.0 * s),
+				Vector2(inner.end.x - 5.0 * s, inner.end.y - 46.0 * s),
+				UITheme.with_alpha(rcol, 0.18), maxf(1.0, 1.0 * s), true)
+		"legendary":
+			# Gold filigree crest over the header and fan brackets at the base.
+			var cx := w * 0.5
+			var top_y := inner.position.y + 42.0 * s
+			draw_arc(Vector2(cx, top_y + 7.0 * s), 12.0 * s, PI + 0.35, TAU - 0.35,
+				14, UITheme.with_alpha(rcol, 0.75), maxf(1.0, 1.6 * s), true)
+			draw_circle(Vector2(cx, top_y + 7.0 * s - 12.0 * s), 1.8 * s,
+				UITheme.with_alpha(rcol, 0.9))
+			for side in [-1.0, 1.0]:
+				draw_arc(Vector2(cx + side * 44.0 * s, inner.end.y - 30.0 * s), 10.0 * s,
+					-PI * 0.5 + side * 0.5, PI * 0.5 + side * 0.5, 12,
+					UITheme.with_alpha(rcol, 0.5), maxf(1.0, 1.4 * s), true)
+				draw_line(Vector2(cx + side * 22.0 * s, inner.end.y - 30.0 * s),
+					Vector2(cx + side * 34.0 * s, inner.end.y - 30.0 * s),
+					UITheme.with_alpha(rcol, 0.55), maxf(1.0, 1.2 * s), true)
+			# Shimmer accents along the long edges.
+			for i in range(3):
+				var y := inner.position.y + (78.0 + float(i) * 42.0) * s
+				if y > inner.end.y - 54.0 * s:
+					break
+				draw_line(Vector2(inner.position.x + 3.0 * s, y),
+					Vector2(inner.position.x + 8.0 * s, y),
+					UITheme.with_alpha(rcol, 0.35), maxf(1.0, 1.0 * s), true)
+				draw_line(Vector2(inner.end.x - 8.0 * s, y),
+					Vector2(inner.end.x - 3.0 * s, y),
+					UITheme.with_alpha(rcol, 0.35), maxf(1.0, 1.0 * s), true)
+		_:
+			# Common: restrained brushed-metal strokes, no extra ornament.
+			for i in range(2):
+				var y := inner.end.y - (20.0 + float(i) * 7.0) * s
+				draw_line(Vector2(inner.position.x + 8.0 * s, y),
+					Vector2(inner.position.x + 20.0 * s, y),
+					UITheme.with_alpha(rcol, 0.16), maxf(1.0, 1.0 * s), true)
+
+
+## Central technology seal behind the type line, replacing unit statistics.
+func _draw_tech_seal(fcol: Color, s: float) -> void:
+	var footer := _local_rect(_footer)
+	if footer.size.y <= 2.0:
+		return
+	var c := Vector2(size.x * 0.5, footer.get_center().y)
+	var r := minf(footer.size.y * 0.42, 12.0 * s)
+	var hex := PackedVector2Array()
+	for i in range(7):
+		var ang := -PI * 0.5 + TAU * float(i) / 6.0
+		hex.append(c + Vector2(cos(ang), sin(ang)) * r)
+	draw_polyline(hex, UITheme.with_alpha(fcol, 0.55), maxf(1.0, 1.2 * s), true)
+	draw_circle(c, maxf(1.0, 1.6 * s), UITheme.with_alpha(fcol, 0.65))
 
 
 func _process(_delta: float) -> void:

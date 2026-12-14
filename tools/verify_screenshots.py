@@ -26,6 +26,13 @@ MIN_STD = 8.0
 MIN_UNIQUE = 500
 MIN_PAIRWISE_DIFF = 2.0
 
+# Derived reference strips are genuine crops/composites of full frames, so they
+# have their own size and colour-complexity floors.
+STRIPS = {
+    "phase13_combat_hand.png": (600, 150),
+    "phase13_combat_commanders.png": (600, 150),
+}
+
 # Colours used by the Phase 13 design tokens (UITheme).
 CYAN = np.array([64, 214, 255])
 GOLD = np.array([255, 196, 84])
@@ -41,6 +48,9 @@ REQUIRED = {
     "phase13_pack_opening.png": "pack opening reveal",
     "phase13_combat_start.png": "combat opening board",
     "phase13_combat_units.png": "combat with units on both boards",
+    "phase13_combat_hand.png": "combat hand and end-turn controls",
+    "phase13_combat_commanders.png": "commander portraits with HP and shield",
+    "phase13_combat_attack.png": "attack resolution in progress",
     "phase13_combat_targeting.png": "technology targeting highlight",
     "phase13_combat_effect.png": "technology effect resolution",
     "phase13_combat_enlarged_card.png": "enlarged card overlay",
@@ -94,11 +104,13 @@ def main() -> int:
             "red_share": round(colour_share(arr, RED), 4),
         }
         stats[name] = entry
-        if arr.shape[1] < MIN_PIXELS[0] or arr.shape[0] < MIN_PIXELS[1]:
+        min_w, min_h = STRIPS.get(name, MIN_PIXELS)
+        if arr.shape[1] < min_w or arr.shape[0] < min_h:
             failures.append(f"{name}: too small {arr.shape[1]}x{arr.shape[0]}")
         if float(arr.std()) < MIN_STD:
             failures.append(f"{name}: looks blank (std={arr.std():.1f})")
-        if entry["unique_colours"] < MIN_UNIQUE:
+        min_unique = 250 if name in STRIPS else MIN_UNIQUE
+        if entry["unique_colours"] < min_unique:
             failures.append(f"{name}: too few colours ({entry['unique_colours']})")
         if name in PORTRAIT and arr.shape[0] < arr.shape[1] * 1.6:
             failures.append(
@@ -121,6 +133,9 @@ def main() -> int:
     # Distinct states: screenshots that should differ must not be duplicates.
     pairs = [
         ("phase13_combat_start.png", "phase13_combat_units.png"),
+        ("phase13_combat_units.png", "phase13_combat_hand.png"),
+        ("phase13_combat_units.png", "phase13_combat_commanders.png"),
+        ("phase13_combat_units.png", "phase13_combat_attack.png"),
         ("phase13_combat_units.png", "phase13_combat_targeting.png"),
         ("phase13_combat_targeting.png", "phase13_combat_effect.png"),
         ("phase13_combat_units.png", "phase13_victory.png"),

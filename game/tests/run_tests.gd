@@ -20,6 +20,9 @@ const ProgressionSystemScript = preload("res://scripts/systems/progression_syste
 const SettingsSystemScript = preload("res://scripts/systems/settings_system.gd")
 const UIFxScript = preload("res://scripts/ui/ui_fx.gd")
 const UnitViewScript = preload("res://scripts/ui/unit_view.gd")
+const DeployFieldScript = preload("res://scripts/ui/deploy_field.gd")
+const BoardBackdropScript = preload("res://scripts/ui/board_backdrop.gd")
+const SfxScript = preload("res://scripts/audio/sfx.gd")
 
 var _passed: int = 0
 var _failed: int = 0
@@ -45,6 +48,7 @@ func _init() -> void:
 	_run_suite("phase9_sim_equivalence_fixture", _test_phase9_sim_equivalence_fixture)
 	_run_suite("phase10_persistence_audit", _test_phase10_persistence_audit)
 	await _run_suite_async("phase13_ui_presentation", _test_phase13_ui_presentation)
+	await _run_suite_async("phase13_visual_depth", _test_phase13_visual_depth)
 	await _run_suite_async("phase13_pack_reveal", _test_phase13_pack_reveal)
 	await _run_suite_async("phase13_scene_transitions", _test_phase13_scene_transitions)
 	await _run_suite_async("phase15_portrait_layout", _test_phase15_portrait_layout)
@@ -1190,6 +1194,99 @@ func _test_phase13_ui_presentation() -> void:
 	_assert_true(UIFxScript.visual_fx_enabled, "settings re-enable visual effects")
 	fx_layer.queue_free()
 	await create_timer(0.01).timeout
+
+
+func _count_audio_players(node: Node) -> int:
+	var total := 0
+	if node is AudioStreamPlayer or node is AudioStreamPlayer2D or node is AudioStreamPlayer3D:
+		total += 1
+	for child in node.get_children():
+		total += _count_audio_players(child)
+	return total
+
+
+func _test_phase13_visual_depth() -> void:
+	# New decorative layers must parse and register without the editor.
+	var scripts := {
+		"board_backdrop": "res://scripts/ui/board_backdrop.gd",
+		"deploy_field": "res://scripts/ui/deploy_field.gd",
+		"sfx": "res://scripts/audio/sfx.gd",
+	}
+	for key in scripts.keys():
+		_assert_true(load(str(scripts[key])) != null, "phase13 visual script loads: %s" % key)
+
+	# Missing audio assets stay silent no-ops: no invented files, no nodes.
+	var host := Node.new()
+	get_root().add_child(host)
+	await create_timer(0.01).timeout
+	SfxScript.play(host, "attack")
+	SfxScript.play(host, "victory")
+	_assert_eq(host.get_child_count(), 0, "missing SFX cues add no audio nodes")
+	_assert_true(not SfxScript.has_cue("attack"),
+		"no invented audio asset is reported as present")
+	host.queue_free()
+	await create_timer(0.01).timeout
+
+	# Deploy field and backdrop configure factions and obey the motion switch.
+	var field := DeployFieldScript.new()
+	get_root().add_child(field)
+	field.configure("XENOS", false)
+	_assert_eq(str(field.faction), "XENOS", "deploy field adopts the enemy faction")
+	field.set_motion_enabled(false)
+	_assert_true(not field.is_processing(),
+		"deploy field stops ambient motion when disabled")
+	field.queue_free()
+
+	var backdrop := BoardBackdropScript.new()
+	get_root().add_child(backdrop)
+	backdrop.configure("UNE", "XENOS")
+	_assert_eq(str(backdrop.enemy_faction), "XENOS", "board backdrop adopts the enemy faction")
+	backdrop.set_motion_enabled(false)
+	_assert_true(not backdrop.is_processing(),
+		"board backdrop stops ambient motion when disabled")
+	backdrop.queue_free()
+	await create_timer(0.01).timeout
+
+	# The combat screen wires the layers and derives faction from the deck body
+	# instead of a possibly-neutral first card.
+	var ps: PackedScene = load("res://scenes/combat.tscn")
+	_assert_true(ps != null, "combat scene loads for visual depth checks")
+	if ps == null:
+		return
+	var n: Control = ps.instantiate()
+	get_root().add_child(n)
+	await create_timer(0.3).timeout
+	_assert_true(n.get("_board_backdrop") != null, "combat builds the depth backdrop")
+	_assert_true(n.get("_player_deploy_field") != null and n.get("_enemy_deploy_field") != null,
+		"combat builds both deployment fields")
+	var neutral_first := [{"faction": "NEUTRAL"}, {"faction": "XENOS"}, {"faction": "XENOS"}]
+	_assert_eq(str(n.call("_deck_faction", neutral_first, "NEUTRAL")), "XENOS",
+		"dominant faction ignores leading neutral cards")
+	_assert_eq(str(n.call("_deck_faction", [], "UNE")), "UNE",
+		"empty deck uses the requested fallback faction")
+
+	# Commander feedback helpers are decorative and must not error.
+	var fx_layer: Control = n.get("fx_layer")
+	_assert_true(fx_layer != null, "combat exposes an FX layer")
+	if fx_layer != null:
+		var before := fx_layer.get_child_count()
+		n.call("_commander_hit_fx", 1, 5)
+		n.call("_commander_heal_fx", 0, 4)
+		n.call("_commander_shield_fx", 1, 3)
+		_assert_true(fx_layer.get_child_count() > before,
+			"commander damage/heal/shield produce decorative feedback")
+
+	# Event cues are optional and must tolerate malformed events silently.
+	var audio_before := _count_audio_players(n)
+	n.call("_play_event_cues", [
+		{"type": "damage_unit"}, {"type": "heal_commander"},
+		{"type": "shield_absorbed"}, {"type": "draw"},
+		{"type": "buff_unit"}, {"type": "unknown"}, "bogus", 7,
+	])
+	_assert_eq(_count_audio_players(n), audio_before,
+		"event cues create no audio nodes without assets")
+	n.queue_free()
+	await create_timer(0.02).timeout
 
 
 func _test_phase13_scene_transitions() -> void:

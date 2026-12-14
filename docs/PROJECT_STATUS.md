@@ -2,16 +2,49 @@
 
 ## Current state
 
-- Current phase: **15.3 — Combat turn and restart safety**.
+- Current phase: **13.9 — Cinematic depth pass (Phase 13 follow-up)**.
 - Phase status: **COMPLETED** on 2026-12-14 after full regression, Python
-  simulation, UI flow, responsive layout audit, runtime overlay capture, and a
-  Windows release re-export.
+  simulation, UI flow, responsive layout audit, runtime screenshot capture, and
+  a Windows release re-export.
 - Level 1 remains an offline Godot 4.3 game with the existing three factions,
   card catalogue, combat engine, AI, collection, decks, economy, progression,
   and local persistence.
-- Phases 13–15.3 changed presentation, layout, and combat UI affordances only.
-  They did not change gameplay rules, combat validation, AI decisions, card
-  data, or economy probabilities.
+- Phases 13–15.3 and 13.9 changed presentation, layout, and combat UI
+  affordances only. They did not change gameplay rules, combat validation, AI
+  decisions, card data, or economy probabilities.
+
+## Phase 13.9 — Cinematic depth pass
+
+- `CardView._draw` gained faction manufacturing detail beyond border colour:
+  UNE rivets/welded seams/red service stripe, XENOS organic ridges/growth nubs
+  and a vein, NEXUS right-angled circuit traces with terminal nodes. Rarity is
+  expressed through finish as well: rare secondary light and base chevrons,
+  epic corner energy nodes and edge conduits, legendary gold filigree crest,
+  base fans and edge shimmer. The cost badge gained a faction ring and diamond
+  core, and technologies gained a hex seal in the footer.
+- The battlefield now layers a generated backdrop under two procedural depth
+  components: `BoardBackdrop` (hangar trusses, faction atmosphere, side rails,
+  central confrontation seam, ambient motes) and `DeployField` (five broken
+  holographic deployment pads per side, alignment ticks and a scanner sweep).
+  Both follow the global FX and reduced-motion settings.
+- Commander feedback was centralised in `_commander_hit_fx`,
+  `_commander_heal_fx` and `_commander_shield_fx`: portrait/panel flash and
+  jolt, impact rings, healing motes, shield rings and signed floating amounts.
+  Attacks add a faction-coloured `_attack_beam` and impact burst.
+- Added `Sfx` integration points for draw, summon, technology, attack, impact,
+  destroy, heal, shield, end-turn, turn, victory, defeat and select. No audio
+  files are shipped or invented; every cue is a silent no-op until a matching
+  `res://assets/audio/<cue>.ogg|wav` exists.
+- Faction identity now derives from the dominant non-neutral faction in each
+  runtime deck instead of the first card, fixing commanders and deploy pads
+  falling back to NEUTRAL when a deck starts with a neutral card.
+- Screenshot QA grew to 19 captures, adding a hand strip, a stacked commander
+  strip (both real panels with HP/shield) and an attack-in-progress frame.
+- Verified with 456 GDScript tests, 12 Python simulation tests, 17 UI-flow
+  checks, 0 layout issues at 720×1280, 874×1280 and 1080×1280, and 19 runtime
+  screenshot checks. The Windows release was re-exported
+  (`build/windows/ProjectNexus.exe`, 92,222,912 bytes) and passes a headless
+  smoke launch.
 
 ## Phase 15.2–15.3 delivery
 
@@ -105,14 +138,18 @@
 | 15.1 Portrait layout hardening | COMPLETED | 419 GDScript tests, 12 Python tests, 17 UI-flow checks, 0 populated-layout issues at three widths, and 16 runtime screenshots (3 native 720×1280 portrait) passed. |
 | 15.2 Angular card frame restyle | COMPLETED | `CardView` double frame (rarity + faction chamfer), header band, art frame, footer notch, and angular badges; 432 GDScript tests, 12 Python tests, 17 UI-flow checks, 0 layout issues, and 16 screenshot checks passed. |
 | 15.3 Combat turn and restart safety | COMPLETED | FIN DE TURNO stays enabled during an active match and explains off-turn/busy presses; REINICIAR asks for confirmation in an in-game overlay; 439 GDScript tests, 12 Python tests, 17 UI-flow checks, 0 layout issues, 16 screenshot checks, and a 720×1280 overlay capture passed. |
+| 13.9 Cinematic depth pass | COMPLETED | Faction/rarity card ornamentation, layered battlefield backdrop and holographic deploy pads, commander damage/heal/shield feedback, attack beams, `Sfx` hook points, dominant-faction derivation, and 19 screenshot checks including hand, commander and attack frames; 456 GDScript tests, 12 Python tests, 17 UI-flow checks, and 0 layout issues passed. |
 
 ## Screenshots and technical notes
 
 Runtime captures are in `tools/screenshots/phase13_*.png` (desktop logical
 width) and `tools/screenshots/phase15_portrait_*.png` (native 720×1280 logical
 portrait); their QA results are in `tools/reports/phase13_screenshots.json`.
-Components, art source, engine/UI boundary, accessibility settings, and
-verification tools are documented in `docs/UI_VISUAL_SYSTEM.md`.
+`phase13_combat_hand.png` is a bottom-band crop and
+`phase13_combat_commanders.png` a stacked crop of the two real commander
+panels; both are derived from the same verified full frame.
+Components, art source, engine/UI boundary, accessibility settings, audio hook
+contract and verification tools are documented in `docs/UI_VISUAL_SYSTEM.md`.
 
 ## Limitations
 
@@ -126,6 +163,8 @@ verification tools are documented in `docs/UI_VISUAL_SYSTEM.md`.
   published.
 - Card illustrations are original procedural production placeholders rather
   than commissioned final artwork.
+- No audio assets are bundled. `Sfx` documents and resolves cue names only;
+  sound design remains future work and every cue is silent until a file exists.
 - Pack reveal and battlefield visuals were checked through runtime screenshots;
   physical mobile device testing is still not available.
 
