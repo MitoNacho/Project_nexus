@@ -133,6 +133,21 @@ func _audit_combat_layout(n: Control, vp: Vector2i) -> void:
 	if n.hand_scroll.size.y < 100.0 or n.hand_scroll.size.x < 300.0:
 		print("[COLLAPSE] combat: hand scroll size=%s" % str(n.hand_scroll.size))
 		_size_issues += 1
+	# Units must sit on the visible deploy pads (same 5-slot centers), not drift
+	# left as a packed HBox while the pads remain centered.
+	for side in ["player", "enemy"]:
+		var board_box: Control = n.get(side + "_board_box")
+		var field: Control = n.get("_" + side + "_deploy_field")
+		var views: Array = n.get("_" + side + "_views")
+		if board_box == null or field == null or views.is_empty():
+			continue
+		var slot_w := board_box.get_global_rect().size.x / float(5)
+		var expected_center_x := field.get_global_rect().position.x + slot_w * 0.5
+		var actual_center_x: float = (views[0] as Control).get_global_rect().get_center().x
+		if absf(actual_center_x - expected_center_x) > slot_w * 0.35:
+			print("[ALIGN] combat (%s): unit center x=%.0f expected x=%.0f slot=%.0f"
+				% [side, actual_center_x, expected_center_x, slot_w])
+			_size_issues += 1
 
 
 func _audit_collection_layout(n: Control, vp: Vector2i) -> void:

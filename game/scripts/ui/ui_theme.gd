@@ -18,8 +18,8 @@ const COLOR_METAL := Color("33415c")
 const COLOR_STROKE := Color("2a3a58")
 
 const COLOR_TEXT := Color("e9f2ff")
-const COLOR_TEXT_DIM := Color("93a6c7")
-const COLOR_TEXT_FAINT := Color("5d6f8e")
+const COLOR_TEXT_DIM := Color("aec0dc")
+const COLOR_TEXT_FAINT := Color("7e90ad")
 
 const COLOR_CYAN := Color("35e0ff")
 const COLOR_BLUE := Color("3d7bff")
@@ -356,6 +356,9 @@ static func make_icon(path: String, px: int = 22) -> TextureRect:
 	var tex := TextureRect.new()
 	if ResourceLoader.exists(path):
 		tex.texture = load(path)
+	# Icons are authored larger than their UI size; mipmapped filtering keeps
+	# thin strokes readable when they are minified into a badge.
+	tex.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	tex.custom_minimum_size = Vector2(px, px)
 	tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED

@@ -97,7 +97,7 @@ func _build() -> void:
 	_atk_chip = _make_chip(UITheme.icon_path("attack"), UITheme.COLOR_RED)
 	_atk_chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top.add_child(_atk_chip)
-	_atk_label = _atk_chip.get_child(1)
+	_atk_label = _atk_chip.get_child(0).get_child(1)
 
 	top.add_child(UITheme.make_hspacer())
 
@@ -105,12 +105,12 @@ func _build() -> void:
 	_shield_chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_shield_chip.hide()
 	top.add_child(_shield_chip)
-	_shield_label = _shield_chip.get_child(1)
+	_shield_label = _shield_chip.get_child(0).get_child(1)
 
 	_hp_chip = _make_chip(UITheme.icon_path("health"), UITheme.COLOR_GREEN)
 	_hp_chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top.add_child(_hp_chip)
-	_hp_label = _hp_chip.get_child(1)
+	_hp_label = _hp_chip.get_child(0).get_child(1)
 
 	vbox.add_child(UITheme.make_vspacer())
 
@@ -142,19 +142,25 @@ func _build() -> void:
 
 func _make_chip(icon_path: String, color: Color) -> PanelContainer:
 	var chip := PanelContainer.new()
-	var style := UITheme.panel_style(Color(0.01, 0.03, 0.07, 0.9), UITheme.with_alpha(color, 0.7), 8, 1)
+	var style := UITheme.panel_style(Color(0.01, 0.03, 0.07, 0.94), UITheme.with_alpha(color, 0.85), 8, 1)
 	style.content_margin_left = 4
 	style.content_margin_right = 6
 	style.content_margin_top = 0
 	style.content_margin_bottom = 0
 	chip.add_theme_stylebox_override("panel", style)
 	chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var icon := UITheme.make_icon(icon_path, 18)
-	chip.add_child(icon)
+
+	# Same layout contract as CardView: the icon and the value share a row so
+	# they never overlap inside the PanelContainer.
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 3)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	chip.add_child(row)
+	row.add_child(UITheme.make_icon(icon_path, 18))
 	var l := UITheme.make_label("0", 22, color, true)
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	chip.add_child(l)
+	row.add_child(l)
 	return chip
 
 

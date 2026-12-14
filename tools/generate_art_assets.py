@@ -714,7 +714,7 @@ def make_icons():
     specs = {
         "icon_energy": (70, 190, 255),
         "icon_attack": (255, 110, 100),
-        "icon_health": (255, 95, 115),
+        "icon_health": (71, 245, 160),
         "icon_shield": (90, 205, 255),
         "icon_credit": (255, 205, 100),
         "icon_pack": (100, 210, 250),

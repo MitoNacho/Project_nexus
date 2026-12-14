@@ -12,6 +12,11 @@ const LONG_PRESS_SECONDS := 0.45
 const FRAME_CHAMFER := 12.0
 const FRAME_INSET := 1.0
 const FRAME_BORDER := 2.4
+# Card-face readability knobs. These affect presentation only.
+const TEXT_ABILITY_COLOR := Color("dce8f8")
+const ABILITY_PANEL_ALPHA := 0.86
+const ABILITY_FONT_SIZE := 13
+const CHIP_ICON_SIZE := 15.0
 
 var card_index: int = -1
 var card_data: Dictionary = {}
@@ -164,27 +169,29 @@ func _build() -> void:
 	_type_pill.offset_top = -22
 	_type_pill.offset_bottom = -4
 	_type_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var pill_style := UITheme.angular_style(Color(0.02, 0.05, 0.10, 0.85), Color(0, 0, 0, 0), 3, 0, 0.18)
+	var pill_style := UITheme.angular_style(Color(0.02, 0.05, 0.10, 0.92), Color(0, 0, 0, 0), 3, 0, 0.18)
 	pill_style.content_margin_left = 7
 	pill_style.content_margin_right = 7
 	pill_style.content_margin_top = 1
 	pill_style.content_margin_bottom = 1
 	_type_pill.add_theme_stylebox_override("panel", pill_style)
 	art_holder.add_child(_type_pill)
-	_type_label = UITheme.make_label("UNIDAD", 10, UITheme.COLOR_TEXT_DIM, true)
+	_type_label = UITheme.make_label("UNIDAD", 11, Color("c3d2ea"), true)
 	_type_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_type_pill.add_child(_type_label)
 
 	_ability_panel = PanelContainer.new()
-	var abil_style := UITheme.panel_style(Color(0.02, 0.05, 0.10, 0.55), Color(0, 0, 0, 0), 4, 0)
+	var abil_style := UITheme.panel_style(Color(0.02, 0.05, 0.10, ABILITY_PANEL_ALPHA), Color(0, 0, 0, 0), 4, 0)
 	abil_style.content_margin_left = 7
 	abil_style.content_margin_right = 7
 	abil_style.content_margin_top = 3
 	abil_style.content_margin_bottom = 3
 	_ability_panel.add_theme_stylebox_override("panel", abil_style)
 	_vbox.add_child(_ability_panel)
-	_ability_label = UITheme.make_label("", 12, Color(0.85, 0.91, 1.0, 0.96))
+	_ability_label = UITheme.make_label("", ABILITY_FONT_SIZE, TEXT_ABILITY_COLOR)
 	_ability_label.add_theme_font_override("font", UITheme.font_regular())
+	_ability_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	_ability_label.add_theme_constant_override("outline_size", 1)
 	_ability_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_ability_label.max_lines_visible = 3
 	_ability_label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
@@ -197,7 +204,7 @@ func _build() -> void:
 
 	_atk_chip = _make_chip(UITheme.icon_path("attack"), UITheme.COLOR_RED)
 	_footer.add_child(_atk_chip)
-	_atk_label = _atk_chip.get_child(1)
+	_atk_label = _atk_chip.get_child(0).get_child(1)
 	_footer.add_child(UITheme.make_hspacer())
 
 	_tech_label = UITheme.make_label("TECNOLOGÍA", 11, UITheme.COLOR_VIOLET, true)
@@ -208,7 +215,7 @@ func _build() -> void:
 
 	_hp_chip = _make_chip(UITheme.icon_path("health"), UITheme.COLOR_GREEN)
 	_footer.add_child(_hp_chip)
-	_hp_label = _hp_chip.get_child(1)
+	_hp_label = _hp_chip.get_child(0).get_child(1)
 
 	_owned_badge = PanelContainer.new()
 	_owned_badge.anchor_left = 1.0
@@ -246,17 +253,26 @@ func _set_ignore_mouse_recursive(node: Node) -> void:
 
 func _make_chip(icon_path: String, color: Color) -> PanelContainer:
 	var chip := PanelContainer.new()
-	var style := UITheme.angular_style(Color(0.03, 0.06, 0.11, 0.85), UITheme.with_alpha(color, 0.55), 4, 1, 0.14)
+	var style := UITheme.angular_style(Color(0.03, 0.06, 0.11, 0.94), UITheme.with_alpha(color, 0.8), 4, 1, 0.14)
 	style.content_margin_left = 5
 	style.content_margin_right = 7
 	style.content_margin_top = 1
 	style.content_margin_bottom = 1
 	chip.add_theme_stylebox_override("panel", style)
-	var icon := UITheme.make_icon(icon_path, 15)
-	chip.add_child(icon)
+
+	# PanelContainer stacks every child in the same rect, so the icon and the
+	# number must share an HBoxContainer or the number is painted over the icon.
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 3)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	chip.add_child(row)
+
+	var icon := UITheme.make_icon(icon_path, int(CHIP_ICON_SIZE))
+	row.add_child(icon)
 	var l := UITheme.make_label("0", 15, color, true)
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	chip.add_child(l)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(l)
 	return chip
 
 
@@ -286,7 +302,7 @@ func set_card(data: Dictionary, index: int = -1) -> void:
 	_ability_label.text = str(data.get("text", "")).strip_edges()
 	if _ability_label.text == "":
 		_ability_label.text = "Sin efecto adicional."
-	_ability_label.add_theme_color_override("font_color", UITheme.COLOR_TEXT_DIM)
+	_ability_label.add_theme_color_override("font_color", TEXT_ABILITY_COLOR)
 
 	var art_path := UITheme.art_path_for_card(data)
 	if ResourceLoader.exists(art_path):
@@ -343,8 +359,8 @@ func _apply_scale() -> void:
 	_name_label.add_theme_font_size_override("font_size", maxi(10, UITheme.scale_font_size(int(14 * s))))
 	_gem.custom_minimum_size = Vector2(20 * s, 20 * s)
 	_art_panel.custom_minimum_size = Vector2(0, 88 * s)
-	_type_label.add_theme_font_size_override("font_size", maxi(8, UITheme.scale_font_size(int(10 * s))))
-	_ability_label.add_theme_font_size_override("font_size", maxi(9, UITheme.scale_font_size(int(12 * s))))
+	_type_label.add_theme_font_size_override("font_size", maxi(8, UITheme.scale_font_size(int(11 * s))))
+	_ability_label.add_theme_font_size_override("font_size", maxi(10, UITheme.scale_font_size(int(ABILITY_FONT_SIZE * s))))
 	_ability_label.max_lines_visible = 3 if s > 0.8 else 2
 	_footer.custom_minimum_size = Vector2(0, 30 * s)
 	_atk_label.add_theme_font_size_override("font_size", maxi(10, UITheme.scale_font_size(int(15 * s))))
@@ -354,7 +370,10 @@ func _apply_scale() -> void:
 		var style: StyleBoxFlat = chip.get_theme_stylebox("panel")
 		style.content_margin_left = maxi(3, int(5 * s))
 		style.content_margin_right = maxi(4, int(7 * s))
-		chip.get_child(0).custom_minimum_size = Vector2(15 * s, 15 * s)
+		var row: HBoxContainer = chip.get_child(0)
+		row.add_theme_constant_override("separation", maxi(1, int(3 * s)))
+		var icon: Control = row.get_child(0)
+		icon.custom_minimum_size = Vector2(CHIP_ICON_SIZE * s, CHIP_ICON_SIZE * s)
 	_owned_badge.offset_left = -50 * s
 	_owned_badge.offset_top = 4 * s
 	_owned_badge.offset_right = -6 * s
@@ -367,7 +386,7 @@ func set_playable(playable: bool) -> void:
 	_playable = playable
 	if not is_node_ready():
 		return
-	modulate = Color(1, 1, 1, 1) if playable else Color(0.78, 0.80, 0.84, 0.96)
+	modulate = Color(1, 1, 1, 1) if playable else Color(0.88, 0.90, 0.95, 0.98)
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if playable else Control.CURSOR_ARROW
 
 

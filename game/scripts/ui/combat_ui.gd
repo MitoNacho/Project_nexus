@@ -18,6 +18,7 @@ const ProgressionSystemScript = preload("res://scripts/systems/progression_syste
 const SettingsSystemScript = preload("res://scripts/systems/settings_system.gd")
 const BoardBackdropScript = preload("res://scripts/ui/board_backdrop.gd")
 const DeployFieldScript = preload("res://scripts/ui/deploy_field.gd")
+const CommanderHullScript = preload("res://scripts/ui/commander_hull.gd")
 const SfxScript = preload("res://scripts/audio/sfx.gd")
 
 const COMMANDERS := {
@@ -102,8 +103,8 @@ var enemy_pips: HBoxContainer
 var player_pips: HBoxContainer
 var enemy_hand_label: Label
 var player_hand_label: Label
-var enemy_board_box: HBoxContainer
-var player_board_box: HBoxContainer
+var enemy_board_box: Control
+var player_board_box: Control
 var enemy_board_scroll: ScrollContainer
 var player_board_scroll: ScrollContainer
 var enemy_board_empty: Label
@@ -119,6 +120,8 @@ var _enemy_cmd_style: StyleBoxFlat
 var _player_cmd_style: StyleBoxFlat
 var _enemy_cmd_targetable: bool = false
 var _player_cmd_targetable: bool = false
+var _player_hull: Control = null
+var _enemy_hull: Control = null
 
 
 func _ready() -> void:
@@ -260,18 +263,30 @@ func _build_top_bar() -> void:
 
 func _build_commander_strip(is_player: bool) -> void:
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(0, 116)
+	panel.custom_minimum_size = Vector2(0, 118)
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var style := UITheme.panel_style(Color(0.05, 0.09, 0.17, 0.9),
-		UITheme.with_alpha(UITheme.faction_color(_player_faction if is_player else _enemy_faction), 0.65), 14, 1, 6)
+	# Transparent container: the spaceship hull is drawn by CommanderHull behind
+	# the content, while this panel keeps the same node/size contract for tests.
+	var style := UITheme.panel_style(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 0, 0, 0)
+	style.content_margin_left = 0
+	style.content_margin_right = 0
+	style.content_margin_top = 0
+	style.content_margin_bottom = 0
 	panel.add_theme_stylebox_override("panel", style)
-	panel.pivot_offset = Vector2(360, 58)
+	panel.pivot_offset = Vector2(360, 59)
 	panel.resized.connect(func(): panel.pivot_offset = panel.size * 0.5)
 	root_box.add_child(panel)
 
+	var hull := CommanderHullScript.new()
+	hull.set_anchors_preset(Control.PRESET_FULL_RECT)
+	hull.configure(_player_faction if is_player else _enemy_faction, is_player)
+	panel.add_child(hull)
+
 	var margin := MarginContainer.new()
-	for side in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 10)
+	margin.add_theme_constant_override("margin_left", 28)
+	margin.add_theme_constant_override("margin_right", 28)
+	margin.add_theme_constant_override("margin_top", 12)
+	margin.add_theme_constant_override("margin_bottom", 12)
 	panel.add_child(margin)
 
 	var row := HBoxContainer.new()
@@ -342,6 +357,7 @@ func _build_commander_strip(is_player: bool) -> void:
 	if is_player:
 		player_commander_panel = panel
 		_player_cmd_style = style
+		_player_hull = hull
 		_player_portrait_frame = portrait_frame
 		player_portrait = portrait
 		player_commander_name = name_label
@@ -357,6 +373,7 @@ func _build_commander_strip(is_player: bool) -> void:
 	else:
 		enemy_commander_panel = panel
 		_enemy_cmd_style = style
+		_enemy_hull = hull
 		_enemy_portrait_frame = portrait_frame
 		enemy_portrait = portrait
 		enemy_commander_name = name_label
@@ -394,7 +411,7 @@ func _make_shield_chip() -> PanelContainer:
 func _build_board_zone(is_player: bool) -> void:
 	var zone := PanelContainer.new()
 	zone.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	zone.custom_minimum_size = Vector2(0, 224)
+	zone.custom_minimum_size = Vector2(0, 218)
 	var border_col := UITheme.with_alpha(UITheme.faction_color(_player_faction if is_player else _enemy_faction), 0.32)
 	zone.add_theme_stylebox_override("panel", UITheme.panel_style(Color(0.02, 0.05, 0.1, 0.52), border_col, 13, 1))
 	root_box.add_child(zone)
@@ -418,18 +435,14 @@ func _build_board_zone(is_player: bool) -> void:
 	var count_label := UITheme.make_label("0/5", 12, UITheme.COLOR_TEXT_FAINT)
 	header.add_child(count_label)
 
-	# Stack: holographic deployment pads behind the scrolling unit row, with the
-	# empty-state text centered on the same surface.
+	# Stack: holographic deployment pads behind the unit row, with the empty-state
+	# text centered on the same surface. Both pads and units live inside the
+	# scroll content so their 5-slot layout stays aligned at any width.
 	var stack := Control.new()
 	stack.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vbox.add_child(stack)
-
-	var field: Control = DeployFieldScript.new()
-	field.set_anchors_preset(Control.PRESET_FULL_RECT)
-	field.configure(_player_faction if is_player else _enemy_faction, is_player)
-	stack.add_child(field)
 
 	var board_scroll := ScrollContainer.new()
 	board_scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -437,12 +450,22 @@ func _build_board_zone(is_player: bool) -> void:
 	board_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	UITheme.style_scroll(board_scroll)
 	stack.add_child(board_scroll)
-	var board_box := HBoxContainer.new()
-	board_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	board_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	board_box.add_theme_constant_override("separation", 8)
-	board_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	board_scroll.add_child(board_box)
+
+	var content := Control.new()
+	content.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.custom_minimum_size = Vector2(DeployFieldScript.PAD_COUNT * 168.0, 0)
+	board_scroll.add_child(content)
+
+	var field: Control = DeployFieldScript.new()
+	field.set_anchors_preset(Control.PRESET_FULL_RECT)
+	field.configure(_player_faction if is_player else _enemy_faction, is_player)
+	content.add_child(field)
+
+	var board_box := Control.new()
+	board_box.set_anchors_preset(Control.PRESET_FULL_RECT)
+	board_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content.add_child(board_box)
 
 	var empty := UITheme.make_label("Sin unidades desplegadas", 14, UITheme.COLOR_TEXT_FAINT)
 	empty.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -459,6 +482,7 @@ func _build_board_zone(is_player: bool) -> void:
 		player_board_empty = empty
 		player_board_count = count_label
 		_player_deploy_field = field
+		board_box.resized.connect(_layout_player_board)
 	else:
 		enemy_board_zone = zone
 		enemy_board_box = board_box
@@ -466,6 +490,7 @@ func _build_board_zone(is_player: bool) -> void:
 		enemy_board_empty = empty
 		enemy_board_count = count_label
 		_enemy_deploy_field = field
+		board_box.resized.connect(_layout_enemy_board)
 
 
 func _build_divider() -> void:
@@ -738,6 +763,10 @@ func _apply_battlefield_identity() -> void:
 		_player_deploy_field.configure(_player_faction, true)
 	if _enemy_deploy_field != null and is_instance_valid(_enemy_deploy_field):
 		_enemy_deploy_field.configure(_enemy_faction, false)
+	if _player_hull != null and is_instance_valid(_player_hull):
+		_player_hull.configure(_player_faction, true)
+	if _enemy_hull != null and is_instance_valid(_enemy_hull):
+		_enemy_hull.configure(_enemy_faction, false)
 	_apply_decor_motion()
 
 
@@ -985,7 +1014,45 @@ func _render_boards() -> void:
 		_player_views.append(uv2)
 	player_board_count.text = "%d/5" % p0.board.size()
 
+	_layout_enemy_board()
+	_layout_player_board()
 	_apply_highlights()
+
+
+func _layout_player_board() -> void:
+	_layout_board_units(player_board_box, _player_views)
+
+
+func _layout_enemy_board() -> void:
+	_layout_board_units(enemy_board_box, _enemy_views)
+
+
+func _layout_board_units(box: Control, views: Array) -> void:
+	if box == null or not is_instance_valid(box):
+		return
+	var content := box.get_parent() as Control
+	var scroll := content.get_parent() as ScrollContainer if content != null else null
+	if scroll != null and content != null:
+		var target_w := maxf(scroll.size.x, DeployFieldScript.PAD_COUNT * 168.0)
+		content.custom_minimum_size.x = target_w
+		content.size = Vector2(target_w, scroll.size.y)
+		box.size = content.size
+	var w := box.size.x
+	var h := box.size.y
+	if w <= 1.0 or h <= 1.0:
+		return
+	var slot_w := w / float(DeployFieldScript.PAD_COUNT)
+	for i in range(views.size()):
+		var v = views[i]
+		if v == null or not is_instance_valid(v):
+			continue
+		var uv := v as Control
+		var card_size := uv.get_combined_minimum_size()
+		if card_size.x <= 0.0 or card_size.y <= 0.0:
+			card_size = uv.custom_minimum_size
+		uv.size = card_size
+		var cx := slot_w * (float(i) + 0.5)
+		uv.position = Vector2(cx - card_size.x * 0.5, (h - card_size.y) * 0.5)
 
 
 func _apply_highlights() -> void:
@@ -1037,6 +1104,7 @@ func _apply_highlights() -> void:
 func _set_commander_targetable(is_player: bool, targetable: bool) -> void:
 	var panel := player_commander_panel if is_player else enemy_commander_panel
 	var style := _player_cmd_style if is_player else _enemy_cmd_style
+	var hull := _player_hull if is_player else _enemy_hull
 	if panel == null or style == null:
 		return
 	if is_player:
@@ -1048,6 +1116,8 @@ func _set_commander_targetable(is_player: bool, targetable: bool) -> void:
 	style.set_border_width_all(3 if targetable else 1)
 	style.shadow_color = UITheme.with_alpha(UITheme.COLOR_RED if targetable else UITheme.faction_color(faction), 0.28)
 	style.shadow_size = 12 if targetable else 6
+	if hull != null and is_instance_valid(hull) and hull.has_method("set_targetable"):
+		hull.call("set_targetable", targetable)
 
 
 func _update_target_hint() -> void:
