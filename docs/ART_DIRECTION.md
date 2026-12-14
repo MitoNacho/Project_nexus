@@ -46,7 +46,9 @@ Commander panels integrate the portrait, frame, HP/shield bars and resources.
 Damage flashes and jolts the portrait, adds an impact ring and a signed red
 amount; healing washes the portrait green with ascending motes; shields add cyan
 rings. Attacks fire a faction-coloured energy beam from attacker to target.
-These reactions mirror engine results and never resolve or alter combat.
+Deployments send the played card from the hand to its slot before the unit
+settles. These reactions mirror engine results and never resolve or alter
+combat.
 
 Collection, deck building, packs, missions, profile, and the main menu use the
 same palette, typography, panels, and button treatments as combat.
@@ -56,8 +58,9 @@ same palette, typography, panels, and button treatments as combat.
 No audio files are bundled or invented. `Sfx` documents the cue contract
 (`draw`, `summon`, `technology`, `attack`, `impact`, `destroy`, `heal`,
 `shield`, `end_turn`, `turn`, `victory`, `defeat`, `select`) and silently
-resolves `res://assets/audio/<cue>.ogg|wav` when a designer adds it. Missing
-cues are no-ops, so gameplay, tests and exports stay unchanged.
+resolves `res://assets/audio/<cue>.ogg|wav` when a designer adds it. The
+`select` cue is fired on hand-card and attacker selection. Missing cues are
+no-ops, so gameplay, tests and exports stay unchanged.
 
 ## Typography and accessibility
 

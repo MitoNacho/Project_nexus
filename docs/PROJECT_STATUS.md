@@ -35,15 +35,20 @@
   destroy, heal, shield, end-turn, turn, victory, defeat and select. No audio
   files are shipped or invented; every cue is a silent no-op until a matching
   `res://assets/audio/<cue>.ogg|wav` exists.
+- Deployment travel now launches a full card from the played hand card's real
+  position (or the enemy reserve for AI plays), shrinks and dissolves it into
+  the slot, then settles the unit with a ring and label. Reduced-motion mode
+  keeps the instant pop-in. The `select` cue fires on hand-card and attacker
+  selection.
 - Faction identity now derives from the dominant non-neutral faction in each
   runtime deck instead of the first card, fixing commanders and deploy pads
   falling back to NEUTRAL when a deck starts with a neutral card.
 - Screenshot QA grew to 19 captures, adding a hand strip, a stacked commander
   strip (both real panels with HP/shield) and an attack-in-progress frame.
-- Verified with 456 GDScript tests, 12 Python simulation tests, 17 UI-flow
+- Verified with 480 GDScript tests, 12 Python simulation tests, 17 UI-flow
   checks, 0 layout issues at 720×1280, 874×1280 and 1080×1280, and 19 runtime
   screenshot checks. The Windows release was re-exported
-  (`build/windows/ProjectNexus.exe`, 92,222,912 bytes) and passes a headless
+  (`build/windows/ProjectNexus.exe`, 92,134,336 bytes) and passes a headless
   smoke launch.
 
 ## Phase 15.2–15.3 delivery
@@ -138,7 +143,7 @@
 | 15.1 Portrait layout hardening | COMPLETED | 419 GDScript tests, 12 Python tests, 17 UI-flow checks, 0 populated-layout issues at three widths, and 16 runtime screenshots (3 native 720×1280 portrait) passed. |
 | 15.2 Angular card frame restyle | COMPLETED | `CardView` double frame (rarity + faction chamfer), header band, art frame, footer notch, and angular badges; 432 GDScript tests, 12 Python tests, 17 UI-flow checks, 0 layout issues, and 16 screenshot checks passed. |
 | 15.3 Combat turn and restart safety | COMPLETED | FIN DE TURNO stays enabled during an active match and explains off-turn/busy presses; REINICIAR asks for confirmation in an in-game overlay; 439 GDScript tests, 12 Python tests, 17 UI-flow checks, 0 layout issues, 16 screenshot checks, and a 720×1280 overlay capture passed. |
-| 13.9 Cinematic depth pass | COMPLETED | Faction/rarity card ornamentation, layered battlefield backdrop and holographic deploy pads, commander damage/heal/shield feedback, attack beams, `Sfx` hook points, dominant-faction derivation, and 19 screenshot checks including hand, commander and attack frames; 456 GDScript tests, 12 Python tests, 17 UI-flow checks, and 0 layout issues passed. |
+| 13.9 Cinematic depth pass | COMPLETED | Faction/rarity card ornamentation, layered battlefield backdrop and holographic deploy pads, card-to-board deployment travel, commander damage/heal/shield feedback, attack beams, `Sfx` hook points with the select cue wired, dominant-faction derivation, and 19 screenshot checks including hand, commander and attack frames; 480 GDScript tests, 12 Python tests, 17 UI-flow checks, and 0 layout issues passed. |
 
 ## Screenshots and technical notes
 
@@ -158,9 +163,10 @@ contract and verification tools are documented in `docs/UI_VISUAL_SYSTEM.md`.
 - No physical Android device or emulator was attached for this phase. Android
   portrait/touch readiness was checked through project configuration and
   logical layout/touch-target audits, not device interaction.
-- The Windows export is regenerated from the Phase 15.3 source on 2026-12-14.
-  The Android debug artifact remains the phase 11 build; neither artifact was
-  published.
+- The Windows export is regenerated from the Phase 13.9 source on 2026-12-14.
+  The Android debug artifact remains the Phase 11 build: it was not rebuilt
+  because no JDK is installed/configured in this environment. Neither artifact
+  was published.
 - Card illustrations are original procedural production placeholders rather
   than commissioned final artwork.
 - No audio assets are bundled. `Sfx` documents and resolves cue names only;
@@ -170,7 +176,7 @@ contract and verification tools are documented in `docs/UI_VISUAL_SYSTEM.md`.
 
 ## Next
 
-Phase 15.3 is closed. Level 1 has no further planned implementation phase; any
+Phase 13.9 is closed. Level 1 has no further planned implementation phase; any
 future work should be scoped as a new phase after the project owner's design
 decisions. Visual references supplied by the project owner live in
 `docs/reference/` (documentation only, never exported).

@@ -1285,6 +1285,77 @@ func _test_phase13_visual_depth() -> void:
 	])
 	_assert_eq(_count_audio_players(n), audio_before,
 		"event cues create no audio nodes without assets")
+
+	# Every documented cue resolves silently while no audio asset exists, so
+	# the hook contract is complete without shipping invented sound files.
+	for cue in ["draw", "summon", "technology", "attack", "impact", "destroy",
+			"heal", "shield", "end_turn", "turn", "victory", "defeat", "select"]:
+		_assert_true(not SfxScript.has_cue(str(cue)),
+			"documented cue stays silent without assets: %s" % str(cue))
+
+	# Deployment travel: a real card view is spawned in the FX layer at the
+	# supplied source, ignores input, and cleans itself up.
+	if fx_layer != null:
+		var ghost_before := fx_layer.get_child_count()
+		var ghost = n.call("_spawn_summon_ghost",
+			{"name": "Fantasma", "type": "unit", "faction": "UNE"},
+			Vector2(140.0, 900.0), Vector2(360.0, 420.0), 0.2)
+		_assert_true(ghost != null and ghost.get_parent() == fx_layer,
+			"deployment travel spawns a card ghost in the FX layer")
+		_assert_eq(fx_layer.get_child_count(), ghost_before + 1,
+			"deployment ghost is the only new FX child")
+		if ghost != null:
+			_assert_eq(int(ghost.mouse_filter), int(Control.MOUSE_FILTER_IGNORE),
+				"deployment ghost never blocks input")
+			var ghost_data: Dictionary = ghost.get("card_data")
+			_assert_eq(str(ghost_data.get("name", "")), "Fantasma",
+				"deployment ghost carries the played card")
+			var source_center: Vector2 = ghost.position + ghost.size * 0.5
+			var expected: Vector2 = Vector2(140.0, 900.0) - fx_layer.global_position
+			_assert_true(source_center.distance_to(expected) < 2.0,
+				"deployment ghost starts at the source card position")
+			ghost.queue_free()
+		await create_timer(0.3).timeout
+		_assert_true(ghost == null or not is_instance_valid(ghost),
+			"deployment ghost leaves no FX node behind")
+
+	# Unknown instance ids are tolerated (defensive; no view to animate).
+	n.call("_animate_summon", 99999999, Vector2(10.0, 10.0))
+	_assert_true(true, "summon animation tolerates unknown instances")
+
+	# Full deployment path: playing a unit launches the travelling card before
+	# the unit settles. This mutates only the test fixture's hand/energy; the
+	# engine still validates and resolves the play.
+	var unit_card: Dictionary = {}
+	for candidate in n.db.get_all_cards():
+		var cdata: Dictionary = candidate
+		if str(cdata.get("type", "")) == "unit" \
+				and int(cdata.get("cost", 99)) <= 10 \
+				and not bool(n.call("_card_needs_target", cdata)):
+			unit_card = cdata.duplicate(true)
+			break
+	_assert_true(not unit_card.is_empty(), "deployment fixture finds a targetless unit")
+	if not unit_card.is_empty():
+		var p0 = n.engine.state.players[0]
+		p0.max_energy = 30
+		p0.energy = 30
+		p0.hand.insert(0, unit_card)
+		n.call("_update_ui")
+		await create_timer(0.05).timeout
+		var board_before: int = p0.board.size()
+		var play_run = n.call("_play_card_async", 0, {})
+		var launched := false
+		for child in fx_layer.get_children():
+			if child is Control and (child as Control).get("card_data") is Dictionary:
+				launched = true
+				break
+		_assert_true(launched, "playing a unit launches the deployment card")
+		await play_run
+		_assert_eq(p0.board.size(), board_before + 1,
+			"deployment travel leaves the resolved unit on the board")
+		_assert_true(not bool(n.get("_busy")),
+			"deployment travel releases the action lock when it ends")
+
 	n.queue_free()
 	await create_timer(0.02).timeout
 

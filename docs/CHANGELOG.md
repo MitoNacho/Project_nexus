@@ -7,12 +7,14 @@
 - Faction manufacturing detail on `CardView`: UNE rivets/welded seams/service stripe, XENOS organic ridges and veins, NEXUS circuit traces. Rarity now also changes finish: rare secondary light, epic corner energy nodes, legendary gold filigree and base fans; costs get a faction ring and technologies a hex seal.
 - Commander damage, heal and shield feedback helpers (portrait/panel flash, jolt, rings, motes, signed floating amounts) and a faction-coloured attack beam.
 - `Sfx` integration points for draw, summon, technology, attack, impact, destroy, heal, shield, end-turn, turn, victory, defeat and select. No audio files are bundled; each cue is a silent no-op until a matching `res://assets/audio/<cue>.ogg|wav` exists.
+- Deployment travel: a played unit sends a full card from its real hand position to the slot, shrinks and dissolves as the unit settles; AI deployments travel from the enemy reserve. Reduced-motion mode keeps the instant pop-in.
+- The `select` cue now fires when a hand card or an attacker is selected, completing the documented hook contract.
 
 ### Fixed
 - Commander portrait, battlefield atmosphere and deploy pads now derive the dominant non-neutral faction from each deck instead of the first card, so a deck beginning with a neutral card no longer renders the enemy as NEUTRAL.
 
 ### Tests
-- Added visual-depth regression checks for the new scripts, silent SFX fallback, deploy/backdrop faction configuration, motion toggles, dominant-faction derivation, commander feedback and malformed event cues. Full suite: 456 passed.
+- Added visual-depth regression checks for the new scripts, silent SFX fallback across every documented cue, deploy/backdrop faction configuration, motion toggles, dominant-faction derivation, commander feedback, malformed event cues, and the full unit-deployment path (travelling card, resolved board unit, released action lock). Full suite: 480 passed.
 - Screenshot QA now covers 19 captures, adding hand and stacked commander reference strips and an attack-in-progress frame.
 
 ## [2026-12-14] - Combat turn and restart safety

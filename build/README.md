@@ -15,17 +15,19 @@ Prerequisite: Android device with USB debugging enabled, or an emulator.
 2. Launch package: `com.projectnexus.level1`.
 
 ## Validation performed
-- Godot GDScript tests: 432/432 PASS.
+- Godot GDScript tests: 480/480 PASS.
 - Python sim tests: 12/12 PASS.
 - Godot UI flow checks: 17/17 PASS.
 - Responsive layout audit: 0 issues at 720×1280, 874×1280, and 1080×1280 logical viewports, with populated combat boards.
-- Screenshot QA: 16/16 PASS, including native 720×1280 portrait captures.
+- Screenshot QA: 19/19 PASS, including native 720×1280 portrait captures.
 - Windows executable headless smoke launch: exit code 0.
 
-The Windows executable was regenerated from the Phase 15.2 source. The Android
-APK is the older Phase 11 build and does not include the Phase 13–15.2 visual
-work.
+The Windows executable was regenerated from the Phase 13.9 (cinematic depth)
+source, including the deployment-travel animation. The Android APK is the older
+Phase 11 build and does not include the Phase 13–15.3 visual work; it was not
+rebuilt because no JDK is installed in this environment.
 
 ## Limitations
 - No emulator/device was attached in this environment (`adb devices` empty), so APK was not executed on-device here.
+- The Android APK could not be regenerated: Godot's Android export requires a JDK and none is installed/configured here.
 - No manual human playtest on exported Windows binary was recorded here.

@@ -74,6 +74,13 @@ Commander feedback is centralised in `CombatUI._commander_hit_fx`,
 faction-coloured `_attack_beam`. All helpers read already-resolved engine state
 and only add presentation nodes.
 
+Deployment uses `CombatUI._animate_summon`: when the played card's hand
+position is known, `_spawn_summon_ghost` creates a temporary `CardView` in the
+FX layer, flies it to the target slot, shrinks and fades it, then settles the
+real unit with a ring and label. AI deployments start from the enemy commander
+panel. The ghost ignores input, frees itself, and is skipped under reduced
+motion. The `select` audio cue fires when a hand card or attacker is selected.
+
 ### Audio cue contract
 
 No audio files are bundled. `Sfx.play(host, cue, volume_db)` looks for

@@ -1116,6 +1116,7 @@ func _on_hand_card_pressed(index: int) -> void:
 
 	selected_hand_index = index
 	selected_attacker_index = -1
+	SfxScript.play(self, "select", -12.0)
 	status_text = "Carta seleccionada: %s" % str(card.get("name", ""))
 	var ctype := str(card.get("type", ""))
 	if ctype == "technology" and not _card_needs_target(card):
@@ -1153,6 +1154,7 @@ func _on_board_unit_pressed(board_index: int, is_player_side: bool) -> void:
 			return
 		selected_attacker_index = board_index
 		selected_hand_index = -1
+		SfxScript.play(self, "select", -12.0)
 		status_text = "Atacante seleccionado: %s" % str(unit.get("name", "unidad"))
 		_update_ui()
 		return
@@ -1380,6 +1382,13 @@ func _play_card_async(hand_index: int, target: Dictionary) -> void:
 		return
 	_busy = true
 	var card: Dictionary = engine.state.players[0].hand[hand_index].duplicate(true)
+	# Remember where the card was before the UI rebuilds the hand, so the
+	# deployment animation can travel from the real card position.
+	var source_pos := Vector2.INF
+	if hand_index < _hand_views.size():
+		var hand_view = _hand_views[hand_index]
+		if is_instance_valid(hand_view) and hand_view.is_inside_tree():
+			source_pos = hand_view.get_global_rect().get_center()
 	var before := _snapshot_instances()
 	var res: Dictionary = engine.play_card(0, hand_index, target)
 	if not bool(res.get("ok", false)):
@@ -1406,7 +1415,7 @@ func _play_card_async(hand_index: int, target: Dictionary) -> void:
 	_update_ui()
 	if bool(res.get("ok", false)) and str(card.get("type", "")) == "unit":
 		var new_id := int((res.get("unit", {}) as Dictionary).get("instance_id", -1))
-		_animate_summon(new_id)
+		await _animate_summon(new_id, source_pos)
 	_busy = false
 	if engine.state.is_ended():
 		_update_ui()
@@ -1502,6 +1511,14 @@ func _run_ai_turn(token: int) -> void:
 				if token != _ai_run_token:
 					return
 				_update_ui()
+				if str(card.get("type", "")) == "unit":
+					var new_id := int((r.get("unit", {}) as Dictionary).get("instance_id", -1))
+					var reserve_pos := Vector2.INF
+					if enemy_commander_panel != null and is_instance_valid(enemy_commander_panel):
+						reserve_pos = enemy_commander_panel.get_global_rect().get_center()
+					await _animate_summon(new_id, reserve_pos, 0.22)
+					if token != _ai_run_token:
+						return
 				await get_tree().create_timer(0.22).timeout
 			else:
 				engine.end_turn(1)
@@ -1591,25 +1608,74 @@ func _death_fx(view: Control) -> void:
 	t.tween_property(view, "scale", Vector2(0.72, 0.72), 0.24)
 
 
-func _animate_summon(instance_id: int) -> void:
-	if not _fx_enabled() or instance_id < 0:
-		return
-	var found: Control = null
+func _find_unit_view(instance_id: int) -> Control:
 	for v in _player_views:
 		if is_instance_valid(v) and int(v.card_data.get("instance_id", -1)) == instance_id:
-			found = v
-			break
+			return v
+	for v in _enemy_views:
+		if is_instance_valid(v) and int(v.card_data.get("instance_id", -1)) == instance_id:
+			return v
+	return null
+
+
+## Deployment animation. When the source position is known, a full card travels
+## from the hand (or the enemy reserve) to the slot, fades into the unit and
+## settles with a ring and label. The engine has already resolved the play; this
+## only reflects the new state.
+func _animate_summon(instance_id: int, from_global: Vector2 = Vector2.INF,
+		travel_time: float = 0.30) -> void:
+	if not _fx_enabled() or instance_id < 0:
+		return
+	var found := _find_unit_view(instance_id)
 	if found == null:
 		return
 	var center := found.get_global_rect().get_center()
+	var base_scale := found.scale
+	found.scale = base_scale * 0.82
+	found.modulate.a = 0.0
+	var traveling := from_global != Vector2.INF and not UIFx.reduced_motion
+	if traveling:
+		var ghost := _spawn_summon_ghost(found.card_data, from_global, center, travel_time)
+		await get_tree().create_timer(travel_time).timeout
+		if ghost != null and is_instance_valid(ghost):
+			ghost.queue_free()
+	if not is_instance_valid(found):
+		return
 	UIFx.ring(fx_layer, center, UITheme.COLOR_CYAN, 70.0, 0.45)
 	UIFx.float_text(fx_layer, center, "DESPLEGADA", UITheme.COLOR_CYAN, 18, 50.0, 0.7)
-	found.scale = Vector2(0.65, 0.65)
-	found.modulate.a = 0.0
 	var t := found.create_tween()
 	t.set_parallel(true)
-	t.tween_property(found, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	t.tween_property(found, "scale", base_scale, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	t.tween_property(found, "modulate:a", 1.0, 0.18)
+
+
+## Temporary card view that flies from `from_global` to `target_global` and
+## frees itself. Lives in the FX layer, ignores input, and never touches the
+## hand or board containers.
+func _spawn_summon_ghost(card: Dictionary, from_global: Vector2, target_global: Vector2,
+		travel_time: float) -> Control:
+	if fx_layer == null or not is_instance_valid(fx_layer):
+		return null
+	var ghost = CardViewScene.instantiate()
+	fx_layer.add_child(ghost)
+	# CardView._ready() claims input; the travelling ghost must never do so.
+	ghost.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ghost.set_ui_scale(1.35)
+	ghost.set_card(card)
+	ghost.reset_size()
+	ghost.pivot_offset = ghost.size * 0.5
+	ghost.z_index = 45
+	var layer_pos := fx_layer.global_position
+	var start: Vector2 = from_global - layer_pos - ghost.size * 0.5
+	var finish: Vector2 = target_global - layer_pos - ghost.size * 0.5
+	ghost.position = start
+	var t := ghost.create_tween()
+	t.set_parallel(true)
+	t.tween_property(ghost, "position", finish, travel_time).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	t.tween_property(ghost, "scale", Vector2(0.58, 0.58), travel_time).set_trans(Tween.TRANS_CUBIC)
+	t.tween_property(ghost, "modulate:a", 0.0, travel_time * 0.35).set_delay(travel_time * 0.65)
+	t.chain().tween_callback(ghost.queue_free)
+	return ghost
 
 
 func _animate_attack(attacker_index: int, target: Dictionary, res: Dictionary, actor_is_player: bool) -> void:
