@@ -1142,7 +1142,8 @@ func _test_phase13_ui_presentation() -> void:
 		view.set_selected(false)
 		var name_label: Label = view.get("_name_label")
 		var art_rect: TextureRect = view.get("_art_rect")
-		_assert_true(name_label != null and name_label.text == str(card.get("name", "")),
+		_assert_true(name_label != null
+			and name_label.text.replace("\n", " ") == str(card.get("name", "")),
 			"card view shows name (%s)" % rarity)
 		_assert_true(art_rect != null and art_rect.texture != null,
 			"card view shows art (%s)" % rarity)
@@ -1187,6 +1188,38 @@ func _test_phase13_ui_presentation() -> void:
 			await create_timer(0.01).timeout
 		_assert_eq(int(showcase_types.get("unit", 0)), 2, "showcase has two unit variants")
 		_assert_eq(int(showcase_types.get("technology", 0)), 1, "showcase has a technology variant")
+
+	if showcase_cards is Array and showcase_cards.size() == 3:
+		var compact_view: Control = cv_scene.instantiate()
+		var expanded_view: Control = cv_scene.instantiate()
+		get_root().add_child(compact_view)
+		get_root().add_child(expanded_view)
+		await create_timer(0.02).timeout
+		compact_view.set_ui_scale(1.37)
+		expanded_view.set_ui_scale(1.37)
+		compact_view.set_card(showcase_cards[0])
+		var long_copy: Dictionary = (showcase_cards[1] as Dictionary).duplicate(true)
+		long_copy["name"] = "Suprema Comandante de la Flota Estelar"
+		expanded_view.set_card(long_copy)
+		var compact_art: float = compact_view.get("_art_panel").custom_minimum_size.y
+		var expanded_art: float = expanded_view.get("_art_panel").custom_minimum_size.y
+		var compact_pair: float = compact_art + compact_view.get("_ability_panel").custom_minimum_size.y
+		var expanded_pair: float = expanded_art + expanded_view.get("_ability_panel").custom_minimum_size.y
+		_assert_eq(compact_view.custom_minimum_size, Vector2(176, 272) * 1.37,
+			"card dimensions stay fixed at every description length")
+		_assert_true(is_equal_approx(compact_pair, expanded_pair),
+			"card art and description share a fixed total height (%.2f vs %.2f)" % [compact_pair, expanded_pair])
+		_assert_true(expanded_art < compact_art,
+			"long descriptions grow their panel and give height back from the art")
+		var long_title_label: Label = expanded_view.get("_name_label")
+		_assert_true(long_title_label.max_lines_visible == 2
+			and long_title_label.text.replace("\n", " ") == long_copy.name
+			and long_title_label.get_line_count() <= 2
+			and long_title_label.size.y >= long_title_label.get_theme_font_size("font_size") * 2,
+			"long card titles fit within the two-line header without clipping")
+		compact_view.queue_free()
+		expanded_view.queue_free()
+		await create_timer(0.01).timeout
 
 	# Every button variant resolves a complete stylebox palette.
 	var btn := Button.new()
@@ -1459,6 +1492,29 @@ func _test_phase15_portrait_layout() -> void:
 	_assert_true(meta.preview_card_view.size.x >= 150.0,
 		"portrait collection preview keeps a readable card")
 	meta.queue_free()
+	await create_timer(0.1).timeout
+
+	# Deck editing uses larger type and stacks its framed columns on mobile.
+	UITheme.pending_meta_tab = "decks"
+	var decks_meta: Control = meta_scene.instantiate()
+	get_root().add_child(decks_meta)
+	await create_timer(0.3).timeout
+	_assert_true(decks_meta._deck_panel_layout.vertical,
+		"portrait deck editor stacks its three visual columns")
+	_assert_eq(decks_meta._deck_column_frames.size(), 3,
+		"deck editor sections use framed panels")
+	_assert_true(decks_meta.deck_list.get_theme_font_size("font_size") >= 23
+		and decks_meta.deck_cards_list.get_theme_font_size("font_size") >= 22,
+		"deck and card lists use larger readable type")
+	_assert_true(decks_meta.deck_catalog_box.get_child_count() == 0
+		or decks_meta.deck_catalog_box.get_child(0).custom_minimum_size.y >= 58.0,
+		"catalog choices use larger touch rows")
+	get_root().size = Vector2i(1080, 1280)
+	await create_timer(0.1).timeout
+	_assert_true(not decks_meta._deck_panel_layout.vertical,
+		"desktop deck editor restores its three-column layout")
+	decks_meta.queue_free()
+	get_root().size = Vector2i(720, 1280)
 	await create_timer(0.1).timeout
 
 	# Combat: both populated boards must fit inside the logical viewport.

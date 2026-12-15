@@ -1,5 +1,22 @@
 # Project Nexus — Project Status
 
+## Card sizing and deck editor follow-up (2026-12-15)
+
+- `CardView` preserves one outer size for all card content lengths. Rules text
+  expands within its reserved panel by shrinking the art region; long names fit
+  in the header in up to two lines.
+- The deck editor uses three framed columns at desktop widths and a vertically
+  scrollable stack on narrow viewports. Lists and catalogue rows have larger
+  type and spacing.
+- Validation passed: 501 GDScript tests, 17 UI flow checks, 0 layout issues at
+  three viewport sizes, 12 Python simulations and 19 screenshot QA checks.
+  Latest showcase and deck editor captures are in `tools/screenshots/`.
+- Status: **PASSED**. `build/windows/ProjectNexus-preview.exe` was exported
+  and launched headlessly. Godot could not replace the existing `ProjectNexus.exe`
+  because its temporary-file rename failed; no gameplay rules or catalogue entries changed.
+
+
+
 ## Master card template redesign (2026-12-15)
 
 - Implemented the shared larger card hierarchy, faction identity SVGs, isolated

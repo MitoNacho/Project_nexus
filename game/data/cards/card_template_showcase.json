@@ -13,14 +13,14 @@
   },
   {
     "id": "SHOWCASE_XENOS_HUNTER",
-    "name": "Acechadora de Umbral",
+    "name": "Acechadora Suprema de Umbral",
     "faction": "XENOS",
     "type": "unit",
     "rarity": "epic",
     "cost": 4,
     "attack": 5,
     "health": 4,
-    "text": "EMBOSCADA: Surge desde la grieta y domina el frente.",
+    "text": "EMBOSCADA: Surge de la grieta, perfora las defensas enemigas y domina el frente.",
     "art_path": "res://assets/cards/test_art/xenos_epic_hunter.svg"
   },
   {
@@ -30,7 +30,7 @@
     "type": "technology",
     "rarity": "legendary",
     "cost": 7,
-    "text": "PROTOCOLO: Reconfigura el flujo de energía de toda la flota.",
+    "text": "PROTOCOLO: Reconfigura la energía de la flota y redirige la potencia al núcleo central.",
     "art_path": "res://assets/cards/test_art/nexus_legendary_core.svg"
   }
 ]

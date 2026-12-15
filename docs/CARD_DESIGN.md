@@ -75,7 +75,16 @@ El cargador debe rechazar:
 La plantilla compartida está en `game/scenes/components/card_view.tscn` y su
 presentación dinámica en `game/scripts/ui/card_view.gd`. La base es 176×272 px;
 ilustración, identidad, texto de reglas y estadísticas se muestran en zonas
-separadas. Las unidades muestran ataque y salud y las tecnologías presentan
-un sello propio sin estadísticas de unidad. Estos cambios no modifican el
-esquema de cartas, las reglas ni el catálogo. Las muestras para revisión viven
-en `game/data/cards/card_template_showcase.json` y no se cargan en partidas.
+separadas. La geometría exterior se mantiene constante para todas las cartas:
+el texto calcula sus líneas y amplía su panel cediendo altura de la ilustración,
+con un mínimo reservado para el arte. Los títulos se ajustan a una línea o se
+equilibran en dos líneas dentro de la cabecera. Las unidades muestran ataque y
+salud y las tecnologías presentan un sello propio sin estadísticas de unidad.
+Estos cambios no modifican el esquema de cartas, las reglas ni el catálogo. Las
+muestras para revisión viven en `game/data/cards/card_template_showcase.json`
+y no se cargan en partidas.
+
+El editor de mazos en escritorio distribuye la lista, la composición y el
+catálogo en tres paneles; en pantallas estrechas los apila dentro de un área
+desplazable. Las listas, acciones y filas de cartas usan tamaños de lectura y
+toque mayores.

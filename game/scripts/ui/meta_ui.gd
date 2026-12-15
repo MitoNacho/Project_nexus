@@ -65,6 +65,9 @@ var deck_catalog_box: VBoxContainer
 var deck_detail_title: Label
 var deck_validation_label: Label
 var deck_delete_dialog: ConfirmationDialog
+var _deck_panel_layout: BoxContainer
+var _deck_panel_scroll: ScrollContainer
+var _deck_column_frames: Array[PanelContainer] = []
 var _pending_delete_id: String = ""
 
 # Packs
@@ -650,6 +653,7 @@ func _update_collection_layout() -> void:
 
 func _on_collection_viewport_resized() -> void:
 	_update_collection_layout()
+	_update_deck_panel_layout()
 
 
 func _matches_filters(card: Dictionary, faction: String, rarity: String, ctype: String, query: String) -> bool:
@@ -709,24 +713,33 @@ func _open_card_overlay(card: Dictionary) -> void:
 # ---------------------------------------------------------------------------
 
 func _build_decks_panel() -> Control:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 9)
+	_deck_panel_scroll = ScrollContainer.new()
+	_deck_panel_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_deck_panel_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	UITheme.style_scroll(_deck_panel_scroll)
+	_deck_panel_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_deck_panel_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_deck_panel_layout = BoxContainer.new()
+	_deck_panel_layout.add_theme_constant_override("separation", 12)
+	_deck_panel_layout.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_deck_panel_layout.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_deck_panel_scroll.add_child(_deck_panel_layout)
 
 	# Deck list column
 	var left := VBoxContainer.new()
-	left.custom_minimum_size = Vector2(194, 0)
-	left.add_theme_constant_override("separation", 6)
-	row.add_child(left)
+	left.add_theme_constant_override("separation", 8)
+	_deck_panel_layout.add_child(_make_deck_column_frame(left, UITheme.COLOR_CYAN))
 	left.add_child(_section_title("TUS MAZOS", UITheme.COLOR_CYAN))
 	deck_list = ItemList.new()
 	deck_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	deck_list.custom_minimum_size = Vector2(0, 260)
-	deck_list.add_theme_font_size_override("font_size", UITheme.scale_font_size(15))
+	deck_list.custom_minimum_size = Vector2(0, 280)
+	deck_list.add_theme_font_size_override("font_size", UITheme.scale_font_size(20))
+	deck_list.add_theme_constant_override("v_separation", 6)
 	deck_list.add_theme_color_override("font_color", UITheme.COLOR_TEXT)
 	deck_list.add_theme_color_override("font_selected_color", Color.WHITE)
-	deck_list.add_theme_stylebox_override("panel", UITheme.panel_style(Color(0.02, 0.05, 0.1, 0.8), UITheme.COLOR_STROKE, 9, 1))
-	deck_list.add_theme_stylebox_override("selected", UITheme.panel_style(Color(0.1, 0.25, 0.42, 0.9), UITheme.COLOR_CYAN, 8, 1))
-	deck_list.add_theme_stylebox_override("selected_focus", UITheme.panel_style(Color(0.1, 0.25, 0.42, 0.9), UITheme.COLOR_CYAN, 8, 1))
+	deck_list.add_theme_stylebox_override("panel", UITheme.panel_style(Color("081321"), Color("29415c"), 12, 1))
+	deck_list.add_theme_stylebox_override("selected", UITheme.panel_style(Color("123553"), UITheme.COLOR_CYAN, 10, 2))
+	deck_list.add_theme_stylebox_override("selected_focus", UITheme.panel_style(Color("123553"), UITheme.COLOR_CYAN, 10, 2))
 	deck_list.item_selected.connect(func(_i: int): _refresh_deck_detail(); _refresh_deck_catalog())
 	left.add_child(deck_list)
 
@@ -735,29 +748,29 @@ func _build_decks_panel() -> Control:
 	left.add_child(left_row)
 	var new_btn := Button.new()
 	new_btn.text = "NUEVO"
-	new_btn.custom_minimum_size = Vector2(0, 48)
+	new_btn.custom_minimum_size = Vector2(0, 56)
 	new_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	new_btn.focus_mode = Control.FOCUS_NONE
 	UITheme.style_button(new_btn, "secondary")
-	new_btn.add_theme_font_size_override("font_size", UITheme.scale_font_size(14))
+	new_btn.add_theme_font_size_override("font_size", UITheme.scale_font_size(17))
 	new_btn.pressed.connect(_on_new_deck)
 	left_row.add_child(new_btn)
 	var del_btn := Button.new()
 	del_btn.text = "BORRAR"
-	del_btn.custom_minimum_size = Vector2(0, 48)
+	del_btn.custom_minimum_size = Vector2(0, 56)
 	del_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	del_btn.focus_mode = Control.FOCUS_NONE
 	UITheme.style_button(del_btn, "danger")
-	del_btn.add_theme_font_size_override("font_size", UITheme.scale_font_size(14))
+	del_btn.add_theme_font_size_override("font_size", UITheme.scale_font_size(17))
 	del_btn.pressed.connect(_on_delete_deck)
 	left_row.add_child(del_btn)
 
 	var use_btn := Button.new()
 	use_btn.text = "USAR EN COMBATE"
-	use_btn.custom_minimum_size = Vector2(0, 48)
+	use_btn.custom_minimum_size = Vector2(0, 58)
 	use_btn.focus_mode = Control.FOCUS_NONE
 	UITheme.style_button(use_btn, "primary")
-	use_btn.add_theme_font_size_override("font_size", UITheme.scale_font_size(15))
+	use_btn.add_theme_font_size_override("font_size", UITheme.scale_font_size(18))
 	use_btn.pressed.connect(_on_select_deck)
 	left.add_child(use_btn)
 
@@ -765,8 +778,8 @@ func _build_decks_panel() -> Control:
 	var mid := VBoxContainer.new()
 	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mid.size_flags_stretch_ratio = 1.15
-	mid.add_theme_constant_override("separation", 5)
-	row.add_child(mid)
+	mid.add_theme_constant_override("separation", 8)
+	_deck_panel_layout.add_child(_make_deck_column_frame(mid, UITheme.COLOR_VIOLET))
 	deck_detail_title = _section_title("EDITOR", UITheme.COLOR_CYAN)
 	mid.add_child(deck_detail_title)
 	deck_name_edit = LineEdit.new()
@@ -784,24 +797,25 @@ func _build_decks_panel() -> Control:
 	deck_faction_option.custom_minimum_size = Vector2(116, 48)
 	UITheme.style_option(deck_faction_option)
 	fac_row.add_child(deck_faction_option)
-	deck_count_label = UITheme.make_label("0 / 30", 15, UITheme.COLOR_GOLD, true)
+	deck_count_label = UITheme.make_label("0 / 30", 20, UITheme.COLOR_GOLD, true)
 	deck_count_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	fac_row.add_child(deck_count_label)
 	fac_row.add_child(UITheme.make_hspacer())
 
 	deck_cards_list = ItemList.new()
 	deck_cards_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	deck_cards_list.custom_minimum_size = Vector2(0, 220)
-	deck_cards_list.add_theme_font_size_override("font_size", UITheme.scale_font_size(14))
+	deck_cards_list.custom_minimum_size = Vector2(0, 240)
+	deck_cards_list.add_theme_font_size_override("font_size", UITheme.scale_font_size(19))
+	deck_cards_list.add_theme_constant_override("v_separation", 5)
 	deck_cards_list.add_theme_color_override("font_color", UITheme.COLOR_TEXT)
-	deck_cards_list.add_theme_stylebox_override("panel", UITheme.panel_style(Color(0.02, 0.05, 0.1, 0.8), UITheme.COLOR_STROKE, 9, 1))
-	deck_cards_list.add_theme_stylebox_override("selected", UITheme.panel_style(Color(0.1, 0.25, 0.42, 0.9), UITheme.COLOR_CYAN, 8, 1))
-	deck_cards_list.add_theme_stylebox_override("selected_focus", UITheme.panel_style(Color(0.1, 0.25, 0.42, 0.9), UITheme.COLOR_CYAN, 8, 1))
+	deck_cards_list.add_theme_stylebox_override("panel", UITheme.panel_style(Color("081321"), Color("4b385e"), 12, 1))
+	deck_cards_list.add_theme_stylebox_override("selected", UITheme.panel_style(Color("29213f"), UITheme.COLOR_VIOLET, 10, 2))
+	deck_cards_list.add_theme_stylebox_override("selected_focus", UITheme.panel_style(Color("29213f"), UITheme.COLOR_VIOLET, 10, 2))
 	mid.add_child(deck_cards_list)
 
-	deck_validation_label = UITheme.make_label("", 12, UITheme.COLOR_TEXT_FAINT)
+	deck_validation_label = UITheme.make_label("", 16, UITheme.COLOR_TEXT_FAINT)
 	deck_validation_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	deck_validation_label.custom_minimum_size = Vector2(0, 18)
+	deck_validation_label.custom_minimum_size = Vector2(0, 28)
 	mid.add_child(deck_validation_label)
 
 	var edit_actions := HBoxContainer.new()
@@ -809,29 +823,29 @@ func _build_decks_panel() -> Control:
 	mid.add_child(edit_actions)
 	var auto_btn := Button.new()
 	auto_btn.text = "AUTOCOMPLETAR"
-	auto_btn.custom_minimum_size = Vector2(0, 48)
+	auto_btn.custom_minimum_size = Vector2(0, 56)
 	auto_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	auto_btn.focus_mode = Control.FOCUS_NONE
 	UITheme.style_button(auto_btn, "secondary")
-	auto_btn.add_theme_font_size_override("font_size", UITheme.scale_font_size(13))
+	auto_btn.add_theme_font_size_override("font_size", UITheme.scale_font_size(17))
 	auto_btn.pressed.connect(_on_autocomplete_deck)
 	edit_actions.add_child(auto_btn)
 	var remove_btn := Button.new()
 	remove_btn.text = "QUITAR"
-	remove_btn.custom_minimum_size = Vector2(0, 48)
+	remove_btn.custom_minimum_size = Vector2(0, 56)
 	remove_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	remove_btn.focus_mode = Control.FOCUS_NONE
 	UITheme.style_button(remove_btn, "secondary")
-	remove_btn.add_theme_font_size_override("font_size", UITheme.scale_font_size(13))
+	remove_btn.add_theme_font_size_override("font_size", UITheme.scale_font_size(17))
 	remove_btn.pressed.connect(_on_remove_from_deck)
 	edit_actions.add_child(remove_btn)
 	var save_btn := Button.new()
 	save_btn.text = "GUARDAR"
-	save_btn.custom_minimum_size = Vector2(0, 48)
+	save_btn.custom_minimum_size = Vector2(0, 56)
 	save_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	save_btn.focus_mode = Control.FOCUS_NONE
 	UITheme.style_button(save_btn, "primary")
-	save_btn.add_theme_font_size_override("font_size", UITheme.scale_font_size(13))
+	save_btn.add_theme_font_size_override("font_size", UITheme.scale_font_size(17))
 	save_btn.pressed.connect(_on_save_deck)
 	edit_actions.add_child(save_btn)
 
@@ -839,10 +853,10 @@ func _build_decks_panel() -> Control:
 	var right := VBoxContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right.size_flags_stretch_ratio = 1.05
-	right.add_theme_constant_override("separation", 5)
-	row.add_child(right)
+	right.add_theme_constant_override("separation", 8)
+	_deck_panel_layout.add_child(_make_deck_column_frame(right, UITheme.COLOR_GREEN))
 	right.add_child(_section_title("AÑADIR DESDE COLECCIÓN", UITheme.COLOR_CYAN))
-	var hint := UITheme.make_label("Solo cartas poseídas de la facción o neutrales.", 12, UITheme.COLOR_TEXT_FAINT)
+	var hint := UITheme.make_label("Solo cartas poseídas de la facción o neutrales.", 16, UITheme.COLOR_TEXT_FAINT)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	right.add_child(hint)
 	var scroll := ScrollContainer.new()
@@ -861,11 +875,42 @@ func _build_decks_panel() -> Control:
 	deck_delete_dialog.cancel_button_text = "CANCELAR"
 	deck_delete_dialog.confirmed.connect(_confirm_delete_deck)
 	add_child(deck_delete_dialog)
-	return row
+	_update_deck_panel_layout()
+	return _deck_panel_scroll
+
+
+func _make_deck_column_frame(content: Control, accent: Color) -> PanelContainer:
+	var frame := PanelContainer.new()
+	frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var frame_color := UITheme.with_alpha(accent, 0.42)
+	frame.add_theme_stylebox_override("panel", UITheme.panel_style(
+		Color("07111d"), frame_color, 14, 1, 5))
+	var margin := MarginContainer.new()
+	for side in ["left", "right"]:
+		margin.add_theme_constant_override("margin_" + side, 10)
+	for side in ["top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 9)
+	frame.add_child(margin)
+	margin.add_child(content)
+	_deck_column_frames.append(frame)
+	return frame
+
+
+func _update_deck_panel_layout() -> void:
+	if _deck_panel_layout == null or _deck_panel_scroll == null:
+		return
+	var stacked := get_viewport_rect().size.x < 800.0
+	_deck_panel_layout.vertical = stacked
+	_deck_panel_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if stacked else ScrollContainer.SCROLL_MODE_DISABLED
+	if _deck_column_frames.size() == 3:
+		_deck_column_frames[0].custom_minimum_size.x = 0.0 if stacked else 252.0
+		_deck_column_frames[1].custom_minimum_size.x = 0.0 if stacked else 0.0
+		_deck_column_frames[2].custom_minimum_size.x = 0.0 if stacked else 0.0
 
 
 func _section_title(text: String, color: Color) -> Label:
-	var label := UITheme.make_label(text, 13, color, true)
+	var label := UITheme.make_label(text, 18, color, true)
 	label.uppercase = true
 	return label
 
@@ -1026,13 +1071,13 @@ func _refresh_deck_catalog() -> void:
 		var used: int = int(counts.get(cid, 0))
 		var max_copies: int = 1 if str(card.get("rarity", "")) == "legendary" else 2
 		var btn := Button.new()
-		btn.custom_minimum_size = Vector2(0, 48)
+		btn.custom_minimum_size = Vector2(0, 58)
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.focus_mode = Control.FOCUS_NONE
-		btn.text = "%s  ·  %d CG  ·  %d/%d" % [str(card.get("name", cid)), int(card.get("cost", 0)), used, mini(owned, max_copies)]
+		btn.text = "%s   ·   %d CE   ·   %d/%d" % [str(card.get("name", cid)), int(card.get("cost", 0)), used, mini(owned, max_copies)]
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		btn.add_theme_font_size_override("font_size", UITheme.scale_font_size(13))
-		UITheme.style_button(btn, "tab")
+		btn.add_theme_font_size_override("font_size", UITheme.scale_font_size(18))
+		UITheme.style_button(btn, "secondary")
 		var full: bool = used >= max_copies or cards.size() >= 30
 		btn.disabled = full
 		if not full:

@@ -17,6 +17,10 @@ const TEXT_ABILITY_COLOR := Color("dce8f8")
 const ABILITY_PANEL_ALPHA := 0.86
 const ABILITY_FONT_SIZE := 14
 const CHIP_ICON_SIZE := 15.0
+const BASE_ART_HEIGHT := 109.0
+const BASE_ABILITY_HEIGHT := 54.0
+const MIN_ART_HEIGHT := 64.0
+const MAX_ABILITY_LINES := 4
 
 var card_index: int = -1
 var card_data: Dictionary = {}
@@ -32,6 +36,9 @@ var _base_style: StyleBoxFlat
 var _faction: String = "NEUTRAL"
 var _rarity: String = "common"
 var _ctype: String = "unit"
+var _title_font_base: int = 13
+var _full_title: String = "Carta"
+var _ability_lines: int = 2
 
 var _margin: MarginContainer
 var _vbox: VBoxContainer
@@ -50,6 +57,7 @@ var _type_label: Label
 var _identity_style: StyleBoxFlat
 var _ability_panel: PanelContainer
 var _ability_header: Label
+var _ability_body_holder: Control
 var _ability_label: Label
 var _footer: HBoxContainer
 var _atk_chip: PanelContainer
@@ -114,9 +122,10 @@ func _build() -> void:
 	_cost_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_cost_panel.add_child(_cost_label)
 
-	_name_label = UITheme.make_label("Carta", 16, UITheme.COLOR_TEXT, true)
-	_name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_name_label = UITheme.make_label("Carta", 13, UITheme.COLOR_TEXT, true)
+	_name_label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_name_label.max_lines_visible = 2
+	_name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_name_label.add_theme_constant_override("line_spacing", -2)
@@ -217,7 +226,12 @@ func _build() -> void:
 	_ability_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_ability_label.max_lines_visible = 2
 	_ability_label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	ability_content.add_child(_ability_label)
+	_ability_label.clip_text = true
+	_ability_body_holder = Control.new()
+	_ability_body_holder.custom_minimum_size.y = ABILITY_FONT_SIZE * 2
+	ability_content.add_child(_ability_body_holder)
+	_ability_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_ability_body_holder.add_child(_ability_label)
 
 	_footer = HBoxContainer.new()
 	_footer.add_theme_constant_override("separation", 4)
@@ -320,7 +334,8 @@ func set_card(data: Dictionary, index: int = -1) -> void:
 	cost_style.content_margin_right = 2
 	_cost_panel.add_theme_stylebox_override("panel", cost_style)
 
-	_name_label.text = str(data.get("name", "Carta"))
+	_full_title = str(data.get("name", "Carta")).strip_edges()
+	_name_label.text = _full_title
 	_type_label.text = "%s · %s" % [UITheme.faction_name(_faction), UITheme.type_name(_ctype).to_upper()]
 	_type_label.add_theme_color_override("font_color", fcol)
 	var card_text := str(data.get("text", "")).strip_edges()
@@ -371,6 +386,7 @@ func set_card(data: Dictionary, index: int = -1) -> void:
 		_start_legendary_glow()
 	else:
 		_stop_legendary_glow()
+	_refresh_content_geometry()
 	queue_redraw()
 	set_playable(_playable)
 
@@ -392,16 +408,16 @@ func _apply_scale() -> void:
 	_header.custom_minimum_size = Vector2(0, 34 * s)
 	_cost_panel.custom_minimum_size = Vector2(38 * s, 34 * s)
 	_cost_label.add_theme_font_size_override("font_size", maxi(12, UITheme.scale_font_size(int(24 * s))))
-	_name_label.add_theme_font_size_override("font_size", maxi(10, UITheme.scale_font_size(int(16 * s))))
+	_name_label.add_theme_font_size_override("font_size", maxi(10, UITheme.scale_font_size(int(_title_font_base * s))))
 	_gem.custom_minimum_size = Vector2(20 * s, 20 * s)
-	_art_panel.custom_minimum_size = Vector2(0, 120 * s)
+	_art_panel.custom_minimum_size = Vector2(0, BASE_ART_HEIGHT * s)
 	_type_pill.custom_minimum_size = Vector2(0, 22 * s)
 	_faction_sigil.custom_minimum_size = Vector2(17 * s, 17 * s)
 	_type_label.add_theme_font_size_override("font_size", maxi(8, UITheme.scale_font_size(int(12 * s))))
-	_ability_panel.custom_minimum_size = Vector2(0, 43 * s)
+	_ability_panel.custom_minimum_size = Vector2(0, BASE_ABILITY_HEIGHT * s)
 	_ability_header.add_theme_font_size_override("font_size", maxi(7, UITheme.scale_font_size(int(8 * s))))
 	_ability_label.add_theme_font_size_override("font_size", maxi(10, UITheme.scale_font_size(int(ABILITY_FONT_SIZE * s))))
-	_ability_label.max_lines_visible = 3 if s > 0.8 else 2
+	_ability_label.max_lines_visible = _ability_lines
 	_footer.custom_minimum_size = Vector2(0, 30 * s)
 	_atk_label.add_theme_font_size_override("font_size", maxi(10, UITheme.scale_font_size(int(17 * s))))
 	_hp_label.add_theme_font_size_override("font_size", maxi(10, UITheme.scale_font_size(int(17 * s))))
@@ -420,7 +436,87 @@ func _apply_scale() -> void:
 	_owned_badge.offset_right = -6 * s
 	_owned_badge.offset_bottom = 28 * s
 	_owned_label.add_theme_font_size_override("font_size", maxi(9, UITheme.scale_font_size(int(13 * s))))
+	_refresh_content_geometry()
 	queue_redraw()
+
+
+func _refresh_content_geometry() -> void:
+	if _ability_label == null or _art_panel == null or _ability_panel == null:
+		return
+	var s := _scale
+	var body_text := _ability_label.text.strip_edges()
+	var usable_width := (BASE_SIZE.x - 16.0 - 8.0) * s
+	_ability_lines = mini(MAX_ABILITY_LINES,
+		_measure_wrapped_lines(body_text, UITheme.font_regular(),
+			maxi(10, UITheme.scale_font_size(int(ABILITY_FONT_SIZE * s))), usable_width))
+	var body_font_base := maxi(11, ABILITY_FONT_SIZE - maxi(0, _ability_lines - 2))
+	var body_font_size := maxi(10, UITheme.scale_font_size(int(body_font_base * s)))
+	_ability_label.add_theme_font_size_override("font_size", body_font_size)
+	_ability_label.max_lines_visible = _ability_lines
+	var body_height := body_font_size * 1.35 * _ability_lines
+	_ability_body_holder.custom_minimum_size.y = body_height
+	var header_font_size := maxi(7, UITheme.scale_font_size(int(8 * s)))
+	var header_height := maxf(10.0 * s, header_font_size * 1.25)
+	var required_panel_height := (10.0 * s) + 2.0 * s + header_height + body_height
+	_ability_panel.custom_minimum_size.y = maxf(BASE_ABILITY_HEIGHT * s, required_panel_height)
+	var ability_extra := _ability_panel.custom_minimum_size.y - BASE_ABILITY_HEIGHT * s
+	_art_panel.custom_minimum_size.y = maxf(MIN_ART_HEIGHT * s,
+		BASE_ART_HEIGHT * s - ability_extra)
+	var title_fit := _fit_title(_full_title, s)
+	_title_font_base = int(title_fit.get("font_size", 10))
+	_name_label.text = str(title_fit.get("text", _full_title))
+	_name_label.custom_minimum_size.y = 34.0 * s
+	_name_label.add_theme_font_size_override("font_size",
+		maxi(10, UITheme.scale_font_size(int(_title_font_base * s))))
+	_name_label.max_lines_visible = 2
+
+
+func _measure_wrapped_lines(text: String, font: Font, font_size: int, width: float) -> int:
+	if text.is_empty() or font == null or width <= 0.0:
+		return 1
+	var line_count := 1
+	var current_width := 0.0
+	var space_width := font.get_string_size(" ", HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x
+	for word in text.split(" ", false):
+		var word_width := font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x
+		if current_width > 0.0 and current_width + space_width + word_width > width:
+			line_count += 1
+			current_width = word_width
+		else:
+			current_width += (space_width if current_width > 0.0 else 0.0) + word_width
+		if current_width > width:
+			line_count += ceili(current_width / width) - 1
+			current_width = fmod(current_width, width)
+	return maxi(1, line_count)
+
+
+func _fit_title(title: String, s: float) -> Dictionary:
+	var font := UITheme.font_bold()
+	var available_width := (BASE_SIZE.x - 16.0 - 38.0 - 20.0 - 10.0) * s * 0.92
+	var words := title.split(" ", false)
+	for candidate in range(16, 8, -1):
+		var scaled_size := maxi(10, UITheme.scale_font_size(int(candidate * s)))
+		if font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1.0, scaled_size).x <= available_width:
+			return {"font_size": candidate, "text": title}
+	# Prefer an explicit, balanced two-line heading over auto-wrap that can grow
+	# into the art or rules panel. Leave a small width guard for font/theme metrics.
+	for candidate in range(12, 8, -1):
+		var scaled_size := maxi(10, UITheme.scale_font_size(int(candidate * s)))
+		var best_break := -1
+		var best_width := INF
+		for split in range(1, words.size()):
+			var first_line := " ".join(words.slice(0, split))
+			var second_line := " ".join(words.slice(split))
+			var first_width := font.get_string_size(first_line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, scaled_size).x
+			var second_width := font.get_string_size(second_line, HORIZONTAL_ALIGNMENT_LEFT, -1.0, scaled_size).x
+			var line_width := maxf(first_width, second_width)
+			if line_width < best_width:
+				best_width = line_width
+				best_break = split
+		if best_break >= 0 and best_width <= available_width:
+			return {"font_size": candidate,
+				"text": "%s\n%s" % [" ".join(words.slice(0, best_break)), " ".join(words.slice(best_break))]}
+	return {"font_size": 9, "text": title}
 
 
 func set_playable(playable: bool) -> void:

@@ -1,5 +1,13 @@
 ﻿# CHANGELOG — Project Nexus
 
+## [2026-12-15] - Geometría de carta y editor de mazos
+### Fixed
+- Todas las cartas conservan el mismo tamaño exterior. El panel de reglas gana altura cuando hay más líneas y la ilustración se reduce dentro de un mínimo; los nombres largos caben en la cabecera en hasta dos líneas.
+- El editor de mazos presenta tres paneles en escritorio y una composición apilada y desplazable en pantallas estrechas, con listas, acciones y filas de catálogo más legibles.
+### Validation
+- Godot: 501 passed, 0 failed. UI flow: 17 passed. Layout responsive: 0 issues at 720×1280, 874×1280 and 1080×1280. Python simulations: 12 passed. Screenshot QA: 19 passed.
+- Capturas de muestra y de integración regeneradas; revisión visual de cartas y editor de mazos completada.
+
 ## [2026-12-15] - Rediseño de plantilla maestra de cartas
 ### Changed
 - `CardView` usa una plantilla vertical de 176×272 con zona de arte mayor, panel independiente de facción/tipo, jerarquía de palabra clave y texto, y pie diferenciado para unidad o tecnología. Conserva su API pública y las cartas jugables mantienen sus datos y reglas.

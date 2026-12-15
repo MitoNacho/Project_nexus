@@ -1,5 +1,23 @@
 # Test Report — Project Nexus
 
+## Geometría de carta y editor de mazos — 2026-12-15
+
+| Check | Result | Evidence |
+|---|---|---|
+| Full GDScript regression | **PASS — 501 passed, 0 failed** | `game/tests/run_tests.gd`; fixed card footprint, text/art tradeoff, title fit and deck layout |
+| UI interaction flow | **PASS — 17 passed, 0 failed** | `game/tools_ui_flow_check.gd` |
+| Responsive/touch layout | **PASS — 0 issues** | `game/tools_layout_audit.gd`; 720×1280, 874×1280, 1080×1280 |
+| Python simulation suite | **PASS — 12 passed, 0 failed** | `C:\Python314\python.exe -m tools.run_sim_tests` |
+| Screenshot QA | **PASS — 19 captures, 0 failures** | `python -m tools.verify_screenshots` |
+| Updated visual references | **PASS** | `tools/screenshots/card_template_showcase.png` and `card_template_integrated_deck_builder.png` visually reviewed |
+
+No gameplay rules or card catalogue entries changed. A fresh Windows build at
+`build/windows/ProjectNexus-preview.exe` passed the headless launch smoke test.
+Godot failed to replace the existing `ProjectNexus.exe` because it could not
+rename its temporary export. Existing local commander work remains uncommitted.
+
+
+
 ## Master card template refresh — 2026-12-15
 
 | Check | Result | Evidence |

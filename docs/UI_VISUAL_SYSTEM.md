@@ -165,6 +165,23 @@ layout audit. The Windows build was re-exported. Example captures are stored in
 the repository root, run Godot with
 `--path game --resolution 1280x800 -s res://tools_capture_screenshots.gd -- --card-template`.
 
+## Card geometry and deck editor
+
+Every `CardView` keeps the same 176×272 logical footprint at a given UI scale.
+Its rules panel grows according to estimated wrapped lines while the image
+panel gives up the corresponding height; image height has a lower bound. The
+name label fits one line where possible, otherwise uses a balanced two-line
+heading and reduces type size for unusually long names. These rules apply to
+the same reusable scene in collection, deck editing, hand, battlefield and
+enlarged preview.
+
+The deck editor groups deck selection, the selected deck and owned-card
+catalogue into framed panels. Desktop uses three columns; the layout switches
+to a vertically scrollable stack below 800 logical pixels. Lists and catalogue
+rows use larger text and touch targets. `phase15_portrait_layout` covers both
+responsive modes; `card_template_integrated_deck_builder.png` is the desktop
+reference capture.
+
 ## Verification tools
 
 - `game/tools_ui_flow_check.gd`: tabs, collection preview, deck creation,

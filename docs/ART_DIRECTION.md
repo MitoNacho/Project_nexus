@@ -41,6 +41,13 @@ being limited to a mobile-size arrangement on desktop. Three original SVG
 examples in `game/assets/cards/test_art/` document UNE common, XENOS epic and
 NEXUS legendary finishes without replacing catalogue illustrations.
 
+All master-template variants retain the same 176×272 logical outer dimensions.
+Longer rules text receives more vertical room while the art window contracts;
+the art keeps a minimum height, and headings shrink or wrap to two deliberate
+lines to stay inside the header. The deck editor follows the same readable
+hierarchy, with framed three-column panels on desktop and a scrollable stacked
+layout on narrow screens.
+
 The battlefield uses an orbital combat environment, separate commander panels,
 two unit rows, a turn indicator, energy and deck counters, a hand, and a large
 end-turn control. Over the generated backdrop, `BoardBackdrop` adds hangar
