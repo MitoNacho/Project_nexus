@@ -33,6 +33,14 @@ energy nodes and edge conduits, and legendary cards get a gold filigree crest,
 base fan brackets and edge shimmer. Costs sit inside a faction ring with a
 diamond core; technologies carry a hex seal instead of combat stats.
 
+The master card template gives the art window roughly 44% of its base height,
+then separates faction/type identity, keyword-led rules text and the unit-stat
+or technology footer. Unit stats remain visible directly on battlefield
+cards. Card typography and content panels scale with the component rather than
+being limited to a mobile-size arrangement on desktop. Three original SVG
+examples in `game/assets/cards/test_art/` document UNE common, XENOS epic and
+NEXUS legendary finishes without replacing catalogue illustrations.
+
 The battlefield uses an orbital combat environment, separate commander panels,
 two unit rows, a turn indicator, energy and deck counters, a hand, and a large
 end-turn control. Over the generated backdrop, `BoardBackdrop` adds hangar

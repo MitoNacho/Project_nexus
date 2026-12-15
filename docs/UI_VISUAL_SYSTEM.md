@@ -136,6 +136,35 @@ motion. Disabling effects skips their nodes and animation waits. Reduced motion
 removes translating/scaling effects and particles while preserving essential
 combat feedback and immediate state changes.
 
+## Master card template refresh — 2026-12-15
+
+`CardView` now uses a 176×272 logical base with a larger art window (120 px),
+a dedicated faction/type identity strip, a separate ability panel with a
+keyword heading, and an expanded footer. Units retain always-visible attack
+and health chips. Technologies hide those chips and show their own seal. The
+shared API (`set_card`, `set_ui_scale`, `set_playable`, `set_selected`,
+`set_owned`, `get_card_data`, and the two existing signals) is unchanged, so
+combat, collection, deck builder, packs, and previews keep using the same
+component.
+
+`data/cards/card_template_showcase.json` is an isolated visual fixture; it is
+not loaded into the playable database. The optional `art_path` falls back to
+the existing ID-based art map for normal catalogue cards. Three original SVG
+sample illustrations live under `assets/cards/test_art/`; faction identity
+marks live under `assets/ui/cards/`. The `scenes/tools/card_template_showcase.tscn`
+and `tools_capture_card_template.gd` provide a review screen and PNG capture
+entry point. Run from the `game/` project with Godot installed:
+`Godot --path . --resolution 1280x800 -s res://tools_capture_card_template.gd`.
+Run the integration capture set from the repository root with
+`Godot --path game --resolution 1280x800 -s res://tools_capture_screenshots.gd -- --card-template`.
+
+The template passed the 492-test Godot suite, 17 UI flow checks and three-size
+layout audit. The Windows build was re-exported. Example captures are stored in
+`tools/screenshots/card_template_showcase.png` and
+`tools/screenshots/card_template_integrated_*.png`. To regenerate the set from
+the repository root, run Godot with
+`--path game --resolution 1280x800 -s res://tools_capture_screenshots.gd -- --card-template`.
+
 ## Verification tools
 
 - `game/tools_ui_flow_check.gd`: tabs, collection preview, deck creation,

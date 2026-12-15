@@ -1,5 +1,17 @@
 # Project Nexus — Project Status
 
+## Master card template redesign (2026-12-15)
+
+- Implemented the shared larger card hierarchy, faction identity SVGs, isolated
+  three-card showcase fixture/scene, capture script, and GDScript regression
+  assertions. Existing card records and public `CardView` methods/signals are
+  preserved.
+- Validation passed: 492 GDScript tests, 17 UI flow checks, 0 issues across
+  three responsive layouts, 12 Python simulations and 19 screenshot QA checks.
+  New full-size and integrated captures are in `tools/screenshots/`.
+- Windows build was re-exported and launched headlessly without errors.
+- Status: **COMPLETED**. No gameplay rules or core card definitions changed.
+
 ## Current state
 
 - Current phase: **13.9 — Cinematic depth pass (Phase 13 follow-up)**.

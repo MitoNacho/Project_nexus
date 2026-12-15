@@ -69,3 +69,13 @@ El cargador debe rechazar:
 - Tecnologías con stats de unidad.
 - Efectos desconocidos o mal formados.
 - Legendary/rarity inconsistencias (solo regla de mazo, no de carta).
+
+## 8. Presentación visual de la plantilla
+
+La plantilla compartida está en `game/scenes/components/card_view.tscn` y su
+presentación dinámica en `game/scripts/ui/card_view.gd`. La base es 176×272 px;
+ilustración, identidad, texto de reglas y estadísticas se muestran en zonas
+separadas. Las unidades muestran ataque y salud y las tecnologías presentan
+un sello propio sin estadísticas de unidad. Estos cambios no modifican el
+esquema de cartas, las reglas ni el catálogo. Las muestras para revisión viven
+en `game/data/cards/card_template_showcase.json` y no se cargan en partidas.

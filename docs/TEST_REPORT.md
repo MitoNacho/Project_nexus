@@ -1,5 +1,24 @@
 # Test Report — Project Nexus
 
+## Master card template refresh — 2026-12-15
+
+| Check | Result | Evidence |
+|---|---|---|
+| Python simulation suite | **PASS — 12 passed, 0 failed** | `C:\Python314\python.exe -m tools.run_sim_tests` |
+| Diff whitespace validation | **PASS** | `git diff --check` |
+| Full GDScript regression | **PASS — 492 passed, 0 failed** | `game/tests/run_tests.gd`; includes the three card fixtures |
+| UI interaction flow | **PASS — 17 passed, 0 failed** | `game/tools_ui_flow_check.gd` |
+| Responsive/touch layout | **PASS — 0 issues** | `game/tools_layout_audit.gd`; 720×1280, 874×1280, 1080×1280 |
+| Existing screenshot QA | **PASS — 19 captures, 0 failures** | `python -m tools.verify_screenshots` |
+| New showcase/integration captures | **PASS — 20 PNGs generated; representative screens visually reviewed** | `tools/screenshots/card_template*.png` and `card_template_integrated_*.png` |
+| Windows release export + smoke | **PASS** | `build/windows/ProjectNexus.exe`; Godot `--headless --path build/windows --quit-after 30` |
+
+The showcase assertions check three isolated card variants, their art resources,
+keyword heading, and unit-stat visibility. The playable catalogue remains at 50
+cards. Python simulations passed 12/12; `git diff --check` passed. The new
+capture run also generated collection, deck builder, pack, and combat views
+without overwriting the existing Phase 13 screenshot set.
+
 ## Cinematic depth pass (Phase 13 follow-up) — 2026-12-14
 
 | Check | Result | Evidence |

@@ -1160,6 +1160,34 @@ func _test_phase13_ui_presentation() -> void:
 		view.queue_free()
 		await create_timer(0.01).timeout
 
+	# Master card-template showcase is isolated from the playable card catalogue.
+	var showcase_cards = JSON.parse_string(FileAccess.get_file_as_string(
+		"res://data/cards/card_template_showcase.json"))
+	_assert_true(showcase_cards is Array and showcase_cards.size() == 3,
+		"master card template has three isolated showcase examples")
+	if showcase_cards is Array and showcase_cards.size() == 3:
+		var showcase_types := {"unit": 0, "technology": 0}
+		for showcase_data in showcase_cards:
+			var showcase_card: Dictionary = showcase_data
+			var showcase_art := UITheme.art_path_for_card(showcase_card)
+			_assert_true(ResourceLoader.exists(showcase_art),
+				"showcase illustration resolves for %s" % showcase_card.get("id", ""))
+			showcase_types[str(showcase_card.get("type", ""))] = int(showcase_types.get(
+				str(showcase_card.get("type", "")), 0)) + 1
+			var showcase_view: Control = cv_scene.instantiate()
+			get_root().add_child(showcase_view)
+			await create_timer(0.01).timeout
+			showcase_view.set_card(showcase_card)
+			var is_unit := str(showcase_card.get("type", "")) == "unit"
+			_assert_eq(showcase_view.get("_atk_chip").visible, is_unit,
+				"showcase statistics match card type: %s" % showcase_card.get("id", ""))
+			_assert_true(showcase_view.get("_ability_header").text != "CAPACIDAD",
+				"showcase ability hierarchy is populated: %s" % showcase_card.get("id", ""))
+			showcase_view.queue_free()
+			await create_timer(0.01).timeout
+		_assert_eq(int(showcase_types.get("unit", 0)), 2, "showcase has two unit variants")
+		_assert_eq(int(showcase_types.get("technology", 0)), 1, "showcase has a technology variant")
+
 	# Every button variant resolves a complete stylebox palette.
 	var btn := Button.new()
 	get_root().add_child(btn)

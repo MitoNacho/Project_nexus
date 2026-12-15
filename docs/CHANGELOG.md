@@ -1,5 +1,16 @@
 ﻿# CHANGELOG — Project Nexus
 
+## [2026-12-15] - Rediseño de plantilla maestra de cartas
+### Changed
+- `CardView` usa una plantilla vertical de 176×272 con zona de arte mayor, panel independiente de facción/tipo, jerarquía de palabra clave y texto, y pie diferenciado para unidad o tecnología. Conserva su API pública y las cartas jugables mantienen sus datos y reglas.
+- Las cartas de muestra aceptan `art_path` opcional para ilustraciones SVG originales, manteniendo el mapa por ID para el catálogo normal.
+### Added
+- Muestras UNE común, XENOS épica y NEXUS legendaria; vista `card_template_showcase.tscn` y capturador PNG reutilizable.
+- Pruebas de regresión para recursos de muestra, jerarquía visual y visibilidad de estadísticas según tipo.
+### Validation
+- Godot: 492 passed, 0 failed. UI flow: 17 passed. Layout responsive: 0 issues at 720×1280, 874×1280 and 1080×1280. Python simulations: 12 passed. Runtime screenshot QA: 19 baseline checks passed; 16 additional integration screenshots and 4 sample-card captures generated, with representative screens visually reviewed.
+- Windows Desktop re-exported and headless launch smoke passed. No gameplay/data changes.
+
 ## [2026-12-14] - Cinematic depth pass (Phase 13 follow-up)
 ### Added
 - `BoardBackdrop` layers hangar trusses, faction atmosphere, side rails, a central confrontation seam and ambient motes behind the battlefield without touching combat state.

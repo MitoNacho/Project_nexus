@@ -963,7 +963,9 @@ func _render_hand() -> void:
 	for i in range(p0.hand.size()):
 		var card: Dictionary = p0.hand[i]
 		var cv = CardViewScene.instantiate()
-		cv.set_ui_scale(1.5)
+		# The refreshed 272 px card base keeps a 1.37× hand card slightly larger
+		# than the former 246 px/1.5× card while preserving the portrait fit.
+		cv.set_ui_scale(1.37)
 		cv.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		cv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		player_hand_box.add_child(cv)

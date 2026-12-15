@@ -11,12 +11,16 @@ extends SceneTree
 ## real match state (commander at 0 HP) through the normal win check.
 
 const OUT := "res://../tools/screenshots/phase13_"
+const CARD_TEMPLATE_OUT := "res://../tools/screenshots/card_template_integrated_"
 const UIThemeScript = preload("res://scripts/ui/ui_theme.gd")
 
 var _meta_ui: Control
+var _output_prefix := OUT
 
 
 func _init() -> void:
+	if "--card-template" in OS.get_cmdline_user_args():
+		_output_prefix = CARD_TEMPLATE_OUT
 	await create_timer(0.4).timeout
 	await _capture_menu()
 	await _capture_meta("collection", "collection.png")
@@ -39,7 +43,7 @@ func _snap(name: String) -> Image:
 
 
 func _save(name: String, img: Image) -> void:
-	var path := OUT + name
+	var path := _output_prefix + name
 	var err := img.save_png(path)
 	print("SAVED %s (%dx%d) err=%d" % [path, img.get_width(), img.get_height(), err])
 
