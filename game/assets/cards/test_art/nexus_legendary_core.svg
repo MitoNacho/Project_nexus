@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 720">
+  <defs>
+    <linearGradient id="space" x2="0" y2="1"><stop stop-color="#08152b"/><stop offset=".52" stop-color="#132e49"/><stop offset="1" stop-color="#060b18"/></linearGradient>
+    <radialGradient id="core"><stop stop-color="#f1ffff"/><stop offset=".13" stop-color="#83f6ff"/><stop offset=".34" stop-color="#2eacd1"/><stop offset=".62" stop-color="#124b83"/><stop offset="1" stop-color="#071528"/></radialGradient>
+    <linearGradient id="silver" x2="1" y2="1"><stop stop-color="#f6fcff"/><stop offset=".28" stop-color="#7e9cae"/><stop offset=".52" stop-color="#d4e5e9"/><stop offset=".78" stop-color="#4d728c"/><stop offset="1" stop-color="#e4faff"/></linearGradient>
+    <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff0ad"/><stop offset=".5" stop-color="#c59543"/><stop offset="1" stop-color="#6f4a27"/></linearGradient>
+  </defs>
+  <rect width="512" height="720" fill="url(#space)"/>
+  <g fill="#d6faff" opacity=".65"><circle cx="73" cy="95" r="2"/><circle cx="439" cy="121" r="2"/><circle cx="114" cy="237" r="2"/><circle cx="397" cy="284" r="2"/><circle cx="67" cy="379" r="2"/><circle cx="448" cy="414" r="2"/></g>
+  <path d="M0 537 100 486l70 22 86-80 95 73 76-50 85 59v210H0z" fill="#102033"/>
+  <path d="M0 610 106 561l83 24 74-54 81 49 82-33 86 43v130H0z" fill="#0a1422"/>
+  <path d="M0 647h512" stroke="#407d9d" stroke-width="3" opacity=".55"/>
+  <!-- original NEXUS intelligence core suspended in a precision reactor -->
+  <circle cx="257" cy="334" r="205" fill="none" stroke="#267ca4" stroke-width="3" opacity=".32"/>
+  <circle cx="257" cy="334" r="176" fill="none" stroke="#65eaff" stroke-width="4" stroke-dasharray="3 18" opacity=".6"/>
+  <circle cx="257" cy="334" r="147" fill="none" stroke="url(#gold)" stroke-width="3" stroke-dasharray="48 10 5 10"/>
+  <path d="m257 134 77 45 45 77v90l-45 77-77 45-77-45-45-77v-90l45-77z" fill="#102840" stroke="url(#silver)" stroke-width="9"/>
+  <path d="m257 165 61 35 36 61v72l-36 61-61 35-61-35-36-61v-72l36-61z" fill="#153d59" stroke="#3dddf2" stroke-width="4"/>
+  <path d="M257 197 316 230 349 289v69l-92 59-92-59v-69l33-59z" fill="#071524" stroke="#7197aa" stroke-width="4"/>
+  <circle cx="257" cy="321" r="88" fill="url(#core)" stroke="#d9fcff" stroke-width="5"/>
+  <circle cx="257" cy="321" r="57" fill="none" stroke="#bffaff" stroke-width="3" opacity=".8"/>
+  <path d="M257 234v175M170 321h174M195 259l124 124M319 259 195 383" stroke="#9af9ff" stroke-width="3" opacity=".55"/>
+  <path d="m257 267 37 22v43l-37 22-37-22v-43z" fill="#dcffff" opacity=".82"/>
+  <circle cx="257" cy="312" r="21" fill="#efffff"/><circle cx="257" cy="312" r="9" fill="#3dadd1"/>
+  <path d="m256 125 13-27 13 27-13 27zM256 516l13-27 13 27-13 27zM75 320l27-13v27zM413 320l27-13v27z" fill="url(#gold)" stroke="#ffe8a4" stroke-width="3"/>
+  <path d="M257 130v-76M257 511v76M84 321H34M430 321h49" stroke="#6cecff" stroke-width="5" opacity=".8"/>
+  <circle cx="257" cy="56" r="8" fill="#e9ffff"/><circle cx="257" cy="592" r="8" fill="#e9ffff"/><circle cx="29" cy="321" r="8" fill="#e9ffff"/><circle cx="483" cy="321" r="8" fill="#e9ffff"/>
+  <path d="m177 557 80-25 79 25-26 39H203z" fill="#1a3450" stroke="url(#gold)" stroke-width="5"/><path d="M222 566h70l-35 22z" fill="#70efff"/>
+</svg>

@@ -1,0 +1,36 @@
+[
+  {
+    "id": "SHOWCASE_UNE_SENTINEL",
+    "name": "Centinela Orbital",
+    "faction": "UNE",
+    "type": "unit",
+    "rarity": "common",
+    "cost": 2,
+    "attack": 3,
+    "health": 3,
+    "text": "PATRULLA: Protege las rutas de suministro del sector.",
+    "art_path": "res://assets/cards/test_art/une_common_sentinel.svg"
+  },
+  {
+    "id": "SHOWCASE_XENOS_HUNTER",
+    "name": "Acechadora de Umbral",
+    "faction": "XENOS",
+    "type": "unit",
+    "rarity": "epic",
+    "cost": 4,
+    "attack": 5,
+    "health": 4,
+    "text": "EMBOSCADA: Surge desde la grieta y domina el frente.",
+    "art_path": "res://assets/cards/test_art/xenos_epic_hunter.svg"
+  },
+  {
+    "id": "SHOWCASE_NEXUS_CORE",
+    "name": "Singularidad Primaria",
+    "faction": "NEXUS",
+    "type": "technology",
+    "rarity": "legendary",
+    "cost": 7,
+    "text": "PROTOCOLO: Reconfigura el flujo de energía de toda la flota.",
+    "art_path": "res://assets/cards/test_art/nexus_legendary_core.svg"
+  }
+]

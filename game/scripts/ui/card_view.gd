@@ -6,7 +6,7 @@ extends PanelContainer
 signal card_pressed(card_index: int)
 signal card_inspect_requested(card_data: Dictionary)
 
-const BASE_SIZE := Vector2(176, 246)
+const BASE_SIZE := Vector2(176, 272)
 const LONG_PRESS_SECONDS := 0.45
 # Angular NEXUS frame proportions (all multiplied by the card UI scale).
 const FRAME_CHAMFER := 12.0
@@ -15,7 +15,7 @@ const FRAME_BORDER := 2.4
 # Card-face readability knobs. These affect presentation only.
 const TEXT_ABILITY_COLOR := Color("dce8f8")
 const ABILITY_PANEL_ALPHA := 0.86
-const ABILITY_FONT_SIZE := 13
+const ABILITY_FONT_SIZE := 14
 const CHIP_ICON_SIZE := 15.0
 
 var card_index: int = -1
@@ -45,14 +45,18 @@ var _art_rect: TextureRect
 var _art_tint: ColorRect
 var _art_shade: ColorRect
 var _type_pill: PanelContainer
+var _faction_sigil: TextureRect
 var _type_label: Label
+var _identity_style: StyleBoxFlat
 var _ability_panel: PanelContainer
+var _ability_header: Label
 var _ability_label: Label
 var _footer: HBoxContainer
 var _atk_chip: PanelContainer
 var _hp_chip: PanelContainer
 var _atk_label: Label
 var _hp_label: Label
+var _tech_icon: TextureRect
 var _tech_label: Label
 var _owned_badge: PanelContainer
 var _owned_label: Label
@@ -72,24 +76,24 @@ func _ready() -> void:
 
 func _build() -> void:
 	_base_style = StyleBoxFlat.new()
-	_base_style.set_corner_radius_all(7)
-	_base_style.bg_color = UITheme.faction_dark(_faction)
+	_base_style.set_corner_radius_all(5)
+	_base_style.bg_color = Color("111a25")
 	_base_style.border_color = UITheme.rarity_color(_rarity)
 	_base_style.set_border_width_all(2)
 	_base_style.shadow_color = Color(0, 0, 0, 0.45)
-	_base_style.shadow_size = 10
-	_base_style.shadow_offset = Vector2(0, 4)
+	_base_style.shadow_size = 14
+	_base_style.shadow_offset = Vector2(0, 5)
 	add_theme_stylebox_override("panel", _base_style)
 
 	_margin = MarginContainer.new()
 	_margin.add_theme_constant_override("margin_left", 8)
 	_margin.add_theme_constant_override("margin_right", 8)
-	_margin.add_theme_constant_override("margin_top", 6)
-	_margin.add_theme_constant_override("margin_bottom", 7)
+	_margin.add_theme_constant_override("margin_top", 4)
+	_margin.add_theme_constant_override("margin_bottom", 4)
 	add_child(_margin)
 
 	_vbox = VBoxContainer.new()
-	_vbox.add_theme_constant_override("separation", 4)
+	_vbox.add_theme_constant_override("separation", 2)
 	_margin.add_child(_vbox)
 
 	_header = HBoxContainer.new()
@@ -110,7 +114,7 @@ func _build() -> void:
 	_cost_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_cost_panel.add_child(_cost_label)
 
-	_name_label = UITheme.make_label("Carta", 14, UITheme.COLOR_TEXT, true)
+	_name_label = UITheme.make_label("Carta", 16, UITheme.COLOR_TEXT, true)
 	_name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_name_label.max_lines_visible = 2
 	_name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -127,7 +131,7 @@ func _build() -> void:
 	_header.add_child(_gem)
 
 	_art_panel = PanelContainer.new()
-	_art_panel.custom_minimum_size = Vector2(0, 88)
+	_art_panel.custom_minimum_size = Vector2(0, 120)
 	_art_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_art_panel.clip_contents = true
 	var art_style := UITheme.panel_style(Color("03060c"), Color(0.3, 0.45, 0.65, 0.55), 3, 1)
@@ -162,40 +166,58 @@ func _build() -> void:
 	art_holder.add_child(_art_shade)
 
 	_type_pill = PanelContainer.new()
-	_type_pill.anchor_left = 0.0
-	_type_pill.anchor_top = 1.0
-	_type_pill.anchor_bottom = 1.0
-	_type_pill.offset_left = 4
-	_type_pill.offset_top = -22
-	_type_pill.offset_bottom = -4
 	_type_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var pill_style := UITheme.angular_style(Color(0.02, 0.05, 0.10, 0.92), Color(0, 0, 0, 0), 3, 0, 0.18)
-	pill_style.content_margin_left = 7
-	pill_style.content_margin_right = 7
-	pill_style.content_margin_top = 1
-	pill_style.content_margin_bottom = 1
-	_type_pill.add_theme_stylebox_override("panel", pill_style)
-	art_holder.add_child(_type_pill)
+	_type_pill.custom_minimum_size = Vector2(0, 22)
+	_identity_style = UITheme.angular_style(Color("111e2c"), UITheme.COLOR_STROKE, 5, 1, 0.10)
+	_identity_style.content_margin_left = 5
+	_identity_style.content_margin_right = 6
+	_identity_style.content_margin_top = 1
+	_identity_style.content_margin_bottom = 1
+	_type_pill.add_theme_stylebox_override("panel", _identity_style)
+	_vbox.add_child(_type_pill)
+	var identity_row := HBoxContainer.new()
+	identity_row.add_theme_constant_override("separation", 5)
+	identity_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_type_pill.add_child(identity_row)
+	_faction_sigil = TextureRect.new()
+	_faction_sigil.custom_minimum_size = Vector2(17, 17)
+	_faction_sigil.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_faction_sigil.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_faction_sigil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	identity_row.add_child(_faction_sigil)
 	_type_label = UITheme.make_label("UNIDAD", 11, Color("c3d2ea"), true)
 	_type_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_type_pill.add_child(_type_label)
+	_type_label.clip_text = true
+	_type_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	identity_row.add_child(_type_label)
 
 	_ability_panel = PanelContainer.new()
-	var abil_style := UITheme.panel_style(Color(0.02, 0.05, 0.10, ABILITY_PANEL_ALPHA), Color(0, 0, 0, 0), 4, 0)
-	abil_style.content_margin_left = 7
-	abil_style.content_margin_right = 7
-	abil_style.content_margin_top = 3
-	abil_style.content_margin_bottom = 3
-	_ability_panel.add_theme_stylebox_override("panel", abil_style)
+	_ability_panel.custom_minimum_size = Vector2(0, 43)
+	_ability_panel.add_theme_stylebox_override("panel", UITheme.panel_style(
+		Color("07111d"), Color("53687d"), 4, 1))
 	_vbox.add_child(_ability_panel)
+	var ability_margin := MarginContainer.new()
+	for side in ["left", "right", "top", "bottom"]:
+		ability_margin.add_theme_constant_override("margin_" + side, 4)
+	_ability_panel.add_child(ability_margin)
+	var ability_content := VBoxContainer.new()
+	ability_content.add_theme_constant_override("separation", 0)
+	ability_margin.add_child(ability_content)
+	var ability_header_row := HBoxContainer.new()
+	ability_header_row.add_theme_constant_override("separation", 4)
+	ability_content.add_child(ability_header_row)
+	ability_header_row.add_child(UITheme.make_icon(UITheme.icon_path("spark"), 10))
+	_ability_header = UITheme.make_label("CAPACIDAD", 8, UITheme.COLOR_CYAN, true)
+	_ability_header.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ability_header_row.add_child(_ability_header)
 	_ability_label = UITheme.make_label("", ABILITY_FONT_SIZE, TEXT_ABILITY_COLOR)
 	_ability_label.add_theme_font_override("font", UITheme.font_regular())
 	_ability_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 	_ability_label.add_theme_constant_override("outline_size", 1)
 	_ability_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_ability_label.max_lines_visible = 3
+	_ability_label.max_lines_visible = 2
 	_ability_label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	_ability_panel.add_child(_ability_label)
+	ability_content.add_child(_ability_label)
 
 	_footer = HBoxContainer.new()
 	_footer.add_theme_constant_override("separation", 4)
@@ -207,6 +229,8 @@ func _build() -> void:
 	_atk_label = _atk_chip.get_child(0).get_child(1)
 	_footer.add_child(UITheme.make_hspacer())
 
+	_tech_icon = UITheme.make_icon(UITheme.icon_path("spark"), 17)
+	_footer.add_child(_tech_icon)
 	_tech_label = UITheme.make_label("TECNOLOGÍA", 11, UITheme.COLOR_VIOLET, true)
 	_tech_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_tech_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -299,7 +323,10 @@ func set_card(data: Dictionary, index: int = -1) -> void:
 	_name_label.text = str(data.get("name", "Carta"))
 	_type_label.text = "%s · %s" % [UITheme.faction_name(_faction), UITheme.type_name(_ctype).to_upper()]
 	_type_label.add_theme_color_override("font_color", fcol)
-	_ability_label.text = str(data.get("text", "")).strip_edges()
+	var card_text := str(data.get("text", "")).strip_edges()
+	_ability_header.text = _keyword_label(card_text, _ctype)
+	var separator := card_text.find(":")
+	_ability_label.text = card_text.substr(separator + 1).strip_edges() if separator >= 0 and separator <= 24 else card_text
 	if _ability_label.text == "":
 		_ability_label.text = "Sin efecto adicional."
 	_ability_label.add_theme_color_override("font_color", TEXT_ABILITY_COLOR)
@@ -309,6 +336,12 @@ func set_card(data: Dictionary, index: int = -1) -> void:
 		_art_rect.texture = load(art_path)
 	_art_tint.color = UITheme.with_alpha(fcol, 0.10)
 	_art_shade.color = UITheme.with_alpha(UITheme.faction_dark(_faction).darkened(0.4), 0.28)
+	_faction_sigil.texture = load(UITheme.faction_sigil_path(_faction))
+	_identity_style.bg_color = UITheme.with_alpha(fdark.lightened(0.14), 0.92)
+	_identity_style.border_color = UITheme.with_alpha(fcol, 0.72)
+	_ability_header.add_theme_color_override("font_color", UITheme.faction_accent(_faction))
+	var ability_style := _ability_panel.get_theme_stylebox("panel") as StyleBoxFlat
+	ability_style.border_color = UITheme.with_alpha(rcol if _rarity in ["epic", "legendary"] else fcol, 0.72)
 
 	_gem.texture = load(UITheme.rarity_icon_path(_rarity)) if ResourceLoader.exists(UITheme.rarity_icon_path(_rarity)) else null
 
@@ -317,16 +350,19 @@ func set_card(data: Dictionary, index: int = -1) -> void:
 		_hp_label.text = str(int(data.get("health", 0)))
 		_atk_chip.show()
 		_hp_chip.show()
+		_tech_icon.hide()
 		_tech_label.hide()
 	else:
 		_atk_chip.hide()
 		_hp_chip.hide()
+		_tech_icon.show()
 		_tech_label.show()
 		_tech_label.text = "TECNOLOGÍA"
+		_tech_label.add_theme_color_override("font_color", rcol if _rarity in ["epic", "legendary"] else fcol)
 
 	_base_style.bg_color = Color(fdark.r, fdark.g, fdark.b, 0.97)
 	_base_style.border_color = rcol
-	_base_style.set_corner_radius_all(7)
+	_base_style.set_corner_radius_all(5)
 	_base_style.set_border_width_all(3 if _rarity in ["epic", "legendary"] else 2)
 	_base_style.shadow_color = UITheme.with_alpha(rcol, 0.30 if _rarity == "legendary" else 0.16)
 	_base_style.shadow_size = 14 if _rarity == "legendary" else 10
@@ -350,22 +386,27 @@ func _apply_scale() -> void:
 	custom_minimum_size = BASE_SIZE * s
 	_margin.add_theme_constant_override("margin_left", int(8 * s))
 	_margin.add_theme_constant_override("margin_right", int(8 * s))
-	_margin.add_theme_constant_override("margin_top", int(6 * s))
-	_margin.add_theme_constant_override("margin_bottom", int(7 * s))
-	_vbox.add_theme_constant_override("separation", maxi(2, int(4 * s)))
+	_margin.add_theme_constant_override("margin_top", int(4 * s))
+	_margin.add_theme_constant_override("margin_bottom", int(4 * s))
+	_vbox.add_theme_constant_override("separation", maxi(1, int(2 * s)))
 	_header.custom_minimum_size = Vector2(0, 34 * s)
 	_cost_panel.custom_minimum_size = Vector2(38 * s, 34 * s)
-	_cost_label.add_theme_font_size_override("font_size", maxi(12, UITheme.scale_font_size(int(22 * s))))
-	_name_label.add_theme_font_size_override("font_size", maxi(10, UITheme.scale_font_size(int(14 * s))))
+	_cost_label.add_theme_font_size_override("font_size", maxi(12, UITheme.scale_font_size(int(24 * s))))
+	_name_label.add_theme_font_size_override("font_size", maxi(10, UITheme.scale_font_size(int(16 * s))))
 	_gem.custom_minimum_size = Vector2(20 * s, 20 * s)
-	_art_panel.custom_minimum_size = Vector2(0, 88 * s)
-	_type_label.add_theme_font_size_override("font_size", maxi(8, UITheme.scale_font_size(int(11 * s))))
+	_art_panel.custom_minimum_size = Vector2(0, 120 * s)
+	_type_pill.custom_minimum_size = Vector2(0, 22 * s)
+	_faction_sigil.custom_minimum_size = Vector2(17 * s, 17 * s)
+	_type_label.add_theme_font_size_override("font_size", maxi(8, UITheme.scale_font_size(int(12 * s))))
+	_ability_panel.custom_minimum_size = Vector2(0, 43 * s)
+	_ability_header.add_theme_font_size_override("font_size", maxi(7, UITheme.scale_font_size(int(8 * s))))
 	_ability_label.add_theme_font_size_override("font_size", maxi(10, UITheme.scale_font_size(int(ABILITY_FONT_SIZE * s))))
 	_ability_label.max_lines_visible = 3 if s > 0.8 else 2
 	_footer.custom_minimum_size = Vector2(0, 30 * s)
-	_atk_label.add_theme_font_size_override("font_size", maxi(10, UITheme.scale_font_size(int(15 * s))))
-	_hp_label.add_theme_font_size_override("font_size", maxi(10, UITheme.scale_font_size(int(15 * s))))
+	_atk_label.add_theme_font_size_override("font_size", maxi(10, UITheme.scale_font_size(int(17 * s))))
+	_hp_label.add_theme_font_size_override("font_size", maxi(10, UITheme.scale_font_size(int(17 * s))))
 	_tech_label.add_theme_font_size_override("font_size", maxi(8, UITheme.scale_font_size(int(11 * s))))
+	_tech_icon.custom_minimum_size = Vector2(17 * s, 17 * s)
 	for chip in [_atk_chip, _hp_chip]:
 		var style: StyleBoxFlat = chip.get_theme_stylebox("panel")
 		style.content_margin_left = maxi(3, int(5 * s))
@@ -415,6 +456,13 @@ func set_owned(count: int) -> void:
 
 func get_card_data() -> Dictionary:
 	return card_data.duplicate(true)
+
+
+func _keyword_label(card_text: String, card_type: String) -> String:
+	var separator := card_text.find(":")
+	if separator >= 0 and separator <= 24:
+		return card_text.substr(0, separator).strip_edges().to_upper()
+	return "PROTOCOLO" if card_type != "unit" else "DESCRIPCIÓN"
 
 
 func _on_mouse_entered() -> void:

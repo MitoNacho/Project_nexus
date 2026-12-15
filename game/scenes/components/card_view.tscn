@@ -3,9 +3,9 @@
 [ext_resource type="Script" path="res://scripts/ui/card_view.gd" id="1"]
 
 [node name="CardView" type="PanelContainer"]
-custom_minimum_size = Vector2(176, 246)
+custom_minimum_size = Vector2(176, 272)
 offset_right = 176.0
-offset_bottom = 246.0
+offset_bottom = 272.0
 mouse_filter = 0
 mouse_default_cursor_shape = 2
 script = ExtResource("1")

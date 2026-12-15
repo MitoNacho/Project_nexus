@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 720">
+  <defs>
+    <linearGradient id="deep" x2="0" y2="1"><stop stop-color="#10241b"/><stop offset=".48" stop-color="#28203f"/><stop offset="1" stop-color="#080b15"/></linearGradient>
+    <radialGradient id="moon"><stop stop-color="#b5ff68" stop-opacity=".8"/><stop offset="1" stop-color="#5ce939" stop-opacity="0"/></radialGradient>
+    <linearGradient id="carapace" x2=".8" y2="1"><stop stop-color="#b9ec65"/><stop offset=".35" stop-color="#4f963c"/><stop offset=".7" stop-color="#283c36"/><stop offset="1" stop-color="#a638b5"/></linearGradient>
+    <linearGradient id="violet" x2="0" y2="1"><stop stop-color="#f082ed"/><stop offset="1" stop-color="#6c287f"/></linearGradient>
+  </defs>
+  <rect width="512" height="720" fill="url(#deep)"/><circle cx="270" cy="224" r="212" fill="url(#moon)"/>
+  <circle cx="266" cy="176" r="94" fill="#bbff83" opacity=".18"/><path d="M0 500 91 431l79 39 81-115 79 87 90-76 92 70v284H0z" fill="#111824"/>
+  <path d="M0 580 88 521l83 31 79-75 87 61 87-57 88 59v180H0z" fill="#17152a"/>
+  <g fill="#a5ee53"><circle cx="80" cy="278" r="4"/><circle cx="427" cy="239" r="3"/><circle cx="126" cy="177" r="3"/><circle cx="393" cy="349" r="4"/></g>
+  <path d="M54 585q78-94 162-41l28 84H84zM318 588q72-116 150-37l-23 75h-98z" fill="#33323b" stroke="#5d7762" stroke-width="5"/>
+  <!-- original alien hunter with layered shell, tendrils, and bioluminescence -->
+  <path d="M184 337q-58-41-36-103 29 38 62 43-21-85 21-145 16 70 41 98 37-77 82-81-32 58-19 108 56-41 89-24-54 48-49 104l-66 41-94-5z" fill="url(#carapace)" stroke="#c6ff8c" stroke-width="7"/>
+  <path d="M200 292q53-41 105 0l42 65-48 65-107-8-44-65z" fill="#172529" stroke="#80c94d" stroke-width="6"/>
+  <path d="M216 324q38-33 75 0l-8 39q-31 16-62 0z" fill="#1a2734" stroke="#c364d9" stroke-width="5"/>
+  <path d="M222 344q11-17 23 0-11 20-23 0M263 344q11-17 23 0-11 20-23 0" fill="#baff5a"/><circle cx="234" cy="344" r="3" fill="#fff"/><circle cx="275" cy="344" r="3" fill="#fff"/>
+  <path d="m190 373-77 28-45 82 57 42 92-41 40-73M328 374l72 25 48 82-57 44-89-41-43-73" fill="url(#carapace)" stroke="#a5e95b" stroke-width="7"/>
+  <path d="m117 465-33 47 36 83 39-9-5-58 45-36M402 464l34 48-37 83-39-9 5-58-44-36" fill="#364a3c" stroke="#bbff72" stroke-width="5"/>
+  <path d="m199 411 56 27 53-27 21 93-73 77-75-77z" fill="url(#carapace)" stroke="#c1f67b" stroke-width="6"/>
+  <path d="m221 465 35 19 34-19 9 44-43 38-42-38z" fill="#122122" stroke="#d06cdf" stroke-width="4"/><circle cx="256" cy="492" r="15" fill="#d5ff64" opacity=".9"/>
+  <path d="M202 505q-37 62-76 65t-58 45M311 508q39 61 82 62t62 47" fill="none" stroke="url(#violet)" stroke-width="12" stroke-linecap="round"/>
+  <path d="m196 557 56 23-22 70-76 14 16-69zM316 557l-58 23 21 70 75 14-14-69z" fill="#33453e" stroke="#a5e95b" stroke-width="6"/>
+  <path d="M176 650h54M286 650h54" stroke="#e780f1" stroke-width="8"/><path d="M153 286q-60-8-71-64M346 283q52-20 73-66" fill="none" stroke="#83e447" stroke-width="5" opacity=".8"/>
+  <g fill="#d7ff70"><circle cx="163" cy="425" r="5"/><circle cx="352" cy="424" r="5"/><circle cx="207" cy="536" r="4"/><circle cx="309" cy="536" r="4"/></g>
+</svg>

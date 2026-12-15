@@ -415,6 +415,11 @@ static func make_margin(margin: int = 12) -> MarginContainer:
 
 # --- Asset mapping -------------------------------------------------------
 static func art_path_for_card(card: Dictionary) -> String:
+	# Showcase fixtures may supply an alternate illustration without touching
+	# the production catalog's ID-derived art files.
+	var override_path := str(card.get("art_path", "")).strip_edges()
+	if override_path.begins_with("res://") and ResourceLoader.exists(override_path):
+		return override_path
 	var card_id := str(card.get("id", ""))
 	if card_id != "":
 		var specific := "res://assets/cards/art_%s.png" % card_id
@@ -428,6 +433,11 @@ static func art_path_for_card(card: Dictionary) -> String:
 	if ResourceLoader.exists(path):
 		return path
 	return "res://assets/cards/art_neutral_unit.png"
+
+
+static func faction_sigil_path(faction: String) -> String:
+	var path := "res://assets/ui/cards/faction_%s.svg" % faction.to_lower()
+	return path if ResourceLoader.exists(path) else "res://assets/ui/icon_card.png"
 
 
 static func rarity_icon_path(rarity: String) -> String:
