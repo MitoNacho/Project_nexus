@@ -19,6 +19,7 @@ const SettingsSystemScript = preload("res://scripts/systems/settings_system.gd")
 const BoardBackdropScript = preload("res://scripts/ui/board_backdrop.gd")
 const DeployFieldScript = preload("res://scripts/ui/deploy_field.gd")
 const CommanderHullScript = preload("res://scripts/ui/commander_hull.gd")
+const CommanderPanelScript = preload("res://scripts/ui/commander_panel.gd")
 const SfxScript = preload("res://scripts/audio/sfx.gd")
 
 const COMMANDERS := {
@@ -262,131 +263,50 @@ func _build_top_bar() -> void:
 
 
 func _build_commander_strip(is_player: bool) -> void:
-	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(0, 118)
+	var panel = CommanderPanelScript.new()
+	# Preserve room for the enlarged hand cards; the commander module's 104 px
+	# portrait plus its 16 px vertical insets still fits in this 129 px strip.
+	panel.custom_minimum_size = Vector2(0, 129)
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	# Transparent container: the spaceship hull is drawn by CommanderHull behind
-	# the content, while this panel keeps the same node/size contract for tests.
-	var style := UITheme.panel_style(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 0, 0, 0)
-	style.content_margin_left = 0
-	style.content_margin_right = 0
-	style.content_margin_top = 0
-	style.content_margin_bottom = 0
-	panel.add_theme_stylebox_override("panel", style)
-	panel.pivot_offset = Vector2(360, 59)
-	panel.resized.connect(func(): panel.pivot_offset = panel.size * 0.5)
+	panel.configure(_player_faction if is_player else _enemy_faction, is_player)
 	root_box.add_child(panel)
 
-	var hull := CommanderHullScript.new()
-	hull.set_anchors_preset(Control.PRESET_FULL_RECT)
-	hull.configure(_player_faction if is_player else _enemy_faction, is_player)
-	panel.add_child(hull)
-
-	var margin := MarginContainer.new()
-	margin.add_theme_constant_override("margin_left", 28)
-	margin.add_theme_constant_override("margin_right", 28)
-	margin.add_theme_constant_override("margin_top", 12)
-	margin.add_theme_constant_override("margin_bottom", 12)
-	panel.add_child(margin)
-
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
-	margin.add_child(row)
-
-	var portrait_frame := PanelContainer.new()
-	portrait_frame.custom_minimum_size = Vector2(92, 92)
-	portrait_frame.add_theme_stylebox_override("panel", UITheme.panel_style(
-		Color(0.01, 0.03, 0.06, 0.95), UITheme.with_alpha(UITheme.COLOR_CYAN, 0.5), 12, 2))
-	row.add_child(portrait_frame)
-	var portrait := TextureRect.new()
-	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	portrait_frame.add_child(portrait)
-
-	var info := VBoxContainer.new()
-	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	info.add_theme_constant_override("separation", 1)
-	row.add_child(info)
-
-	var name_row := HBoxContainer.new()
-	name_row.add_theme_constant_override("separation", 8)
-	info.add_child(name_row)
-	var name_label := UITheme.make_label("COMANDANTE", 20, UITheme.COLOR_TEXT, true)
-	name_row.add_child(name_label)
-	name_row.add_child(UITheme.make_hspacer())
-	var shield_chip := _make_shield_chip()
-	name_row.add_child(shield_chip)
-
-	var tag_label := UITheme.make_label("", 12, UITheme.COLOR_TEXT_FAINT)
-	info.add_child(tag_label)
-
-	var hp_row := HBoxContainer.new()
-	hp_row.add_theme_constant_override("separation", 8)
-	info.add_child(hp_row)
-	var hp_icon := UITheme.make_icon(UITheme.icon_path("health"), 17)
-	hp_row.add_child(hp_icon)
-	var hp_bar := ProgressBar.new()
-	hp_bar.custom_minimum_size = Vector2(0, 18)
-	hp_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hp_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	hp_bar.min_value = 0
-	hp_bar.max_value = 30
-	hp_bar.value = 30
-	hp_bar.show_percentage = false
-	hp_bar.add_theme_stylebox_override("background", UITheme.panel_style(Color(0.02, 0.05, 0.1), UITheme.COLOR_STROKE, 8, 1))
-	hp_row.add_child(hp_bar)
-	var hp_label := UITheme.make_label("30/30", 16, UITheme.COLOR_GREEN, true)
-	hp_label.custom_minimum_size = Vector2(66, 0)
-	hp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	hp_row.add_child(hp_label)
-
-	var energy_row := HBoxContainer.new()
-	energy_row.add_theme_constant_override("separation", 6)
-	info.add_child(energy_row)
-	var energy_label := UITheme.make_label("ENERGÍA 0/0", 12, UITheme.COLOR_CYAN, true)
-	energy_label.custom_minimum_size = Vector2(92, 0)
-	energy_row.add_child(energy_label)
-	var pips := HBoxContainer.new()
-	pips.add_theme_constant_override("separation", 3)
-	energy_row.add_child(pips)
-	energy_row.add_child(UITheme.make_hspacer())
-	var hand_label := UITheme.make_label("MANO 0 · MAZO 0", 12, UITheme.COLOR_TEXT_DIM)
-	energy_row.add_child(hand_label)
+	# Keep legacy hull/style refs for compatibility with old code paths.
+	var hull: Control = panel
+	var style := UITheme.panel_style(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 0, 0, 0)
 
 	if is_player:
 		player_commander_panel = panel
 		_player_cmd_style = style
 		_player_hull = hull
-		_player_portrait_frame = portrait_frame
-		player_portrait = portrait
-		player_commander_name = name_label
-		player_commander_tag = tag_label
-		player_hp_bar = hp_bar
-		player_hp_label = hp_label
-		player_shield_chip = shield_chip
-		player_shield_label = shield_chip.get_child(0).get_child(1)
-		player_energy_label = energy_label
-		player_pips = pips
-		player_hand_label = hand_label
+		_player_portrait_frame = panel.portrait_frame
+		player_portrait = panel.portrait
+		player_commander_name = panel.name_label
+		player_commander_tag = panel.subtitle_label
+		player_hp_bar = panel.hp_bar
+		player_hp_label = panel.hp_value_label
+		player_shield_chip = panel.shield_chip
+		player_shield_label = panel.shield_value_label
+		player_energy_label = panel.energy_label
+		player_pips = panel.energy_cores
+		player_hand_label = panel.hand_label
 		panel.gui_input.connect(func(ev): _on_commander_gui_input(ev, true))
 	else:
 		enemy_commander_panel = panel
 		_enemy_cmd_style = style
 		_enemy_hull = hull
-		_enemy_portrait_frame = portrait_frame
-		enemy_portrait = portrait
-		enemy_commander_name = name_label
-		enemy_commander_tag = tag_label
-		enemy_hp_bar = hp_bar
-		enemy_hp_label = hp_label
-		enemy_shield_chip = shield_chip
-		enemy_shield_label = shield_chip.get_child(0).get_child(1)
-		enemy_energy_label = energy_label
-		enemy_pips = pips
-		enemy_hand_label = hand_label
+		_enemy_portrait_frame = panel.portrait_frame
+		enemy_portrait = panel.portrait
+		enemy_commander_name = panel.name_label
+		enemy_commander_tag = panel.subtitle_label
+		enemy_hp_bar = panel.hp_bar
+		enemy_hp_label = panel.hp_value_label
+		enemy_shield_chip = panel.shield_chip
+		enemy_shield_label = panel.shield_value_label
+		enemy_energy_label = panel.energy_label
+		enemy_pips = panel.energy_cores
+		enemy_hand_label = panel.hand_label
 		panel.gui_input.connect(func(ev): _on_commander_gui_input(ev, false))
-	panel.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 
 
 func _make_shield_chip() -> PanelContainer:
@@ -532,8 +452,10 @@ func _build_hand_area() -> void:
 		Color(0.03, 0.06, 0.12, 0.86), UITheme.with_alpha(UITheme.COLOR_CYAN, 0.35), 14, 1, 6))
 	root_box.add_child(panel)
 	var margin := MarginContainer.new()
-	for side in ["left", "right", "top", "bottom"]:
+	for side in ["left", "right"]:
 		margin.add_theme_constant_override("margin_" + side, 8)
+	for side in ["top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 4)
 	panel.add_child(margin)
 
 	var row := HBoxContainer.new()
@@ -763,9 +685,13 @@ func _apply_battlefield_identity() -> void:
 		_player_deploy_field.configure(_player_faction, true)
 	if _enemy_deploy_field != null and is_instance_valid(_enemy_deploy_field):
 		_enemy_deploy_field.configure(_enemy_faction, false)
-	if _player_hull != null and is_instance_valid(_player_hull):
+	if player_commander_panel != null and is_instance_valid(player_commander_panel) and player_commander_panel.has_method("configure"):
+		player_commander_panel.configure(_player_faction, true)
+	if enemy_commander_panel != null and is_instance_valid(enemy_commander_panel) and enemy_commander_panel.has_method("configure"):
+		enemy_commander_panel.configure(_enemy_faction, false)
+	if _player_hull != null and is_instance_valid(_player_hull) and _player_hull != player_commander_panel and _player_hull.has_method("configure"):
 		_player_hull.configure(_player_faction, true)
-	if _enemy_hull != null and is_instance_valid(_enemy_hull):
+	if _enemy_hull != null and is_instance_valid(_enemy_hull) and _enemy_hull != enemy_commander_panel and _enemy_hull.has_method("configure"):
 		_enemy_hull.configure(_enemy_faction, false)
 	_apply_decor_motion()
 
@@ -865,6 +791,10 @@ func _update_ui() -> void:
 
 	_update_commander(true, p0)
 	_update_commander(false, p1)
+	if player_commander_panel != null and player_commander_panel.has_method("set_turn_active"):
+		player_commander_panel.call("set_turn_active", player_turn)
+	if enemy_commander_panel != null and enemy_commander_panel.has_method("set_turn_active"):
+		enemy_commander_panel.call("set_turn_active", not player_turn)
 
 	# Always clickable during an active match; the handler validates timing.
 	end_turn_btn.disabled = engine.state.is_ended()
@@ -895,47 +825,20 @@ func _update_ui() -> void:
 
 
 func _update_commander(is_player: bool, p) -> void:
+	var panel = player_commander_panel if is_player else enemy_commander_panel
 	var faction := _player_faction if is_player else _enemy_faction
 	var commander: Dictionary = COMMANDERS.get(faction, COMMANDERS["NEUTRAL"])
-	var portrait := player_portrait if is_player else enemy_portrait
+	if panel != null and is_instance_valid(panel) and panel.has_method("update_state"):
+		panel.configure(faction, is_player)
+		panel.update_state(p, commander)
+		return
+	# Fallback (should not happen): keep minimal labels updated.
 	var name_label := player_commander_name if is_player else enemy_commander_name
 	var tag := player_commander_tag if is_player else enemy_commander_tag
-	var hp_bar := player_hp_bar if is_player else enemy_hp_bar
-	var hp_label := player_hp_label if is_player else enemy_hp_label
-	var shield_chip := player_shield_chip if is_player else enemy_shield_chip
-	var shield_label := player_shield_label if is_player else enemy_shield_label
-	var energy_label := player_energy_label if is_player else enemy_energy_label
-	var pips := player_pips if is_player else enemy_pips
-	var hand_label := player_hand_label if is_player else enemy_hand_label
-
-	var path := UITheme.commander_path(faction)
-	if ResourceLoader.exists(path):
-		portrait.texture = load(path)
-	name_label.text = str(commander["name"])
-	tag.text = "%s · %s" % [UITheme.faction_name(faction), str(commander["tagline"])]
-	tag.add_theme_color_override("font_color", UITheme.faction_color(faction))
-
-	var max_hp := maxi(1, int(p.max_hp))
-	hp_bar.max_value = max_hp
-	hp_bar.value = clampi(int(p.hp), 0, max_hp)
-	var ratio := float(p.hp) / float(max_hp)
-	var hp_color := UITheme.COLOR_GREEN
-	if ratio <= 0.25:
-		hp_color = UITheme.COLOR_RED
-	elif ratio <= 0.5:
-		hp_color = UITheme.COLOR_GOLD
-	hp_bar.add_theme_stylebox_override("fill", UITheme.panel_style(hp_color, hp_color, 8, 0))
-	hp_label.text = "%d/%d" % [int(p.hp), max_hp]
-	hp_label.add_theme_color_override("font_color", hp_color)
-
-	var shield := int(p.shield)
-	shield_chip.visible = shield > 0
-	shield_label.text = str(shield)
-
-	energy_label.text = "ENERGÍA %d/%d" % [int(p.energy), int(p.max_energy)]
-	_refresh_pips(pips, int(p.energy), int(p.max_energy))
-	hand_label.text = "MANO %d · MAZO %d · DESCARTE %d" % [
-		p.hand.size(), p.deck.size(), p.graveyard.size()]
+	if name_label != null:
+		name_label.text = str(commander.get("name", "COMANDANTE"))
+	if tag != null:
+		tag.text = "%s // %s" % [UITheme.faction_name(faction), str(commander.get("tagline", ""))]
 
 
 func _refresh_pips(box: HBoxContainer, energy: int, max_energy: int) -> void:
@@ -1105,20 +1008,22 @@ func _apply_highlights() -> void:
 
 func _set_commander_targetable(is_player: bool, targetable: bool) -> void:
 	var panel := player_commander_panel if is_player else enemy_commander_panel
-	var style := _player_cmd_style if is_player else _enemy_cmd_style
-	var hull := _player_hull if is_player else _enemy_hull
-	if panel == null or style == null:
+	if panel == null:
 		return
 	if is_player:
 		_player_cmd_targetable = targetable
 	else:
 		_enemy_cmd_targetable = targetable
+	if panel.has_method("set_targetable"):
+		panel.call("set_targetable", targetable)
+	# Legacy fallback for old hull/style nodes.
+	var style := _player_cmd_style if is_player else _enemy_cmd_style
+	var hull := _player_hull if is_player else _enemy_hull
 	var faction := _player_faction if is_player else _enemy_faction
-	style.border_color = UITheme.COLOR_RED if targetable else UITheme.with_alpha(UITheme.faction_color(faction), 0.65)
-	style.set_border_width_all(3 if targetable else 1)
-	style.shadow_color = UITheme.with_alpha(UITheme.COLOR_RED if targetable else UITheme.faction_color(faction), 0.28)
-	style.shadow_size = 12 if targetable else 6
-	if hull != null and is_instance_valid(hull) and hull.has_method("set_targetable"):
+	if style != null:
+		style.border_color = UITheme.COLOR_RED if targetable else UITheme.with_alpha(UITheme.faction_color(faction), 0.65)
+		style.set_border_width_all(3 if targetable else 1)
+	if hull != null and is_instance_valid(hull) and hull != panel and hull.has_method("set_targetable"):
 		hull.call("set_targetable", targetable)
 
 
