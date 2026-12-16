@@ -63,8 +63,12 @@ var _enemy_portrait_frame: Control = null
 # Layout refs
 var root_box: VBoxContainer
 var top_bar: HBoxContainer
+var _combat_title: Label
+var _combat_subtitle: Label
+var _turn_pill: PanelContainer
 var turn_label: Label
 var turn_sub_label: Label
+var turn_state_label: Label
 var status_label: Label
 var target_hint_label: Label
 var end_turn_btn: Button
@@ -123,6 +127,15 @@ var _enemy_cmd_targetable: bool = false
 var _player_cmd_targetable: bool = false
 var _player_hull: Control = null
 var _enemy_hull: Control = null
+var _safe_container: MarginContainer
+var _divider_panel: PanelContainer
+var _hand_panel: PanelContainer
+var _action_col: VBoxContainer
+var _energy_orb: PanelContainer
+var _deck_pile: PanelContainer
+var _wide_layout: bool = false
+var _hand_card_scale: float = 1.37
+var _battlefield_unit_height: float = 180.0
 
 
 func _ready() -> void:
@@ -144,7 +157,9 @@ func _build_ui() -> void:
 
 	var bg := TextureRect.new()
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	if ResourceLoader.exists("res://assets/backgrounds/board_bg.png"):
+	if ResourceLoader.exists("res://assets/backgrounds/arena_orbit.svg"):
+		bg.texture = load("res://assets/backgrounds/arena_orbit.svg")
+	elif ResourceLoader.exists("res://assets/backgrounds/board_bg.png"):
 		bg.texture = load("res://assets/backgrounds/board_bg.png")
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
@@ -153,7 +168,7 @@ func _build_ui() -> void:
 
 	var tint := ColorRect.new()
 	tint.set_anchors_preset(Control.PRESET_FULL_RECT)
-	tint.color = Color(0.01, 0.03, 0.07, 0.34)
+	tint.color = Color(0.01, 0.03, 0.07, 0.20)
 	tint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(tint)
 
@@ -164,15 +179,15 @@ func _build_ui() -> void:
 	_board_backdrop.configure(_player_faction, _enemy_faction)
 	add_child(_board_backdrop)
 
-	var safe := MarginContainer.new()
-	safe.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_safe_container = MarginContainer.new()
+	_safe_container.set_anchors_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "right", "top", "bottom"]:
-		safe.add_theme_constant_override("margin_" + side, 12)
-	add_child(safe)
+		_safe_container.add_theme_constant_override("margin_" + side, 12)
+	add_child(_safe_container)
 
 	root_box = VBoxContainer.new()
 	root_box.add_theme_constant_override("separation", 0)
-	safe.add_child(root_box)
+	_safe_container.add_child(root_box)
 
 	_build_top_bar()
 	_build_commander_strip(false)
@@ -195,6 +210,104 @@ func _build_ui() -> void:
 	add_child(banner_layer)
 
 	_build_log_panel()
+	get_viewport().size_changed.connect(_apply_battlefield_layout)
+	_apply_battlefield_layout()
+
+
+func _apply_battlefield_layout() -> void:
+	if root_box == null or not is_instance_valid(root_box):
+		return
+	var viewport_size := get_viewport_rect().size
+	if viewport_size.x < 1.0 or viewport_size.y < 1.0:
+		return
+	_wide_layout = viewport_size.x >= viewport_size.y * 1.10
+	var inset := 9 if _wide_layout else 12
+	for side in ["left", "right", "top", "bottom"]:
+		_safe_container.add_theme_constant_override("margin_" + side, inset)
+	root_box.add_theme_constant_override("separation", 3 if _wide_layout else 0)
+	if _wide_layout:
+		back_btn.custom_minimum_size.x = 100.0
+		_combat_title.text = "PROJECT NEXUS  //  COMBATE"
+		_combat_title.add_theme_font_size_override("font_size", UITheme.scale_font_size(25))
+		_combat_subtitle.show()
+		difficulty_btn.custom_minimum_size.x = 126.0
+		difficulty_btn.add_theme_font_size_override("font_size", UITheme.scale_font_size(16))
+		_turn_pill.custom_minimum_size.x = 118.0
+		turn_label.add_theme_font_size_override("font_size", UITheme.scale_font_size(20))
+		turn_sub_label.add_theme_font_size_override("font_size", UITheme.scale_font_size(14))
+		fx_btn.custom_minimum_size.x = 58.0
+		end_turn_btn.text = "FINALIZAR TURNO  ››"
+		var content_h := viewport_size.y - float(inset * 2)
+		var header_h := 56.0 if viewport_size.y >= 840.0 else 50.0
+		var commander_h := clampf(content_h * 0.135, 108.0, 150.0)
+		var board_h := clampf(content_h * 0.125, 102.0, 132.0)
+		var divider_h := 50.0 if viewport_size.y < 840.0 else 54.0
+		var hand_h := maxf(300.0, content_h - header_h - commander_h * 2.0 - board_h * 2.0 - divider_h - 12.0)
+		top_bar.custom_minimum_size.y = header_h
+		enemy_commander_panel.custom_minimum_size.y = commander_h
+		player_commander_panel.custom_minimum_size.y = commander_h
+		if enemy_commander_panel.has_method("set_display_scale"):
+			enemy_commander_panel.call("set_display_scale", clampf(commander_h / 124.0, 0.72, 1.22))
+		if player_commander_panel.has_method("set_display_scale"):
+			player_commander_panel.call("set_display_scale", clampf(commander_h / 124.0, 0.72, 1.22))
+		enemy_board_zone.custom_minimum_size.y = board_h
+		player_board_zone.custom_minimum_size.y = board_h
+		_divider_panel.custom_minimum_size.y = divider_h
+		_hand_panel.custom_minimum_size.y = hand_h
+		_hand_card_scale = 1.45 if viewport_size.y >= 800.0 else clampf((hand_h - 16.0) / 272.0, 0.92, 1.12)
+		_battlefield_unit_height = maxf(96.0, board_h - 12.0)
+		_deck_pile.custom_minimum_size.x = 92.0
+		_action_col.custom_minimum_size.x = 228.0
+		_action_col.alignment = BoxContainer.ALIGNMENT_CENTER
+		_energy_orb.custom_minimum_size.y = 56.0
+		end_turn_btn.custom_minimum_size = Vector2(0, 72)
+		for button in [restart_btn, log_btn, settings_btn]:
+			button.custom_minimum_size = Vector2(0, 46)
+			button.add_theme_font_size_override("font_size", UITheme.scale_font_size(17))
+		end_turn_btn.add_theme_font_size_override("font_size", UITheme.scale_font_size(24))
+		status_label.add_theme_font_size_override("font_size", UITheme.scale_font_size(19))
+		target_hint_label.add_theme_font_size_override("font_size", UITheme.scale_font_size(15))
+	else:
+		back_btn.custom_minimum_size.x = 84.0
+		_combat_title.text = "NEXUS // COMBATE"
+		_combat_title.add_theme_font_size_override("font_size", UITheme.scale_font_size(17))
+		_combat_subtitle.hide()
+		difficulty_btn.custom_minimum_size.x = 88.0
+		difficulty_btn.add_theme_font_size_override("font_size", UITheme.scale_font_size(12))
+		_turn_pill.custom_minimum_size.x = 88.0
+		turn_label.add_theme_font_size_override("font_size", UITheme.scale_font_size(16))
+		turn_sub_label.add_theme_font_size_override("font_size", UITheme.scale_font_size(12))
+		fx_btn.custom_minimum_size.x = 42.0
+		top_bar.custom_minimum_size.y = 54.0
+		enemy_commander_panel.custom_minimum_size.y = 129.0
+		player_commander_panel.custom_minimum_size.y = 129.0
+		if enemy_commander_panel.has_method("set_display_scale"):
+			enemy_commander_panel.call("set_display_scale", 1.0)
+		if player_commander_panel.has_method("set_display_scale"):
+			player_commander_panel.call("set_display_scale", 1.0)
+		enemy_board_zone.custom_minimum_size.y = 218.0
+		player_board_zone.custom_minimum_size.y = 218.0
+		_divider_panel.custom_minimum_size.y = 52.0
+		_hand_panel.custom_minimum_size.y = 385.0
+		_hand_card_scale = 1.37
+		_battlefield_unit_height = 180.0
+		_deck_pile.custom_minimum_size.x = 78.0
+		_action_col.custom_minimum_size.x = 126.0
+		_energy_orb.custom_minimum_size.y = 62.0
+		end_turn_btn.text = "FIN TURNO  ››"
+		end_turn_btn.custom_minimum_size = Vector2(126, 62)
+		for button in [restart_btn, log_btn, settings_btn]:
+			button.custom_minimum_size = Vector2(126, 48)
+			button.add_theme_font_size_override("font_size", UITheme.scale_font_size(13))
+		end_turn_btn.add_theme_font_size_override("font_size", UITheme.scale_font_size(15))
+		status_label.add_theme_font_size_override("font_size", UITheme.scale_font_size(15))
+		target_hint_label.add_theme_font_size_override("font_size", UITheme.scale_font_size(12))
+	if is_instance_valid(_enemy_deploy_field):
+		_enemy_deploy_field.queue_redraw()
+	if is_instance_valid(_player_deploy_field):
+		_player_deploy_field.queue_redraw()
+	_layout_enemy_board()
+	_layout_player_board()
 
 
 func _build_top_bar() -> void:
@@ -203,8 +316,8 @@ func _build_top_bar() -> void:
 	root_box.add_child(top_bar)
 
 	back_btn = Button.new()
-	back_btn.text = "‹ MENÚ"
-	back_btn.custom_minimum_size = Vector2(86, 54)
+	back_btn.text = "☰ MENÚ"
+	back_btn.custom_minimum_size = Vector2(100, 48)
 	back_btn.focus_mode = Control.FOCUS_NONE
 	UITheme.style_button(back_btn, "secondary")
 	back_btn.pressed.connect(_on_back)
@@ -215,17 +328,19 @@ func _build_top_bar() -> void:
 	title_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top_bar.add_child(title_box)
-	var title := UITheme.make_label("NEXUS // COMBATE", 22, UITheme.COLOR_TEXT, true)
-	title_box.add_child(title)
-	var subtitle := UITheme.make_label("Protocolo de confrontación orbital", 12, UITheme.COLOR_TEXT_DIM)
-	title_box.add_child(subtitle)
+	_combat_title = UITheme.make_label("PROJECT NEXUS  //  COMBATE", 25, UITheme.COLOR_TEXT, true)
+	_combat_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title_box.add_child(_combat_title)
+	_combat_subtitle = UITheme.make_label("PROTOCOLO DE CONFRONTACIÓN ORBITAL", 13, UITheme.COLOR_CYAN)
+	_combat_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title_box.add_child(_combat_subtitle)
 
 	difficulty_btn = OptionButton.new()
 	difficulty_btn.add_item("FÁCIL", 0)
 	difficulty_btn.add_item("NORMAL", 1)
 	difficulty_btn.add_item("DIFÍCIL", 2)
 	difficulty_btn.select(1)
-	difficulty_btn.custom_minimum_size = Vector2(112, 54)
+	difficulty_btn.custom_minimum_size = Vector2(126, 48)
 	difficulty_btn.focus_mode = Control.FOCUS_NONE
 	UITheme.style_option(difficulty_btn)
 	difficulty_btn.add_theme_font_size_override("font_size", UITheme.scale_font_size(16))
@@ -233,7 +348,9 @@ func _build_top_bar() -> void:
 	top_bar.add_child(difficulty_btn)
 
 	var turn_pill := PanelContainer.new()
-	var pill_style := UITheme.panel_style(Color(0.03, 0.08, 0.15, 0.9), UITheme.with_alpha(UITheme.COLOR_CYAN, 0.55), 11, 1)
+	_turn_pill = turn_pill
+	turn_pill.custom_minimum_size = Vector2(118, 0)
+	var pill_style := UITheme.angular_style(Color("061322"), UITheme.with_alpha(UITheme.COLOR_CYAN, 0.68), 10, 2, 0.08)
 	pill_style.content_margin_left = 10
 	pill_style.content_margin_right = 10
 	pill_style.content_margin_top = 3
@@ -243,10 +360,10 @@ func _build_top_bar() -> void:
 	var turn_box := VBoxContainer.new()
 	turn_box.add_theme_constant_override("separation", -4)
 	turn_pill.add_child(turn_box)
-	turn_label = UITheme.make_label("TURNO 1", 17, UITheme.COLOR_CYAN, true)
+	turn_label = UITheme.make_label("TURNO 1", 20, UITheme.COLOR_CYAN, true)
 	turn_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	turn_box.add_child(turn_label)
-	turn_sub_label = UITheme.make_label("TU TURNO", 11, UITheme.COLOR_TEXT_DIM)
+	turn_sub_label = UITheme.make_label("TU TURNO", 14, UITheme.COLOR_TEXT_DIM, true)
 	turn_sub_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	turn_box.add_child(turn_sub_label)
 
@@ -254,7 +371,7 @@ func _build_top_bar() -> void:
 	fx_btn.text = "FX"
 	fx_btn.toggle_mode = true
 	fx_btn.button_pressed = visual_fx_enabled
-	fx_btn.custom_minimum_size = Vector2(58, 54)
+	fx_btn.custom_minimum_size = Vector2(58, 48)
 	fx_btn.focus_mode = Control.FOCUS_NONE
 	fx_btn.tooltip_text = "Activar o desactivar efectos visuales"
 	UITheme.style_button(fx_btn, "secondary")
@@ -264,9 +381,9 @@ func _build_top_bar() -> void:
 
 func _build_commander_strip(is_player: bool) -> void:
 	var panel = CommanderPanelScript.new()
-	# Preserve room for the enlarged hand cards; the commander module's 104 px
-	# portrait plus its 16 px vertical insets still fits in this 129 px strip.
-	panel.custom_minimum_size = Vector2(0, 129)
+	# The framed portrait and single-line health rail remain visible at every
+	# viewport size; landscape mode applies a measured display scale below.
+	panel.custom_minimum_size = Vector2(0, 136)
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel.configure(_player_faction if is_player else _enemy_faction, is_player)
 	root_box.add_child(panel)
@@ -333,12 +450,12 @@ func _build_board_zone(is_player: bool) -> void:
 	zone.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	zone.custom_minimum_size = Vector2(0, 218)
 	var border_col := UITheme.with_alpha(UITheme.faction_color(_player_faction if is_player else _enemy_faction), 0.32)
-	zone.add_theme_stylebox_override("panel", UITheme.panel_style(Color(0.02, 0.05, 0.1, 0.52), border_col, 13, 1))
+	zone.add_theme_stylebox_override("panel", UITheme.panel_style(Color(0.02, 0.05, 0.1, 0.30), border_col, 9, 1, 6))
 	root_box.add_child(zone)
 
 	var margin := MarginContainer.new()
 	for side in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 8)
+		margin.add_theme_constant_override("margin_" + side, 7)
 	zone.add_child(margin)
 
 	var vbox := VBoxContainer.new()
@@ -348,11 +465,11 @@ func _build_board_zone(is_player: bool) -> void:
 	var header := HBoxContainer.new()
 	header.add_theme_constant_override("separation", 8)
 	vbox.add_child(header)
-	var label := UITheme.make_label("TU DESPLIEGUE" if is_player else "ZONA ENEMIGA", 12,
+	var label := UITheme.make_label("TU DESPLIEGUE" if is_player else "ZONA ENEMIGA", 16,
 		UITheme.faction_color(_player_faction if is_player else _enemy_faction), true)
 	header.add_child(label)
 	header.add_child(UITheme.make_hspacer())
-	var count_label := UITheme.make_label("0/5", 12, UITheme.COLOR_TEXT_FAINT)
+	var count_label := UITheme.make_label("0 / 5 PLATAFORMAS", 14, UITheme.COLOR_TEXT_FAINT, true)
 	header.add_child(count_label)
 
 	# Stack: holographic deployment pads behind the unit row, with the empty-state
@@ -366,7 +483,7 @@ func _build_board_zone(is_player: bool) -> void:
 
 	var board_scroll := ScrollContainer.new()
 	board_scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
-	board_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	board_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	board_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	UITheme.style_scroll(board_scroll)
 	stack.add_child(board_scroll)
@@ -374,7 +491,7 @@ func _build_board_zone(is_player: bool) -> void:
 	var content := Control.new()
 	content.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	content.custom_minimum_size = Vector2(DeployFieldScript.PAD_COUNT * 168.0, 0)
+	content.custom_minimum_size = Vector2.ZERO
 	board_scroll.add_child(content)
 
 	var field: Control = DeployFieldScript.new()
@@ -387,7 +504,7 @@ func _build_board_zone(is_player: bool) -> void:
 	board_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	content.add_child(board_box)
 
-	var empty := UITheme.make_label("Sin unidades desplegadas", 14, UITheme.COLOR_TEXT_FAINT)
+	var empty := UITheme.make_label("", 14, UITheme.COLOR_TEXT_FAINT)
 	empty.set_anchors_preset(Control.PRESET_FULL_RECT)
 	empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	empty.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -415,14 +532,15 @@ func _build_board_zone(is_player: bool) -> void:
 
 func _build_divider() -> void:
 	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", UITheme.panel_style(
-		Color(0.03, 0.09, 0.16, 0.82), UITheme.with_alpha(UITheme.COLOR_CYAN, 0.6), 10, 1))
+	_divider_panel = panel
+	panel.add_theme_stylebox_override("panel", UITheme.angular_style(
+		Color(0.02, 0.08, 0.14, 0.88), UITheme.with_alpha(UITheme.COLOR_CYAN, 0.72), 10, 2, 0.08))
 	root_box.add_child(panel)
 	var margin := MarginContainer.new()
 	margin.add_theme_constant_override("margin_left", 12)
 	margin.add_theme_constant_override("margin_right", 12)
-	margin.add_theme_constant_override("margin_top", 4)
-	margin.add_theme_constant_override("margin_bottom", 4)
+	margin.add_theme_constant_override("margin_top", 2)
+	margin.add_theme_constant_override("margin_bottom", 2)
 	panel.add_child(margin)
 	var vbox := VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 3)
@@ -431,11 +549,14 @@ func _build_divider() -> void:
 	line_top.color = UITheme.with_alpha(UITheme.COLOR_CYAN, 0.55)
 	line_top.custom_minimum_size = Vector2(0, 1)
 	vbox.add_child(line_top)
-	status_label = UITheme.make_label("Bienvenido a Project Nexus", 15, UITheme.COLOR_TEXT, true)
+	turn_state_label = UITheme.make_label("PARTIDA INICIADA", 24, UITheme.COLOR_CYAN, true)
+	turn_state_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vbox.add_child(turn_state_label)
+	status_label = UITheme.make_label("TU TURNO", 17, UITheme.COLOR_TEXT, true)
 	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vbox.add_child(status_label)
-	target_hint_label = UITheme.make_label("Selecciona una carta o una unidad.", 12, UITheme.COLOR_CYAN)
+	target_hint_label = UITheme.make_label("Selecciona una carta o unidad para actuar.", 13, UITheme.COLOR_TEXT)
 	target_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	target_hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vbox.add_child(target_hint_label)
@@ -447,9 +568,10 @@ func _build_divider() -> void:
 
 func _build_hand_area() -> void:
 	var panel := PanelContainer.new()
+	_hand_panel = panel
 	panel.custom_minimum_size = Vector2(0, 385)
 	panel.add_theme_stylebox_override("panel", UITheme.panel_style(
-		Color(0.03, 0.06, 0.12, 0.86), UITheme.with_alpha(UITheme.COLOR_CYAN, 0.35), 14, 1, 6))
+		Color("06111f", 0.94), UITheme.with_alpha(UITheme.COLOR_CYAN, 0.68), 14, 2, 12))
 	root_box.add_child(panel)
 	var margin := MarginContainer.new()
 	for side in ["left", "right"]:
@@ -464,9 +586,10 @@ func _build_hand_area() -> void:
 
 	# Draw pile
 	var pile := PanelContainer.new()
+	_deck_pile = pile
 	pile.custom_minimum_size = Vector2(78, 0)
 	pile.add_theme_stylebox_override("panel", UITheme.panel_style(
-		Color(0.01, 0.03, 0.07, 0.9), UITheme.with_alpha(UITheme.COLOR_VIOLET, 0.5), 11, 1))
+		Color("07101e", 0.96), UITheme.with_alpha(UITheme.COLOR_VIOLET, 0.68), 12, 2, 8))
 	row.add_child(pile)
 	var pile_v := VBoxContainer.new()
 	pile_v.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -506,11 +629,13 @@ func _build_hand_area() -> void:
 
 	# End turn column
 	var action_col := VBoxContainer.new()
+	_action_col = action_col
 	action_col.custom_minimum_size = Vector2(156, 0)
 	action_col.add_theme_constant_override("separation", 5)
 	row.add_child(action_col)
 
 	var orb := PanelContainer.new()
+	_energy_orb = orb
 	orb.custom_minimum_size = Vector2(0, 62)
 	var orb_style := UITheme.panel_style(Color(0.02, 0.08, 0.16, 0.95), UITheme.with_alpha(UITheme.COLOR_CYAN, 0.8), 12, 2, 8)
 	orb.add_theme_stylebox_override("panel", orb_style)
@@ -529,28 +654,28 @@ func _build_hand_area() -> void:
 	orb_box.add_child(orb_l)
 
 	end_turn_btn = Button.new()
-	end_turn_btn.text = "FIN DE TURNO"
+	end_turn_btn.text = "FINALIZAR TURNO  ››"
 	end_turn_btn.custom_minimum_size = Vector2(156, 66)
-	end_turn_btn.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	end_turn_btn.size_flags_vertical = Control.SIZE_FILL
 	end_turn_btn.focus_mode = Control.FOCUS_NONE
-	end_turn_btn.add_theme_font_size_override("font_size", UITheme.scale_font_size(19))
+	end_turn_btn.add_theme_font_size_override("font_size", UITheme.scale_font_size(24))
 	UITheme.style_button(end_turn_btn, "primary")
 	end_turn_btn.pressed.connect(_on_end_turn)
 	action_col.add_child(end_turn_btn)
 
-	var menu_btn := Button.new()
-	menu_btn.text = "REINICIAR"
-	menu_btn.custom_minimum_size = Vector2(156, 48)
-	menu_btn.focus_mode = Control.FOCUS_NONE
-	UITheme.style_button(menu_btn, "secondary")
-	menu_btn.add_theme_font_size_override("font_size", UITheme.scale_font_size(14))
-	menu_btn.pressed.connect(_confirm_restart_match)
-	action_col.add_child(menu_btn)
+	restart_btn = Button.new()
+	restart_btn.text = "↻  REINICIAR"
+	restart_btn.custom_minimum_size = Vector2(156, 48)
+	restart_btn.focus_mode = Control.FOCUS_NONE
+	UITheme.style_button(restart_btn, "secondary")
+	restart_btn.add_theme_font_size_override("font_size", UITheme.scale_font_size(14))
+	restart_btn.pressed.connect(_confirm_restart_match)
+	action_col.add_child(restart_btn)
 
 	# Secondary actions live in the hand column: the footer row is removed so
 	# the 720x1280 portrait layout fits even when both boards are full.
 	log_btn = Button.new()
-	log_btn.text = "REGISTRO"
+	log_btn.text = "▤  REGISTRO"
 	log_btn.custom_minimum_size = Vector2(156, 48)
 	log_btn.focus_mode = Control.FOCUS_NONE
 	UITheme.style_button(log_btn, "secondary")
@@ -559,7 +684,7 @@ func _build_hand_area() -> void:
 	action_col.add_child(log_btn)
 
 	settings_btn = Button.new()
-	settings_btn.text = "AJUSTES"
+	settings_btn.text = "⚙  AJUSTES"
 	settings_btn.custom_minimum_size = Vector2(156, 48)
 	settings_btn.focus_mode = Control.FOCUS_NONE
 	UITheme.style_button(settings_btn, "secondary")
@@ -788,6 +913,8 @@ func _update_ui() -> void:
 	var player_turn: bool = engine.state.current_player_index == 0
 	turn_sub_label.text = "TU TURNO" if player_turn else "TURNO ENEMIGO"
 	turn_sub_label.add_theme_color_override("font_color", UITheme.COLOR_CYAN if player_turn else UITheme.COLOR_RED)
+	turn_state_label.text = "TU TURNO" if player_turn else "TURNO ENEMIGO"
+	turn_state_label.add_theme_color_override("font_color", UITheme.COLOR_CYAN if player_turn else UITheme.COLOR_RED)
 
 	_update_commander(true, p0)
 	_update_commander(false, p1)
@@ -866,9 +993,7 @@ func _render_hand() -> void:
 	for i in range(p0.hand.size()):
 		var card: Dictionary = p0.hand[i]
 		var cv = CardViewScene.instantiate()
-		# The refreshed 272 px card base keeps a 1.37× hand card slightly larger
-		# than the former 246 px/1.5× card while preserving the portrait fit.
-		cv.set_ui_scale(1.37)
+		cv.set_ui_scale(_hand_card_scale)
 		cv.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		cv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		player_hand_box.add_child(cv)
@@ -906,7 +1031,7 @@ func _render_boards() -> void:
 		uv.inspect_requested.connect(_open_card_view)
 		enemy_board_box.add_child(uv)
 		_enemy_views.append(uv)
-	enemy_board_count.text = "%d/5" % p1.board.size()
+	enemy_board_count.text = "%d / 5 PLATAFORMAS" % p1.board.size()
 
 	var p0 = engine.state.players[0]
 	player_board_empty.visible = p0.board.is_empty()
@@ -917,7 +1042,7 @@ func _render_boards() -> void:
 		uv2.inspect_requested.connect(_open_card_view)
 		player_board_box.add_child(uv2)
 		_player_views.append(uv2)
-	player_board_count.text = "%d/5" % p0.board.size()
+	player_board_count.text = "%d / 5 PLATAFORMAS" % p0.board.size()
 
 	_layout_enemy_board()
 	_layout_player_board()
@@ -938,7 +1063,8 @@ func _layout_board_units(box: Control, views: Array) -> void:
 	var content := box.get_parent() as Control
 	var scroll := content.get_parent() as ScrollContainer if content != null else null
 	if scroll != null and content != null:
-		var target_w := maxf(scroll.size.x, DeployFieldScript.PAD_COUNT * 168.0)
+		var target_w := minf(maxf(scroll.size.x, 1.0),
+			maxf(1.0, get_viewport_rect().size.x - 24.0))
 		content.custom_minimum_size.x = target_w
 		content.size = Vector2(target_w, scroll.size.y)
 		box.size = content.size
@@ -952,6 +1078,9 @@ func _layout_board_units(box: Control, views: Array) -> void:
 		if v == null or not is_instance_valid(v):
 			continue
 		var uv := v as Control
+		if uv.has_method("set_battlefield_size"):
+			uv.call("set_battlefield_size", minf(160.0, slot_w - 12.0),
+				minf(_battlefield_unit_height, maxf(90.0, h - 4.0)))
 		var card_size := uv.get_combined_minimum_size()
 		if card_size.x <= 0.0 or card_size.y <= 0.0:
 			card_size = uv.custom_minimum_size
@@ -961,6 +1090,8 @@ func _layout_board_units(box: Control, views: Array) -> void:
 
 
 func _apply_highlights() -> void:
+	var player_pad_targets: Array[int] = []
+	var enemy_pad_targets: Array[int] = []
 	for v in _player_views:
 		if is_instance_valid(v):
 			v.set_selected(v.board_index == selected_attacker_index)
@@ -974,16 +1105,21 @@ func _apply_highlights() -> void:
 	_set_commander_targetable(false, false)
 
 	if engine == null or engine.state.is_ended():
+		_sync_deploy_field_states(player_pad_targets, enemy_pad_targets)
 		return
 
 	if selected_attacker_index >= 0:
+		player_pad_targets.append(selected_attacker_index)
 		for v in _enemy_views:
 			if is_instance_valid(v):
 				v.set_targetable(true)
+				enemy_pad_targets.append(v.board_index)
 		_set_commander_targetable(false, true)
+		_sync_deploy_field_states(player_pad_targets, enemy_pad_targets)
 		return
 
 	if selected_hand_index < 0 or selected_hand_index >= engine.state.players[0].hand.size():
+		_sync_deploy_field_states(player_pad_targets, enemy_pad_targets)
 		return
 	var card: Dictionary = engine.state.players[0].hand[selected_hand_index]
 	var spec := _selected_target_spec(card)
@@ -992,6 +1128,7 @@ func _apply_highlights() -> void:
 			for v in _enemy_views:
 				if is_instance_valid(v):
 					v.set_targetable(true)
+					enemy_pad_targets.append(v.board_index)
 			if spec == "enemy_unit_or_commander":
 				_set_commander_targetable(false, true)
 		"enemy_commander":
@@ -1000,10 +1137,21 @@ func _apply_highlights() -> void:
 			for v in _player_views:
 				if is_instance_valid(v):
 					v.set_targetable(true)
+					player_pad_targets.append(v.board_index)
 			if spec == "friendly_unit_or_commander":
 				_set_commander_targetable(true, true)
 		"friendly_commander":
 			_set_commander_targetable(true, true)
+	_sync_deploy_field_states(player_pad_targets, enemy_pad_targets)
+
+
+func _sync_deploy_field_states(player_targets: Array[int], enemy_targets: Array[int]) -> void:
+	if _player_deploy_field != null and is_instance_valid(_player_deploy_field):
+		_player_deploy_field.set_slot_states(engine.state.players[0].board.size() if engine != null else 0,
+			selected_attacker_index, player_targets)
+	if _enemy_deploy_field != null and is_instance_valid(_enemy_deploy_field):
+		_enemy_deploy_field.set_slot_states(engine.state.players[1].board.size() if engine != null else 0,
+			-1, enemy_targets)
 
 
 func _set_commander_targetable(is_player: bool, targetable: bool) -> void:

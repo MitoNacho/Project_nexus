@@ -1,5 +1,20 @@
 # Test Report — Project Nexus
 
+## Interfaz de combate orbital y texto de cartas — 2026-12-16
+
+| Check | Result | Evidence |
+|---|---|---|
+| Full GDScript regression | **PASS — 660 passed, 0 failed** | `game/tests/run_tests.gd`; all 50 card descriptions audited, fixed card footprint, no clipping flags, hand bounds on portrait/desktop |
+| UI interaction flow | **PASS — 17 passed, 0 failed** | `game/tools_ui_flow_check.gd` |
+| Responsive/touch layout | **PASS — 0 issues** | `game/tools_layout_audit.gd`; 720×1280, 874×1280, 1080×1280 |
+| Python simulation suite | **PASS — 12 passed, 0 failed** | `C:\Python314\python.exe -m tools.run_sim_tests` |
+| Runtime combat capture | **PASS** | Godot desktop 1600×900 and portrait 720×1280; start, full hand, deployed units, target/attack/effect, enemy turn, victory and defeat |
+| Screenshot regression checks | **PASS — 19 baseline checks** | `python -m tools.verify_screenshots`; new combat captures visually reviewed |
+
+The reference image was not loaded at runtime. The battlefield uses the original
+`game/assets/backgrounds/arena_orbit.svg`; gameplay state still comes from the
+existing combat engine. No physical Android device was available.
+
 ## Geometría de carta y editor de mazos — 2026-12-15
 
 | Check | Result | Evidence |

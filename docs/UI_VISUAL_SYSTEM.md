@@ -199,6 +199,24 @@ reference capture.
 
 These checks do not replace a human playtest on a physical Android device.
 
+## Orbital combat HUD (Phase 15.4)
+
+`combat_ui.gd` remains a presentation layer over the existing combat engine.
+The original `game/assets/backgrounds/arena_orbit.svg` supplies the orbital
+station, planet, and metal deck environment; layered controls add faction
+commander frames, health/shield/energy readouts, a central turn indicator, and
+exactly five deployment platforms per side. `DeployField` draws each platform
+and lights the selected or targetable slot. Landscape and portrait layouts
+adapt hand scale and controls while keeping all five pads and hand cards inside
+their visible panels. `UnitView` continues to show unit stats on the battlefield.
+
+Card rules copy uses font-measured wrapping and a separate `DescriptionInk`
+renderer over the rules panel. Its available height grows at the expense of
+art height without changing the card's outer dimensions. The capture runner
+supports `--combat-redesign` and `--combat-redesign-portrait`; examples live in
+`tools/screenshots/combat_redesign_combat_start.png` and
+`tools/screenshots/combat_redesign_portrait_combat_start.png`.
+
 ## Visual references
 
 `docs/reference/` holds style references supplied by the project owner (screen

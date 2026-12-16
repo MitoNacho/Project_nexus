@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <defs>
+    <linearGradient id="space" x1="0" y1="0" x2="0.16" y2="1">
+      <stop offset="0" stop-color="#020612"/>
+      <stop offset="0.47" stop-color="#06172a"/>
+      <stop offset="0.76" stop-color="#08111f"/>
+      <stop offset="1" stop-color="#030711"/>
+    </linearGradient>
+    <radialGradient id="planet" cx="45%" cy="34%" r="72%">
+      <stop offset="0" stop-color="#3a8ca8"/>
+      <stop offset="0.38" stop-color="#1a5270"/>
+      <stop offset="0.78" stop-color="#10253f"/>
+      <stop offset="1" stop-color="#050d1c"/>
+    </radialGradient>
+    <radialGradient id="planetLight" cx="28%" cy="28%" r="65%">
+      <stop offset="0" stop-color="#76e9ff" stop-opacity=".42"/>
+      <stop offset="1" stop-color="#3bcfff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="atmosphere" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#2ecfff" stop-opacity="0"/>
+      <stop offset=".48" stop-color="#79f0ff" stop-opacity=".82"/>
+      <stop offset="1" stop-color="#238fe0" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="deck" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#172b3b" stop-opacity=".65"/>
+      <stop offset=".18" stop-color="#102031" stop-opacity=".90"/>
+      <stop offset="1" stop-color="#050b16"/>
+    </linearGradient>
+    <linearGradient id="steel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#57768a"/>
+      <stop offset=".18" stop-color="#263e50"/>
+      <stop offset=".55" stop-color="#101e2d"/>
+      <stop offset="1" stop-color="#070d18"/>
+    </linearGradient>
+    <pattern id="deckMarks" width="144" height="72" patternUnits="userSpaceOnUse">
+      <path d="M0 0H144M0 36H144M0 72H144M72 0V36M24 36V72" fill="none" stroke="#80c7dc" stroke-opacity=".10" stroke-width="2"/>
+      <path d="M5 5h20m94 26h20M50 46h16" fill="none" stroke="#b6ddec" stroke-opacity=".12" stroke-width="2"/>
+    </pattern>
+    <pattern id="hullGrid" width="48" height="32" patternUnits="userSpaceOnUse">
+      <path d="M0 0H48M0 0V32" fill="none" stroke="#80b1c8" stroke-opacity=".12" stroke-width="1"/>
+      <circle cx="5" cy="5" r="1.5" fill="#b1d9e7" fill-opacity=".38"/>
+    </pattern>
+  </defs>
+
+  <rect width="1920" height="1080" fill="url(#space)"/>
+  <ellipse cx="880" cy="430" rx="760" ry="400" fill="#17547c" opacity=".14"/>
+  <ellipse cx="1300" cy="380" rx="520" ry="320" fill="#2a2a82" opacity=".10"/>
+
+  <!-- Deep space stars -->
+  <g fill="#d7f5ff">
+    <circle cx="92" cy="88" r="2" opacity=".8"/><circle cx="196" cy="233" r="1.5" opacity=".56"/>
+    <circle cx="294" cy="104" r="2.4" opacity=".7"/><circle cx="413" cy="181" r="1.2" opacity=".55"/>
+    <circle cx="552" cy="72" r="1.7" opacity=".82"/><circle cx="708" cy="190" r="1.4" opacity=".64"/>
+    <circle cx="812" cy="103" r="2.2" opacity=".58"/><circle cx="1034" cy="80" r="1.4" opacity=".82"/>
+    <circle cx="1203" cy="142" r="2" opacity=".62"/><circle cx="1397" cy="70" r="1.5" opacity=".72"/>
+    <circle cx="1578" cy="188" r="2" opacity=".65"/><circle cx="1716" cy="91" r="1.3" opacity=".9"/>
+    <circle cx="1820" cy="225" r="2.1" opacity=".68"/><circle cx="84" cy="368" r="1.3" opacity=".62"/>
+    <circle cx="340" cy="330" r="1.8" opacity=".7"/><circle cx="615" cy="276" r="1.4" opacity=".62"/>
+    <circle cx="1495" cy="326" r="1.7" opacity=".75"/><circle cx="1772" cy="390" r="1.4" opacity=".5"/>
+  </g>
+  <g stroke="#8edcff" stroke-opacity=".22" stroke-width="1">
+    <path d="M134 88h28m-14-14v28M774 103h22m-11-11v22M1689 90h30m-15-15v30"/>
+    <path d="M296 104h18m-9-9v18M1203 142h22m-11-11v22" opacity=".62"/>
+  </g>
+
+  <!-- Planet and atmospheric horizon -->
+  <circle cx="1044" cy="570" r="402" fill="#17c8ff" opacity=".10"/>
+  <circle cx="1044" cy="570" r="388" fill="url(#planet)" stroke="#5bdfff" stroke-opacity=".56" stroke-width="5"/>
+  <circle cx="1044" cy="570" r="382" fill="url(#planetLight)"/>
+  <path d="M665 458c98-172 292-275 494-236 130 25 216 96 272 191" fill="none" stroke="url(#atmosphere)" stroke-width="17" opacity=".8"/>
+  <path d="M678 455c111-154 273-235 446-215 133 15 235 85 295 173" fill="none" stroke="#b4f7ff" stroke-opacity=".36" stroke-width="3"/>
+  <g fill="none" stroke="#a0e8ff" stroke-opacity=".12">
+    <path d="M721 560c93-42 193-52 300-30 99 20 191 14 279-21" stroke-width="14"/>
+    <path d="M719 666c126-42 235-41 345 3 80 32 157 39 230 20" stroke-width="9"/>
+    <path d="M808 748c130-21 221 16 325 47 66 20 126 21 180 2" stroke-width="7"/>
+  </g>
+  <g fill="#b9efff" opacity=".14">
+    <path d="M754 512l58-33 38 7-20 21-48 18zM934 395l72-28 29 18-51 26-67 3zM1112 639l54-28 49 14-22 26-70 11zM885 724l53-23 36 15-24 23-58 5zM1244 482l53-17 42 21-30 17-64 4z"/>
+  </g>
+  <ellipse cx="1044" cy="570" rx="430" ry="150" fill="none" stroke="#53d8ff" stroke-opacity=".18" stroke-width="2" transform="rotate(-10 1044 570)"/>
+
+  <!-- Distant orbital station and flanking superstructure -->
+  <g fill="url(#steel)" stroke="#6fb9d7" stroke-opacity=".38" stroke-width="3">
+    <path d="M0 270h188l40 38v274H0z"/>
+    <path d="M1920 205h-210l-44 50v326h254z"/>
+    <path d="M0 344h258v34H0zM0 466h228v22H0z" fill="#081522"/>
+    <path d="M1920 296h-296v38h296zM1920 447h-270v26h270z" fill="#081522"/>
+    <path d="M116 170h28v365h-28zM174 212h18v323h-18z"/>
+    <path d="M1764 132h35v411h-35zM1707 184h22v359h-22z"/>
+    <path d="M474 253l146-48 140 21 58 24v24H474z"/>
+    <path d="M1120 237l146-38 170 20 80 31v24h-396z"/>
+  </g>
+  <g fill="url(#hullGrid)" opacity=".65">
+    <path d="M0 270h188l40 38v274H0zM1920 205h-210l-44 50v326h254z"/>
+    <path d="M474 253l146-48 140 21 58 24v24H474zM1120 237l146-38 170 20 80 31v24h-396z"/>
+  </g>
+  <g stroke="#39d7ff" stroke-width="4" opacity=".78">
+    <path d="M0 351h248M0 479h220M1920 303h-287M1920 460h-260"/>
+    <path d="M118 228h25m-25 28h25m-25 28h25m-25 28h25m-25 28h25m-25 28h25m-25 28h25m-25 28h25"/>
+    <path d="M1768 196h27m-27 31h27m-27 31h27m-27 31h27m-27 31h27m-27 31h27m-27 31h27m-27 31h27"/>
+  </g>
+  <g fill="#ffb34e" opacity=".78">
+    <rect x="226" y="355" width="8" height="22"/><rect x="216" y="466" width="7" height="15"/>
+    <rect x="1684" y="307" width="8" height="25"/><rect x="1649" y="450" width="7" height="17"/>
+  </g>
+  <g fill="#07111e" stroke="#6aa6c0" stroke-opacity=".38" stroke-width="3">
+    <path d="M560 294l45-37 25-2 37 39-12 9H571z"/>
+    <path d="M1280 298l38-39 24-2 46 37-12 11h-86z"/>
+    <path d="M250 315l26-18 17 2 24 20-10 8h-50z"/>
+    <path d="M1596 325l22-18 18 2 27 21-9 8h-48z"/>
+  </g>
+
+  <!-- Raised orbital deck with perspective plating -->
+  <path d="M0 606L540 500h840l540 106v474H0z" fill="url(#deck)"/>
+  <path d="M0 606L540 500h840l540 106v474H0z" fill="url(#deckMarks)" opacity=".8"/>
+  <path d="M0 606L540 500h840l540 106" fill="none" stroke="#8cd8ee" stroke-opacity=".55" stroke-width="5"/>
+  <path d="M0 620L540 516h840l540 104" fill="none" stroke="#32c8f2" stroke-opacity=".34" stroke-width="3"/>
+  <path d="M0 700h1920M0 790h1920M0 894h1920M0 1008h1920" stroke="#83bdd0" stroke-opacity=".20" stroke-width="3"/>
+  <g stroke="#8dcde0" stroke-opacity=".18" stroke-width="3">
+    <path d="M132 1080l216-462M368 1080l245-500M620 1080l184-500M884 1080l76-500M1040 1080l-76-500M1300 1080l-184-500M1552 1080l-245-500M1788 1080l-216-462"/>
+    <path d="M0 653l540-103M1920 653l-540-103M0 742l540-160M1920 742l-540-160"/>
+  </g>
+  <g fill="#101f30" stroke="#86b9cc" stroke-opacity=".32" stroke-width="3">
+    <path d="M0 606l250-49v47L0 656zM1920 606l-250-49v47l250 52z"/>
+    <path d="M0 856l386-148v40L0 904zM1920 856l-386-148v40l386 156z"/>
+  </g>
+  <path d="M0 610h1920" stroke="#2edcff" stroke-opacity=".55" stroke-width="2"/>
+  <path d="M0 1034h1920" stroke="#35b8e3" stroke-opacity=".18" stroke-width="3"/>
+</svg>

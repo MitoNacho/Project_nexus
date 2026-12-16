@@ -1221,6 +1221,32 @@ func _test_phase13_ui_presentation() -> void:
 		expanded_view.queue_free()
 		await create_timer(0.01).timeout
 
+	# Longest catalogue rules used to clip when Label's fixed four-line cap was
+	# combined with an optimistic width estimate. Audit all live card copy using
+	# the actual rendered width of the reusable CardView.
+	var copy_audit_view: Control = cv_scene.instantiate()
+	get_root().add_child(copy_audit_view)
+	await create_timer(0.02).timeout
+	copy_audit_view.set_ui_scale(1.0)
+	copy_audit_view.size = Vector2(176.0, 272.0)
+	var copy_label: Label = copy_audit_view.get("_ability_label")
+	var description_ink: Control = copy_audit_view.get("_description_overlay")
+	for catalog_card_any in db.get_all_cards():
+		var catalog_card: Dictionary = catalog_card_any
+		copy_audit_view.set_card(catalog_card)
+		await process_frame
+		_assert_true(copy_label != null and not copy_label.clip_text
+			and copy_label.max_lines_visible == 0,
+			"card rules do not use a fixed clipping limit (%s)" % catalog_card.get("id", ""))
+		if copy_label != null:
+			_assert_true(copy_label.get_line_count() <= int(copy_audit_view.get("_ability_lines")),
+				"card rules panel reserves measured lines (%s)" % catalog_card.get("id", ""))
+		_assert_true(description_ink != null and description_ink.get("copy") == copy_label.text
+			and description_ink.clip_contents and description_ink.size.x > 0.0,
+			"card renderer draws the complete rules copy inside its panel (%s)" % catalog_card.get("id", ""))
+	copy_audit_view.queue_free()
+	await create_timer(0.01).timeout
+
 	# Every button variant resolves a complete stylebox palette.
 	var btn := Button.new()
 	get_root().add_child(btn)
@@ -1293,6 +1319,11 @@ func _test_phase13_visual_depth() -> void:
 	get_root().add_child(field)
 	field.configure("XENOS", false)
 	_assert_eq(str(field.faction), "XENOS", "deploy field adopts the enemy faction")
+	field.set_slot_states(3, 1, [2])
+	_assert_eq(field.occupied_count, 3, "deployment deck tracks occupied platforms")
+	_assert_eq(field.selected_slot, 1, "selected unit illuminates its own platform")
+	_assert_true(field.target_slots.has(2), "valid attack target illuminates its platform")
+	_assert_eq(DeployFieldScript.PAD_COUNT, 5, "combat field retains exactly five platforms")
 	field.set_motion_enabled(false)
 	_assert_true(not field.is_processing(),
 		"deploy field stops ambient motion when disabled")
@@ -1543,6 +1574,30 @@ func _test_phase15_portrait_layout() -> void:
 		"combat hand keeps a usable height (%.0f px)" % combat.hand_scroll.size.y)
 	_assert_true(combat.hand_scroll.size.x >= 300.0,
 		"combat hand keeps a usable width (%.0f px)" % combat.hand_scroll.size.x)
+	var portrait_hand_rect: Rect2 = combat._hand_panel.get_global_rect()
+	var portrait_cards_fit := true
+	for card_view in combat._hand_views:
+		var card_rect: Rect2 = (card_view as Control).get_global_rect()
+		portrait_cards_fit = portrait_cards_fit and card_rect.position.y >= portrait_hand_rect.position.y \
+			and card_rect.end.y <= portrait_hand_rect.end.y + 1.0
+	_assert_true(portrait_cards_fit, "portrait hand cards stay fully inside the hand panel")
+	get_root().size = Vector2i(1600, 900)
+	await create_timer(0.15).timeout
+	var desktop_combat_rect: Rect2 = combat.root_box.get_global_rect()
+	_assert_true(combat._wide_layout, "combat switches to its landscape composition on desktop")
+	_assert_true(desktop_combat_rect.size.x >= 1500.0,
+		"desktop combat uses the full expanded viewport width")
+	_assert_true(combat.hand_scroll.size.y >= 200.0 and combat._hand_card_scale >= 0.78,
+		"desktop hand keeps full readable card faces")
+	var desktop_hand_rect: Rect2 = combat._hand_panel.get_global_rect()
+	var desktop_cards_fit := true
+	for card_view in combat._hand_views:
+		var card_rect: Rect2 = (card_view as Control).get_global_rect()
+		desktop_cards_fit = desktop_cards_fit and card_rect.position.y >= desktop_hand_rect.position.y \
+			and card_rect.end.y <= desktop_hand_rect.end.y + 1.0
+	_assert_true(desktop_cards_fit, "desktop hand cards stay fully inside the hand panel")
+	get_root().size = Vector2i(720, 1280)
+	await create_timer(0.1).timeout
 
 	# End-turn availability and restart confirmation.
 	_assert_true(not combat.end_turn_btn.disabled,

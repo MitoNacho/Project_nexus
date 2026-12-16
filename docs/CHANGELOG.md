@@ -1,5 +1,14 @@
 ﻿# CHANGELOG — Project Nexus
 
+## [2026-12-16] - Interfaz orbital de combate y texto de cartas
+### Changed
+- Rediseñados los módulos de comandantes, el indicador de turno, las plataformas de despliegue, las cartas de mano y los controles en una composición cinematográfica adaptable. Las cinco posiciones por bando caben en móvil y se iluminan al seleccionar o apuntar.
+- Recurso ambiental original `game/assets/backgrounds/arena_orbit.svg`; la imagen de referencia del propietario permanece solo como referencia y no se usa como fondo.
+- El texto de reglas se mide con el ancho real, conserva el tamaño exterior de carta y reduce la imagen cuando necesita más líneas. Un renderizador de texto dedicado asegura que la descripción se dibuje sobre la carta.
+### Validation
+- Godot: 660 passed; UI flow: 17 passed; responsive audit: 0 issues en 720×1280, 874×1280 y 1080×1280. Python simulations: 12 passed. Capturas reales de combate revisadas en 1600×900 y 720×1280.
+- Sin cambios a reglas, IA, estadísticas, costes, economía ni guardado.
+
 ## [2026-12-15] - Geometría de carta y editor de mazos
 ### Fixed
 - Todas las cartas conservan el mismo tamaño exterior. El panel de reglas gana altura cuando hay más líneas y la ilustración se reduce dentro de un mínimo; los nombres largos caben en la cabecera en hasta dos líneas.

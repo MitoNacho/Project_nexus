@@ -19,8 +19,20 @@ const ABILITY_FONT_SIZE := 14
 const CHIP_ICON_SIZE := 15.0
 const BASE_ART_HEIGHT := 109.0
 const BASE_ABILITY_HEIGHT := 54.0
-const MIN_ART_HEIGHT := 64.0
-const MAX_ABILITY_LINES := 4
+const MIN_ART_HEIGHT := 48.0
+const MIN_ABILITY_FONT_SIZE := 10
+
+class DescriptionInk extends Control:
+	var copy: String = ""
+	var face: Font
+	var font_size: int = 12
+	var ink: Color = Color("dce8f8")
+
+	func _draw() -> void:
+		if copy.is_empty() or face == null:
+			return
+		face.draw_multiline_string(get_canvas_item(), Vector2(0, face.get_ascent(font_size)), copy,
+			HORIZONTAL_ALIGNMENT_LEFT, size.x, font_size, -1, ink)
 
 var card_index: int = -1
 var card_data: Dictionary = {}
@@ -59,6 +71,7 @@ var _ability_panel: PanelContainer
 var _ability_header: Label
 var _ability_body_holder: Control
 var _ability_label: Label
+var _description_overlay: DescriptionInk
 var _footer: HBoxContainer
 var _atk_chip: PanelContainer
 var _hp_chip: PanelContainer
@@ -202,17 +215,21 @@ func _build() -> void:
 
 	_ability_panel = PanelContainer.new()
 	_ability_panel.custom_minimum_size = Vector2(0, 43)
+	_ability_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_ability_panel.add_theme_stylebox_override("panel", UITheme.panel_style(
 		Color("07111d"), Color("53687d"), 4, 1))
 	_vbox.add_child(_ability_panel)
 	var ability_margin := MarginContainer.new()
+	ability_margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for side in ["left", "right", "top", "bottom"]:
 		ability_margin.add_theme_constant_override("margin_" + side, 4)
 	_ability_panel.add_child(ability_margin)
 	var ability_content := VBoxContainer.new()
+	ability_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ability_content.add_theme_constant_override("separation", 0)
 	ability_margin.add_child(ability_content)
 	var ability_header_row := HBoxContainer.new()
+	ability_header_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ability_header_row.add_theme_constant_override("separation", 4)
 	ability_content.add_child(ability_header_row)
 	ability_header_row.add_child(UITheme.make_icon(UITheme.icon_path("spark"), 10))
@@ -224,14 +241,27 @@ func _build() -> void:
 	_ability_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 	_ability_label.add_theme_constant_override("outline_size", 1)
 	_ability_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_ability_label.max_lines_visible = 2
+	_ability_label.max_lines_visible = 0
 	_ability_label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	_ability_label.clip_text = true
-	_ability_body_holder = Control.new()
-	_ability_body_holder.custom_minimum_size.y = ABILITY_FONT_SIZE * 2
-	ability_content.add_child(_ability_body_holder)
-	_ability_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_ability_body_holder.add_child(_ability_label)
+	_ability_label.clip_text = false
+	_ability_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_ability_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_ability_label.z_index = 5
+	_ability_label.custom_minimum_size.y = ABILITY_FONT_SIZE * 2
+	_ability_body_holder = _ability_label
+	_ability_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	_ability_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ability_label.z_index = 20
+	# Keep Label's accessible text/line metrics; DescriptionInk paints it above
+	# the panel after Godot's nested container clips have been applied.
+	_ability_label.hide()
+	add_child(_ability_label)
+	_description_overlay = DescriptionInk.new()
+	_description_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_description_overlay.clip_contents = true
+	_description_overlay.z_index = 21
+	_description_overlay.face = UITheme.font_regular()
+	add_child(_description_overlay)
 
 	_footer = HBoxContainer.new()
 	_footer.add_theme_constant_override("separation", 4)
@@ -345,6 +375,8 @@ func set_card(data: Dictionary, index: int = -1) -> void:
 	if _ability_label.text == "":
 		_ability_label.text = "Sin efecto adicional."
 	_ability_label.add_theme_color_override("font_color", TEXT_ABILITY_COLOR)
+	_description_overlay.copy = _ability_label.text
+	_description_overlay.ink = TEXT_ABILITY_COLOR
 
 	var art_path := UITheme.art_path_for_card(data)
 	if ResourceLoader.exists(art_path):
@@ -417,7 +449,7 @@ func _apply_scale() -> void:
 	_ability_panel.custom_minimum_size = Vector2(0, BASE_ABILITY_HEIGHT * s)
 	_ability_header.add_theme_font_size_override("font_size", maxi(7, UITheme.scale_font_size(int(8 * s))))
 	_ability_label.add_theme_font_size_override("font_size", maxi(10, UITheme.scale_font_size(int(ABILITY_FONT_SIZE * s))))
-	_ability_label.max_lines_visible = _ability_lines
+	_ability_label.max_lines_visible = 0
 	_footer.custom_minimum_size = Vector2(0, 30 * s)
 	_atk_label.add_theme_font_size_override("font_size", maxi(10, UITheme.scale_font_size(int(17 * s))))
 	_hp_label.add_theme_font_size_override("font_size", maxi(10, UITheme.scale_font_size(int(17 * s))))
@@ -445,20 +477,47 @@ func _refresh_content_geometry() -> void:
 		return
 	var s := _scale
 	var body_text := _ability_label.text.strip_edges()
-	var usable_width := (BASE_SIZE.x - 16.0 - 8.0) * s
-	_ability_lines = mini(MAX_ABILITY_LINES,
-		_measure_wrapped_lines(body_text, UITheme.font_regular(),
-			maxi(10, UITheme.scale_font_size(int(ABILITY_FONT_SIZE * s))), usable_width))
-	var body_font_base := maxi(11, ABILITY_FONT_SIZE - maxi(0, _ability_lines - 2))
-	var body_font_size := maxi(10, UITheme.scale_font_size(int(body_font_base * s)))
-	_ability_label.add_theme_font_size_override("font_size", body_font_size)
-	_ability_label.max_lines_visible = _ability_lines
-	var body_height := body_font_size * 1.35 * _ability_lines
-	_ability_body_holder.custom_minimum_size.y = body_height
+	# Account for the card gutter, ability-panel padding and its border. The old
+	# estimate used nearly the whole card width, so labels wrapped one line more
+	# than the fixed four-line cap allowed and silently lost the final words.
+	var usable_width := (BASE_SIZE.x - 16.0 - 8.0 - 16.0) * s
+	var font := UITheme.font_regular()
 	var header_font_size := maxi(7, UITheme.scale_font_size(int(8 * s)))
 	var header_height := maxf(10.0 * s, header_font_size * 1.25)
-	var required_panel_height := (10.0 * s) + 2.0 * s + header_height + body_height
-	_ability_panel.custom_minimum_size.y = maxf(BASE_ABILITY_HEIGHT * s, required_panel_height)
+	var panel_capacity := (BASE_ABILITY_HEIGHT + BASE_ART_HEIGHT - MIN_ART_HEIGHT) * s
+	var fixed_panel_height := 10.0 * s + 2.0 * s + header_height
+	var chosen_font_size := maxi(MIN_ABILITY_FONT_SIZE,
+		UITheme.scale_font_size(int(ABILITY_FONT_SIZE * s)))
+	var body_height := 0.0
+	var required_panel_height := panel_capacity + 1.0
+	_ability_lines = 1
+	# Choose the largest readable font that lets the measured paragraph fit
+	# inside the available rules area while preserving a minimum art window.
+	for base_size in range(ABILITY_FONT_SIZE, MIN_ABILITY_FONT_SIZE - 1, -1):
+		var candidate_size := maxi(MIN_ABILITY_FONT_SIZE,
+			UITheme.scale_font_size(int(base_size * s)))
+		var measured := font.get_multiline_string_size(body_text,
+			HORIZONTAL_ALIGNMENT_LEFT, usable_width, candidate_size)
+		var line_height := maxf(1.0, font.get_height(candidate_size))
+		var candidate_lines := maxi(1, ceili((measured.y - 0.5) / line_height))
+		var candidate_body_height := maxf(line_height, measured.y) + 2.0 * s
+		var candidate_panel_height := maxf(BASE_ABILITY_HEIGHT * s,
+			fixed_panel_height + candidate_body_height)
+		chosen_font_size = candidate_size
+		_ability_lines = candidate_lines
+		body_height = candidate_body_height
+		required_panel_height = candidate_panel_height
+		if candidate_panel_height <= panel_capacity:
+			break
+	_ability_label.add_theme_font_size_override("font_size", chosen_font_size)
+	_description_overlay.font_size = chosen_font_size
+	_description_overlay.copy = body_text
+	_description_overlay.queue_redraw()
+	_ability_label.max_lines_visible = 0
+	_ability_label.clip_text = false
+	_ability_body_holder.custom_minimum_size.y = body_height
+	_ability_label.custom_minimum_size.y = body_height
+	_ability_panel.custom_minimum_size.y = minf(panel_capacity, required_panel_height)
 	var ability_extra := _ability_panel.custom_minimum_size.y - BASE_ABILITY_HEIGHT * s
 	_art_panel.custom_minimum_size.y = maxf(MIN_ART_HEIGHT * s,
 		BASE_ART_HEIGHT * s - ability_extra)
@@ -936,5 +995,18 @@ func _draw_tech_seal(fcol: Color, s: float) -> void:
 
 
 func _process(_delta: float) -> void:
+	if _ability_label != null and _ability_panel != null and is_instance_valid(_ability_panel):
+		var panel_rect := _ability_panel.get_global_rect()
+		var label_position := get_global_transform().affine_inverse() \
+			* (panel_rect.position + Vector2(8.0, 15.0) * _scale)
+		var label_size := Vector2(maxf(1.0, panel_rect.size.x - 14.0 * _scale),
+			maxf(1.0, panel_rect.size.y - 19.0 * _scale))
+		if not _description_overlay.position.is_equal_approx(label_position) \
+			or not _description_overlay.size.is_equal_approx(label_size):
+			_ability_label.position = label_position
+			_ability_label.size = label_size
+			_description_overlay.position = label_position
+			_description_overlay.size = label_size
+			_description_overlay.queue_redraw()
 	if _rarity == "legendary" and _selected:
 		queue_redraw()

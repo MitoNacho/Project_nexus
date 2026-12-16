@@ -30,8 +30,9 @@
 | 15.1 | Portrait layout hardening | COMPLETED |
 | 15.2 | Angular card frame restyle | COMPLETED |
 | 15.3 | Combat turn and restart safety | COMPLETED |
+| 15.4 | Orbital combat HUD and card text fit | COMPLETED |
 
-Phases 13–15.3 did not change the combat engine, card rules, AI decisions, or
+Phases 13–15.4 did not change the combat engine, card rules, AI decisions, or
 economy probabilities. See `PROJECT_STATUS.md`, `TEST_REPORT.md`, and
 `UI_VISUAL_SYSTEM.md` for the verification evidence and remaining limits.
 

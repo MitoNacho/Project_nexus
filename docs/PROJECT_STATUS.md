@@ -1,5 +1,24 @@
 # Project Nexus — Project Status
 
+## Combat battlefield redesign and card copy fix (2026-12-16)
+
+- Rebuilt the combat presentation around an original orbital environment, faction
+  commander HUD modules, a central turn rail, five fully visible deployment pads
+  per side, and larger hand/action controls. Added slot highlight states for
+  selection and valid targets while keeping `CombatEngine` authoritative.
+- Fixed card rules copy by measuring wrapped text at the real panel width,
+  resizing the text/art regions while preserving the shared outer card size,
+  and drawing the rules copy in a dedicated overlay so it remains visible.
+- Captures: `tools/screenshots/combat_redesign_combat_start.png`,
+  `combat_redesign_combat_units.png`, `combat_redesign_combat_hand_five_cards.png`,
+  `combat_redesign_combat_targeting.png`, `combat_redesign_victory.png`,
+  `combat_redesign_defeat.png`, and portrait start/unit captures.
+- Validation passed: 660 GDScript tests, 17 UI-flow checks, 0 responsive layout
+  issues across 720×1280, 874×1280 and 1080×1280, and 12 Python simulation
+  checks. Combat states were run and captured in Godot on desktop and portrait.
+- Status: **COMPLETED**. No combat rules, AI, costs, card stats, economy, or
+  persistence behavior changed. No physical Android device was available.
+
 ## Card sizing and deck editor follow-up (2026-12-15)
 
 - `CardView` preserves one outer size for all card content lengths. Rules text
@@ -38,7 +57,7 @@
 - Level 1 remains an offline Godot 4.3 game with the existing three factions,
   card catalogue, combat engine, AI, collection, decks, economy, progression,
   and local persistence.
-- Phases 13–15.3 and 13.9 changed presentation, layout, and combat UI
+- Phases 13–15.4 and 13.9 changed presentation, layout, and combat UI
   affordances only. They did not change gameplay rules, combat validation, AI
   decisions, card data, or economy probabilities.
 
@@ -172,6 +191,7 @@
 | 15.1 Portrait layout hardening | COMPLETED | 419 GDScript tests, 12 Python tests, 17 UI-flow checks, 0 populated-layout issues at three widths, and 16 runtime screenshots (3 native 720×1280 portrait) passed. |
 | 15.2 Angular card frame restyle | COMPLETED | `CardView` double frame (rarity + faction chamfer), header band, art frame, footer notch, and angular badges; 432 GDScript tests, 12 Python tests, 17 UI-flow checks, 0 layout issues, and 16 screenshot checks passed. |
 | 15.3 Combat turn and restart safety | COMPLETED | FIN DE TURNO stays enabled during an active match and explains off-turn/busy presses; REINICIAR asks for confirmation in an in-game overlay; 439 GDScript tests, 12 Python tests, 17 UI-flow checks, 0 layout issues, 16 screenshot checks, and a 720×1280 overlay capture passed. |
+| 15.4 Orbital combat HUD and card text fit | COMPLETED | Original orbital background, commander HUD, five complete pads per side, larger hand, measured card copy and portraits; 660 GDScript tests, 12 Python tests, 17 UI-flow checks, 0 layout issues and real desktop/portrait combat captures passed. |
 | 13.9 Cinematic depth pass | COMPLETED | Faction/rarity card ornamentation, layered battlefield backdrop and holographic deploy pads, card-to-board deployment travel, commander damage/heal/shield feedback, attack beams, `Sfx` hook points with the select cue wired, dominant-faction derivation, and 19 screenshot checks including hand, commander and attack frames; 480 GDScript tests, 12 Python tests, 17 UI-flow checks, and 0 layout issues passed. |
 
 ## Screenshots and technical notes
@@ -184,6 +204,9 @@ portrait); their QA results are in `tools/reports/phase13_screenshots.json`.
 panels; both are derived from the same verified full frame.
 Components, art source, engine/UI boundary, accessibility settings, audio hook
 contract and verification tools are documented in `docs/UI_VISUAL_SYSTEM.md`.
+Phase 15.4 desktop and portrait combat captures use the
+`combat_redesign_combat_*.png` and `combat_redesign_portrait_combat_*.png`
+names in the same folder.
 
 ## Limitations
 
@@ -205,7 +228,7 @@ contract and verification tools are documented in `docs/UI_VISUAL_SYSTEM.md`.
 
 ## Next
 
-Phase 13.9 is closed. Level 1 has no further planned implementation phase; any
+Phase 15.4 is closed. Level 1 has no further planned implementation phase; any
 future work should be scoped as a new phase after the project owner's design
 decisions. Visual references supplied by the project owner live in
 `docs/reference/` (documentation only, never exported).

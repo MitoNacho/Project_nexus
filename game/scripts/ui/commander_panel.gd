@@ -43,6 +43,8 @@ var energy_label: Label
 var energy_cores: HBoxContainer
 var hand_label: Label
 var _frame: Control
+var _portrait_stack: Control
+var _display_scale: float = 1.0
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -70,27 +72,27 @@ func _build() -> void:
 	add_child(_frame)
 
 	var margin := MarginContainer.new()
-	margin.add_theme_constant_override("margin_left", 18)
-	margin.add_theme_constant_override("margin_right", 18)
-	margin.add_theme_constant_override("margin_top", 4)
-	margin.add_theme_constant_override("margin_bottom", 4)
+	margin.add_theme_constant_override("margin_left", 14)
+	margin.add_theme_constant_override("margin_right", 14)
+	margin.add_theme_constant_override("margin_top", 3)
+	margin.add_theme_constant_override("margin_bottom", 3)
 	add_child(margin)
 
 	var root := HBoxContainer.new()
-	root.add_theme_constant_override("separation", 12)
+	root.add_theme_constant_override("separation", 14)
 	margin.add_child(root)
 
 	# Portrait block
-	var portrait_stack := Control.new()
-	portrait_stack.custom_minimum_size = Vector2(104, 104)
-	portrait_stack.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	root.add_child(portrait_stack)
+	_portrait_stack = Control.new()
+	_portrait_stack.custom_minimum_size = Vector2(112, 112)
+	_portrait_stack.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	root.add_child(_portrait_stack)
 
 	portrait_frame = PanelContainer.new()
 	portrait_frame.set_anchors_preset(Control.PRESET_FULL_RECT)
 	portrait_frame.add_theme_stylebox_override("panel", UIThemeScript.panel_style(
-		Color(0.01, 0.03, 0.06, 0.96), UIThemeScript.COLOR_STROKE, 10, 2))
-	portrait_stack.add_child(portrait_frame)
+		Color(0.01, 0.03, 0.06, 0.96), UIThemeScript.COLOR_STROKE, 14, 2, 8))
+	_portrait_stack.add_child(portrait_frame)
 
 	portrait = TextureRect.new()
 	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -101,7 +103,7 @@ func _build() -> void:
 	var portrait_overlay := _PortraitOverlay.new()
 	portrait_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	portrait_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	portrait_stack.add_child(portrait_overlay)
+	_portrait_stack.add_child(portrait_overlay)
 	_frame.portrait_overlay = portrait_overlay
 
 	# Info block
@@ -119,11 +121,11 @@ func _build() -> void:
 	name_col.add_theme_constant_override("separation", -2)
 	top_row.add_child(name_col)
 
-	name_label = UIThemeScript.make_label("COMANDANTE", 21, UIThemeScript.COLOR_TEXT, true)
+	name_label = UIThemeScript.make_label("COMANDANTE", 25, UIThemeScript.COLOR_TEXT, true)
 	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	name_col.add_child(name_label)
 
-	subtitle_label = UIThemeScript.make_label("", 11, UIThemeScript.COLOR_TEXT_FAINT)
+	subtitle_label = UIThemeScript.make_label("", 14, UIThemeScript.COLOR_TEXT_FAINT)
 	subtitle_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	subtitle_label.uppercase = true
 	name_col.add_child(subtitle_label)
@@ -132,63 +134,72 @@ func _build() -> void:
 	top_row.add_child(shield_chip)
 	shield_value_label = shield_chip.get_node("Row/Value") as Label
 
-	# HP block
+	# Large health rail like a command console readout.
 	var hp_row := HBoxContainer.new()
 	hp_row.add_theme_constant_override("separation", 8)
 	info.add_child(hp_row)
 
-	var hp_icon := UIThemeScript.make_icon(UIThemeScript.icon_path("health"), 18)
+	var hp_icon := UIThemeScript.make_icon(UIThemeScript.icon_path("health"), 24)
 	hp_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	hp_row.add_child(hp_icon)
 
-	var hp_stack := VBoxContainer.new()
-	hp_stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hp_stack.add_theme_constant_override("separation", 1)
-	hp_row.add_child(hp_stack)
-
 	hp_bar = ProgressBar.new()
-	hp_bar.custom_minimum_size = Vector2(0, 20)
+	hp_bar.custom_minimum_size = Vector2(0, 24)
 	hp_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hp_bar.min_value = 0
 	hp_bar.max_value = 30
 	hp_bar.value = 30
 	hp_bar.show_percentage = false
-	hp_bar.add_theme_stylebox_override("background", UIThemeScript.panel_style(Color(0.02, 0.05, 0.1, 0.95), UIThemeScript.COLOR_STROKE, 7, 1))
-	hp_stack.add_child(hp_bar)
-
-	var hp_meta := HBoxContainer.new()
-	hp_meta.add_theme_constant_override("separation", 6)
-	hp_stack.add_child(hp_meta)
-	var hp_caption := UIThemeScript.make_label("INTEGRIDAD DEL CASCO", 9, UIThemeScript.COLOR_TEXT_FAINT)
-	hp_caption.uppercase = true
-	hp_meta.add_child(hp_caption)
-	hp_meta.add_child(UIThemeScript.make_hspacer())
-	hp_value_label = UIThemeScript.make_label("30/30", 17, UIThemeScript.COLOR_GREEN, true)
+	hp_bar.add_theme_stylebox_override("background", UIThemeScript.panel_style(Color("100d19"), Color("5d283d"), 9, 1))
+	hp_row.add_child(hp_bar)
+	hp_value_label = UIThemeScript.make_label("30/30", 23, Color("ff5867"), true)
 	hp_value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	hp_meta.add_child(hp_value_label)
+	hp_row.add_child(hp_value_label)
 
 	# Energy + secondary row
 	var bottom := HBoxContainer.new()
-	bottom.add_theme_constant_override("separation", 8)
+	bottom.add_theme_constant_override("separation", 10)
 	info.add_child(bottom)
 
-	var ebox := VBoxContainer.new()
-	ebox.add_theme_constant_override("separation", 1)
-	bottom.add_child(ebox)
-	energy_label = UIThemeScript.make_label("ENERGIA 0/0", 11, UIThemeScript.COLOR_CYAN, true)
+	energy_label = UIThemeScript.make_label("ENERGÍA 0/0", 15, UIThemeScript.COLOR_CYAN, true)
 	energy_label.uppercase = true
-	ebox.add_child(energy_label)
+	energy_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	bottom.add_child(energy_label)
 	energy_cores = HBoxContainer.new()
-	energy_cores.add_theme_constant_override("separation", 4)
-	ebox.add_child(energy_cores)
+	energy_cores.add_theme_constant_override("separation", 3)
+	energy_cores.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bottom.add_child(energy_cores)
 
 	bottom.add_child(UIThemeScript.make_hspacer())
-	hand_label = UIThemeScript.make_label("MANO 0 / MAZO 0 / DESCARTE 0", 11, UIThemeScript.COLOR_TEXT_DIM)
+	hand_label = UIThemeScript.make_label("MANO 0 · MAZO 0 · CEM 0", 13, UIThemeScript.COLOR_TEXT_DIM)
 	hand_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	bottom.add_child(hand_label)
 
+	_apply_display_scale()
 	_refresh_energy_cores(0, 0)
 	_apply_faction_style()
+
+
+func set_display_scale(value: float) -> void:
+	_display_scale = clampf(value, 0.72, 1.22)
+	if is_node_ready():
+		_apply_display_scale()
+
+
+func _apply_display_scale() -> void:
+	if _portrait_stack == null:
+		return
+	var s := _display_scale
+	_portrait_stack.custom_minimum_size = Vector2(112.0, 112.0) * s
+	name_label.add_theme_font_size_override("font_size", maxi(16, UIThemeScript.scale_font_size(roundi(25.0 * s))))
+	subtitle_label.add_theme_font_size_override("font_size", maxi(11, UIThemeScript.scale_font_size(roundi(14.0 * s))))
+	hp_bar.custom_minimum_size.y = 24.0 * s
+	hp_value_label.add_theme_font_size_override("font_size", maxi(17, UIThemeScript.scale_font_size(roundi(23.0 * s))))
+	shield_value_label.add_theme_font_size_override("font_size", maxi(15, UIThemeScript.scale_font_size(roundi(20.0 * s))))
+	energy_label.add_theme_font_size_override("font_size", maxi(12, UIThemeScript.scale_font_size(roundi(15.0 * s))))
+	hand_label.add_theme_font_size_override("font_size", maxi(10, UIThemeScript.scale_font_size(roundi(13.0 * s))))
+	for child in energy_cores.get_children():
+		child.custom_minimum_size = Vector2(22.0, 22.0) * s
 
 func _make_shield_chip() -> PanelContainer:
 	var chip := PanelContainer.new()
@@ -202,13 +213,13 @@ func _make_shield_chip() -> PanelContainer:
 	row.name = "Row"
 	row.add_theme_constant_override("separation", 5)
 	chip.add_child(row)
-	var icon := UIThemeScript.make_icon(UIThemeScript.icon_path("shield"), 18)
+	var icon := UIThemeScript.make_icon(UIThemeScript.icon_path("shield"), 20)
 	row.add_child(icon)
-	var v := UIThemeScript.make_label("0", 18, UIThemeScript.COLOR_CYAN, true)
+	var v := UIThemeScript.make_label("0", 20, UIThemeScript.COLOR_CYAN, true)
 	v.name = "Value"
 	v.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(v)
-	var cap := UIThemeScript.make_label("ESCUDO", 9, UIThemeScript.COLOR_TEXT_DIM)
+	var cap := UIThemeScript.make_label("ESCUDO", 10, UIThemeScript.COLOR_TEXT_DIM)
 	cap.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	row.add_child(cap)
 	chip.visible = false
@@ -275,11 +286,11 @@ func update_state(player_state, commander: Dictionary) -> void:
 	hp_value_label.text = "%d/%d" % [hp, max_hp]
 	hp_value_label.add_theme_color_override("font_color", hp_color)
 
-	shield_chip.visible = shield > 0
+	shield_chip.visible = true
 	shield_value_label.text = str(shield)
 	energy_label.text = "ENERGIA %d/%d" % [energy, max_energy]
 	_refresh_energy_cores(energy, max_energy)
-	hand_label.text = "MANO %d // MAZO %d // DESCARTE %d" % [player_state.hand.size(), player_state.deck.size(), player_state.graveyard.size()]
+	hand_label.text = "MANO %d · MAZO %d · CEM %d" % [player_state.hand.size(), player_state.deck.size(), player_state.graveyard.size()]
 	if _frame != null:
 		_frame.faction = faction
 		_frame.targetable = targetable
@@ -293,7 +304,7 @@ func _hp_color(ratio: float) -> Color:
 		return UIThemeScript.COLOR_RED
 	if ratio <= 0.5:
 		return UIThemeScript.COLOR_GOLD
-	return UIThemeScript.COLOR_GREEN
+	return Color("ff4358")
 
 func _apply_faction_style() -> void:
 	var col := UIThemeScript.faction_color(faction)
@@ -319,7 +330,7 @@ func _refresh_energy_cores(energy: int, max_energy: int) -> void:
 	var total := maxi(10, max_energy)
 	for i in range(total):
 		var core := _EnergyCore.new()
-		core.custom_minimum_size = Vector2(14, 14)
+		core.custom_minimum_size = Vector2(22, 22) * _display_scale
 		core.active = i < energy
 		core.faction = faction
 		core.index = i

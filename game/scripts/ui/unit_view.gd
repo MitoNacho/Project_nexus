@@ -173,6 +173,22 @@ func set_unit(data: Dictionary, index: int, player_side: bool) -> void:
 	refresh(card_data)
 
 
+func set_battlefield_size(width: float, height: float) -> void:
+	var target_size := Vector2(maxf(92.0, width), maxf(88.0, height))
+	custom_minimum_size = target_size
+	var factor := clampf(minf(target_size.x / VIEW_SIZE.x, target_size.y / VIEW_SIZE.y), 0.78, 1.0)
+	if _name_label != null:
+		_name_label.add_theme_font_size_override("font_size",
+			maxi(13, UITheme.scale_font_size(roundi(16.0 * factor))))
+	if _state_label != null:
+		_state_label.add_theme_font_size_override("font_size",
+			maxi(11, UITheme.scale_font_size(roundi(14.0 * factor))))
+	for label in [_atk_label, _hp_label, _shield_label]:
+		if label != null:
+			label.add_theme_font_size_override("font_size",
+				maxi(18, UITheme.scale_font_size(roundi(22.0 * factor))))
+
+
 func refresh(data: Dictionary) -> void:
 	card_data = data.duplicate(true)
 	if not is_node_ready():

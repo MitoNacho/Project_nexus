@@ -1,0 +1,771 @@
+Godot Engine v4.3.stable.official.77dcf97d8 - https://godotengine.org
+
+=== PROJECT NEXUS TEST RUNNER ===
+-- suite: smoke
+  [PASS] test runner executes
+  [PASS] running outside editor
+  [PASS] project name is set
+  [PASS] main menu scene exists
+  [PASS] main menu script exists
+  [PASS] core dir exists
+  [PASS] cards dir exists
+  [PASS] data/cards dir exists
+-- suite: project_config
+  [PASS] project.godot parses as ConfigFile
+  [PASS] project.godot declares config_version 5 in the global section
+  [PASS] project.godot declares the Godot 4.3 feature
+-- suite: core_sanity
+  [PASS] no autoloads configured (explicit instantiation)
+  [PASS] viewport width 720
+  [PASS] viewport height 1280
+-- suite: phase1_setup
+  [PASS] setup_game succeeds
+  [PASS] phase is main after setup
+  [PASS] starting player is 0
+  [PASS] player 0 starts with 30 HP
+  [PASS] player 1 starts with 30 HP
+  [PASS] player 0 draws starting hand 3
+  [PASS] player 1 draws starting hand 3
+  [PASS] player 0 deck reduced by 3
+  [PASS] player 1 deck reduced by 3
+  [PASS] player 0 gains 1 max energy on first turn
+  [PASS] player 0 energy refilled
+  [PASS] player 1 has no energy before turn
+  [PASS] same seed gives same starting hand
+-- suite: phase1_play_card
+  [PASS] p0 has 1 energy
+  [PASS] playing valid 1-cost unit succeeds
+  [PASS] unit is on board
+  [PASS] card removed from hand
+  [PASS] energy spent
+  [PASS] summoning sickness applied
+  [PASS] cannot play without energy
+  [PASS] reason is not_enough_energy
+  [PASS] cannot play on opponent turn
+  [PASS] reason is not_your_turn
+  [PASS] end_turn succeeds
+  [PASS] turn passes to player 1
+  [PASS] p1 max energy 1
+  [PASS] p1 energy refilled
+  [PASS] p1 drew a card (3 starting + 1)
+  [PASS] can play unit 1
+  [PASS] can play unit 2
+  [PASS] can play unit 3
+  [PASS] can play unit 4
+  [PASS] can play unit 5
+  [PASS] board has 5 units
+  [PASS] 6th unit rejected
+  [PASS] reason board_full
+-- suite: phase1_combat
+  [PASS] cannot attack with summoning sickness
+  [PASS] reason attacker_cannot_attack
+  [PASS] unit can attack after turn passes
+  [PASS] attack succeeds
+  [PASS] defender took 3 damage (4-3=1)
+  [PASS] attacker took 1 damage (2-1=1)
+  [PASS] attacker cannot attack again
+  [PASS] cannot attack twice
+  [PASS] killing attack succeeds
+  [PASS] defender removed from board
+  [PASS] defender in graveyard
+  [PASS] play face attacker
+  [PASS] can attack commander
+  [PASS] commander took attack damage
+-- suite: phase1_victory_fatigue
+  [PASS] final attack resolves
+  [PASS] game ended
+  [PASS] player 0 wins
+  [PASS] cannot act after game end
+  [PASS] fatigue deals 1 damage
+  [PASS] fatigue increments to 2
+  [PASS] fatigue kills player
+  [PASS] opponent wins on fatigue death
+-- suite: phase1_effects
+  [PASS] damage spell can be played
+  [PASS] damage spell dealt 3 to commander
+  [PASS] aoe spell resolves
+  [PASS] one enemy unit survived aoe
+  [PASS] survivor has 1 hp
+  [PASS] heal resolves
+  [PASS] heal restored 5 hp
+  [PASS] heal capped at max hp
+  [PASS] draw spell resolves
+  [PASS] drew 2 cards (hand was cleared then drew 2)
+  [PASS] shield spell resolves
+  [PASS] commander gained shield 3
+  [PASS] shield absorbed 2
+  [PASS] hp intact after partial shield
+  [PASS] shield depleted
+  [PASS] remaining damage went to hp
+  [PASS] buff resolves
+  [PASS] buff increased attack
+  [PASS] buff increased health
+-- suite: phase1_full_game_simulation
+  [PASS] full sim setup ok
+  [PASS] full sim ends with a winner
+  [PASS] full sim has valid winner
+  [PASS] full sim did not infinite loop
+-- suite: phase2_cards
+  [PASS] core_set.json loads
+  [PASS] catalog has 50 cards
+  [PASS] catalog has no validation errors
+  [PASS] contains une_soldier
+  [PASS] contains xenos_queen
+  [PASS] contains nexus_prime_core
+  [PASS] contains neutral_war_machine
+  [PASS] UNE has 14 cards
+  [PASS] XENOS has 14 cards
+  [PASS] NEXUS has 14 cards
+  [PASS] NEUTRAL has 8 cards
+  [PASS] has at least 20 units
+  [PASS] has at least 10 technologies
+  [PASS] catalog includes effect damage
+  [PASS] catalog includes effect aoe_damage
+  [PASS] catalog includes effect heal
+  [PASS] catalog includes effect draw
+  [PASS] catalog includes effect shield
+  [PASS] catalog includes effect buff
+  [PASS] no duplicate card IDs
+  [PASS] all cards have sane basic fields
+  [PASS] invalid card is rejected
+  [PASS] invalid card not loaded
+  [PASS] duplicate ID second entry rejected
+  [PASS] duplicate produces error
+  [PASS] unknown effect rejected
+  [PASS] game starts with catalog decks
+  [PASS] catalog game progressed multiple turns
+  [PASS] catalog game state valid
+-- suite: phase3_ui_smoke
+  [PASS] main menu scene loads
+  [PASS] combat scene loads
+  [PASS] card view scene loads
+  [PASS] combat scene instantiates
+USER WARNING: Nodes with non-equal opposite anchors will have their size overridden after _ready(). 
+If you want to set size, change the anchors or consider using set_deferred().
+   at: _set_size (scene/gui/control.cpp:1448)
+USER WARNING: Nodes with non-equal opposite anchors will have their size overridden after _ready(). 
+If you want to set size, change the anchors or consider using set_deferred().
+   at: _set_size (scene/gui/control.cpp:1448)
+USER WARNING: Nodes with non-equal opposite anchors will have their size overridden after _ready(). 
+If you want to set size, change the anchors or consider using set_deferred().
+   at: _set_size (scene/gui/control.cpp:1448)
+USER WARNING: Nodes with non-equal opposite anchors will have their size overridden after _ready(). 
+If you want to set size, change the anchors or consider using set_deferred().
+   at: _set_size (scene/gui/control.cpp:1448)
+USER WARNING: Nodes with non-equal opposite anchors will have their size overridden after _ready(). 
+If you want to set size, change the anchors or consider using set_deferred().
+   at: _set_size (scene/gui/control.cpp:1448)
+USER WARNING: Nodes with non-equal opposite anchors will have their size overridden after _ready(). 
+If you want to set size, change the anchors or consider using set_deferred().
+   at: _set_size (scene/gui/control.cpp:1448)
+USER WARNING: Nodes with non-equal opposite anchors will have their size overridden after _ready(). 
+If you want to set size, change the anchors or consider using set_deferred().
+   at: _set_size (scene/gui/control.cpp:1448)
+USER WARNING: Nodes with non-equal opposite anchors will have their size overridden after _ready(). 
+If you want to set size, change the anchors or consider using set_deferred().
+   at: _set_size (scene/gui/control.cpp:1448)
+  [PASS] combat ui initialized engine
+  [PASS] combat ui initialized db
+  [PASS] combat ui game started with hand
+-- suite: phase5_ai
+  [PASS] AI setup ok (easy)
+  [PASS] AI end_turn ok (easy)
+  [PASS] AI play_card legal (easy)
+  [PASS] AI end_turn ok (easy)
+  [PASS] AI play_card legal (easy)
+  [PASS] AI play_card legal (easy)
+  [PASS] AI attack legal (easy)
+  [PASS] AI end_turn ok (easy)
+  [PASS] AI play_card legal (easy)
+  [PASS] AI end_turn ok (easy)
+  [PASS] AI play_card legal (easy)
+  [PASS] AI end_turn ok (easy)
+  [PASS] AI play_card legal (easy)
+  [PASS] AI play_card legal (easy)
+  [PASS] AI end_turn ok (easy)
+  [PASS] AI play_card legal (easy)
+  [PASS] AI play_card legal (easy)
+  [PASS] AI attack legal (easy)
+  [PASS] AI attack legal (easy)
+  [PASS] AI end_turn ok (easy)
+  [PASS] AI play_card legal (easy)
+  [PASS] AI attack legal (easy)
+  [PASS] AI attack legal (easy)
+  [PASS] AI attack legal (easy)
+  [PASS] AI end_turn ok (easy)
+  [PASS] AI game ends (easy)
+  [PASS] AI game has winner (easy)
+  [PASS] AI setup ok (normal)
+  [PASS] AI play_card legal (normal)
+  [PASS] AI end_turn ok (normal)
+  [PASS] AI play_card legal (normal)
+  [PASS] AI attack legal (normal)
+  [PASS] AI end_turn ok (normal)
+  [PASS] AI play_card legal (normal)
+  [PASS] AI attack legal (normal)
+  [PASS] AI attack legal (normal)
+  [PASS] AI end_turn ok (normal)
+  [PASS] AI play_card legal (normal)
+  [PASS] AI play_card legal (normal)
+  [PASS] AI attack legal (normal)
+  [PASS] AI attack legal (normal)
+  [PASS] AI attack legal (normal)
+  [PASS] AI end_turn ok (normal)
+  [PASS] AI play_card legal (normal)
+  [PASS] AI play_card legal (normal)
+  [PASS] AI attack legal (normal)
+  [PASS] AI end_turn ok (normal)
+  [PASS] AI play_card legal (normal)
+  [PASS] AI attack legal (normal)
+  [PASS] AI attack legal (normal)
+  [PASS] AI end_turn ok (normal)
+  [PASS] AI play_card legal (normal)
+  [PASS] AI attack legal (normal)
+  [PASS] AI attack legal (normal)
+  [PASS] AI attack legal (normal)
+  [PASS] AI end_turn ok (normal)
+  [PASS] AI play_card legal (normal)
+  [PASS] AI play_card legal (normal)
+  [PASS] AI attack legal (normal)
+  [PASS] AI attack legal (normal)
+  [PASS] AI attack legal (normal)
+  [PASS] AI end_turn ok (normal)
+  [PASS] AI play_card legal (normal)
+  [PASS] AI play_card legal (normal)
+  [PASS] AI attack legal (normal)
+  [PASS] AI attack legal (normal)
+  [PASS] AI attack legal (normal)
+  [PASS] AI end_turn ok (normal)
+  [PASS] AI attack legal (normal)
+  [PASS] AI play_card legal (normal)
+  [PASS] AI attack legal (normal)
+  [PASS] AI attack legal (normal)
+  [PASS] AI attack legal (normal)
+  [PASS] AI attack legal (normal)
+  [PASS] AI end_turn ok (normal)
+  [PASS] AI play_card legal (normal)
+  [PASS] AI play_card legal (normal)
+  [PASS] AI attack legal (normal)
+  [PASS] AI end_turn ok (normal)
+  [PASS] AI play_card legal (normal)
+  [PASS] AI attack legal (normal)
+  [PASS] AI attack legal (normal)
+  [PASS] AI attack legal (normal)
+  [PASS] AI end_turn ok (normal)
+  [PASS] AI play_card legal (normal)
+  [PASS] AI attack legal (normal)
+  [PASS] AI attack legal (normal)
+  [PASS] AI game ends (normal)
+  [PASS] AI game has winner (normal)
+  [PASS] AI setup ok (hard)
+  [PASS] AI end_turn ok (hard)
+  [PASS] AI play_card legal (hard)
+  [PASS] AI end_turn ok (hard)
+  [PASS] AI play_card legal (hard)
+  [PASS] AI attack legal (hard)
+  [PASS] AI end_turn ok (hard)
+  [PASS] AI play_card legal (hard)
+  [PASS] AI attack legal (hard)
+  [PASS] AI end_turn ok (hard)
+  [PASS] AI play_card legal (hard)
+  [PASS] AI play_card legal (hard)
+  [PASS] AI attack legal (hard)
+  [PASS] AI end_turn ok (hard)
+  [PASS] AI play_card legal (hard)
+  [PASS] AI play_card legal (hard)
+  [PASS] AI attack legal (hard)
+  [PASS] AI end_turn ok (hard)
+  [PASS] AI play_card legal (hard)
+  [PASS] AI play_card legal (hard)
+  [PASS] AI play_card legal (hard)
+  [PASS] AI attack legal (hard)
+  [PASS] AI attack legal (hard)
+  [PASS] AI end_turn ok (hard)
+  [PASS] AI play_card legal (hard)
+  [PASS] AI attack legal (hard)
+  [PASS] AI attack legal (hard)
+  [PASS] AI end_turn ok (hard)
+  [PASS] AI play_card legal (hard)
+  [PASS] AI attack legal (hard)
+  [PASS] AI attack legal (hard)
+  [PASS] AI attack legal (hard)
+  [PASS] AI end_turn ok (hard)
+  [PASS] AI play_card legal (hard)
+  [PASS] AI attack legal (hard)
+  [PASS] AI attack legal (hard)
+  [PASS] AI attack legal (hard)
+  [PASS] AI attack legal (hard)
+  [PASS] AI end_turn ok (hard)
+  [PASS] AI attack legal (hard)
+  [PASS] AI attack legal (hard)
+  [PASS] AI attack legal (hard)
+  [PASS] AI attack legal (hard)
+  [PASS] AI attack legal (hard)
+  [PASS] AI end_turn ok (hard)
+  [PASS] AI play_card legal (hard)
+  [PASS] AI attack legal (hard)
+  [PASS] AI game ends (hard)
+  [PASS] AI game has winner (hard)
+-- suite: phase6_collection_deck
+  [PASS] starter grants 2 copies
+  [PASS] add_card increases count
+  [PASS] has_card true
+  [PASS] remove_card works
+  [PASS] remove_card decreases
+  [PASS] deck created with id
+  [PASS] valid deck passes validation
+  [PASS] deck has 30 cards
+  [PASS] deck wrong size rejected
+  [PASS] too many copies rejected
+  [PASS] faction mismatch rejected
+  [PASS] unowned cards rejected
+  [PASS] collection save ok
+  [PASS] collection load ok
+-- suite: phase7_economy_packs
+  [PASS] economy config loads
+  [PASS] add credits ok
+  [PASS] balance increased
+  [PASS] cannot overspend
+  [PASS] balance unchanged on failed spend
+  [PASS] spend ok
+  [PASS] balance reduced
+  [PASS] win reward granted
+  [PASS] win gives 100
+  [PASS] duplicate match reward rejected
+  [PASS] balance unchanged on duplicate reward
+  [PASS] loss reward granted
+  [PASS] loss gives 35
+  [PASS] pack opens
+  [PASS] pack has 5 cards
+  [PASS] pack card exists in db
+  [PASS] pack card exists in db
+  [PASS] pack card exists in db
+  [PASS] pack card exists in db
+  [PASS] pack card exists in db
+  [PASS] pack guarantees rare+ (seeded)
+  [PASS] pack price 500
+  [PASS] can afford pack
+  [PASS] pack purchase debited
+  [PASS] balance 0 after buying pack
+  [PASS] economy save ok
+  [PASS] economy load restores balance
+-- suite: phase9_sim_equivalence_fixture
+  -- Phase 9 - Sim equivalence fixture (scripted cross-engine cases)
+  [PASS] fixture exists
+  [PASS] fixture parses
+  [PASS] fixture has cases
+  [PASS] db loads for fixture
+  [PASS] fixture setup ok: UNE_vs_XENOS_seed777
+  [PASS] fixture winner UNE_vs_XENOS_seed777
+  [PASS] fixture turns UNE_vs_XENOS_seed777
+  [PASS] fixture hp0 UNE_vs_XENOS_seed777
+  [PASS] fixture hp1 UNE_vs_XENOS_seed777
+  [PASS] fixture ended UNE_vs_XENOS_seed777
+  [PASS] fixture setup ok: NEXUS_vs_UNE_seed888
+  [PASS] fixture winner NEXUS_vs_UNE_seed888
+  [PASS] fixture turns NEXUS_vs_UNE_seed888
+  [PASS] fixture hp0 NEXUS_vs_UNE_seed888
+  [PASS] fixture hp1 NEXUS_vs_UNE_seed888
+  [PASS] fixture ended NEXUS_vs_UNE_seed888
+-- suite: phase10_persistence_audit
+  -- Phase 10 - Persistence audit
+  [PASS] save profile ok
+  [PASS] profile name roundtrip
+  [PASS] profile level roundtrip
+  [PASS] collection roundtrip
+  [PASS] decks roundtrip count
+  [PASS] selected deck roundtrip
+  [PASS] economy balance persisted
+  [PASS] progression wins persisted
+  [PASS] save for corruption test
+  [PASS] save again creates backup
+USER ERROR: Parse JSON failed. Error at line 0: Expected key
+   at: parse_string (core/io/json.cpp:576)
+  [PASS] corrupt primary recovers from backup/default
+USER ERROR: Parse JSON failed. Error at line 0: 
+   at: parse_string (core/io/json.cpp:576)
+  [PASS] empty file falls back safely
+  [PASS] save stable
+  [PASS] tmp junk does not break primary
+  [PASS] first reward ok
+  [PASS] duplicate reward blocked after restart
+  [PASS] balance unchanged on duplicate
+-- suite: phase13_ui_presentation
+  [PASS] phase13 script loads: ui_theme
+  [PASS] phase13 script loads: ui_fx
+  [PASS] phase13 script loads: ui_overlay
+  [PASS] phase13 script loads: card_view
+  [PASS] phase13 script loads: unit_view
+  [PASS] phase13 script loads: combat_ui
+  [PASS] phase13 script loads: meta_ui
+  [PASS] phase13 script loads: main_menu
+  [PASS] phase13 asset exists: Rajdhani-Regular.ttf
+  [PASS] phase13 asset exists: Rajdhani-SemiBold.ttf
+  [PASS] phase13 asset exists: Rajdhani-Bold.ttf
+  [PASS] phase13 asset exists: menu_bg.png
+  [PASS] phase13 asset exists: board_bg.png
+  [PASS] phase13 asset exists: logo.png
+  [PASS] phase13 asset exists: commander_une.png
+  [PASS] phase13 asset exists: commander_xenos.png
+  [PASS] phase13 asset exists: commander_nexus.png
+  [PASS] phase13 asset exists: icon_credit.png
+  [PASS] phase13 asset exists: icon_attack.png
+  [PASS] phase13 asset exists: icon_shield.png
+  [PASS] phase13 asset exists: rarity_common.png
+  [PASS] phase13 asset exists: rarity_rare.png
+  [PASS] phase13 asset exists: rarity_epic.png
+  [PASS] phase13 asset exists: rarity_legendary.png
+  [PASS] phase13 asset exists: pack_basic.png
+  [PASS] phase13 asset exists: banner_victory.png
+  [PASS] phase13 asset exists: banner_defeat.png
+  [PASS] font license shipped (OFL.txt)
+  [PASS] all catalog cards have art
+  [PASS] battlefield units use the enlarged readable presentation
+  [PASS] deployed unit attack and health stats stay visible at readable size
+  [PASS] battlefield artwork is not darkened by a heavy overlay
+  [PASS] card view scene loads
+  [PASS] catalog contains rarity: common
+  [PASS] card view shows name (common)
+  [PASS] card view shows art (common)
+  [PASS] card view readable size (common)
+  [PASS] card frame uses a sharp angular silhouette (common)
+  [PASS] card frame outer border keeps the rarity colour (common)
+  [PASS] card frame inner chamfer is a closed cut outline (common)
+  [PASS] catalog contains rarity: rare
+  [PASS] card view shows name (rare)
+  [PASS] card view shows art (rare)
+  [PASS] card view readable size (rare)
+  [PASS] card frame uses a sharp angular silhouette (rare)
+  [PASS] card frame outer border keeps the rarity colour (rare)
+  [PASS] card frame inner chamfer is a closed cut outline (rare)
+  [PASS] catalog contains rarity: epic
+  [PASS] card view shows name (epic)
+  [PASS] card view shows art (epic)
+  [PASS] card view readable size (epic)
+  [PASS] card frame uses a sharp angular silhouette (epic)
+  [PASS] card frame outer border keeps the rarity colour (epic)
+  [PASS] card frame inner chamfer is a closed cut outline (epic)
+  [PASS] catalog contains rarity: legendary
+  [PASS] card view shows name (legendary)
+  [PASS] card view shows art (legendary)
+  [PASS] card view readable size (legendary)
+  [PASS] card frame uses a sharp angular silhouette (legendary)
+  [PASS] card frame outer border keeps the rarity colour (legendary)
+  [PASS] card frame inner chamfer is a closed cut outline (legendary)
+  [PASS] master card template has three isolated showcase examples
+  [PASS] showcase illustration resolves for SHOWCASE_UNE_SENTINEL
+  [PASS] showcase statistics match card type: SHOWCASE_UNE_SENTINEL
+  [PASS] showcase ability hierarchy is populated: SHOWCASE_UNE_SENTINEL
+  [PASS] showcase illustration resolves for SHOWCASE_XENOS_HUNTER
+  [PASS] showcase statistics match card type: SHOWCASE_XENOS_HUNTER
+  [PASS] showcase ability hierarchy is populated: SHOWCASE_XENOS_HUNTER
+  [PASS] showcase illustration resolves for SHOWCASE_NEXUS_CORE
+  [PASS] showcase statistics match card type: SHOWCASE_NEXUS_CORE
+  [PASS] showcase ability hierarchy is populated: SHOWCASE_NEXUS_CORE
+  [PASS] showcase has two unit variants
+  [PASS] showcase has a technology variant
+  [PASS] card dimensions stay fixed at every description length
+  [PASS] card art and description share a fixed total height (223.31 vs 223.31)
+  [PASS] long descriptions grow their panel and give height back from the art
+  [PASS] long card titles fit within the two-line header without clipping
+  [PASS] card rules do not use a fixed clipping limit (une_soldier)
+  [PASS] card rules panel reserves measured lines (une_soldier)
+  [PASS] card renderer draws the complete rules copy inside its panel (une_soldier)
+  [PASS] card rules do not use a fixed clipping limit (une_marine)
+  [PASS] card rules panel reserves measured lines (une_marine)
+  [PASS] card renderer draws the complete rules copy inside its panel (une_marine)
+  [PASS] card rules do not use a fixed clipping limit (une_sniper)
+  [PASS] card rules panel reserves measured lines (une_sniper)
+  [PASS] card renderer draws the complete rules copy inside its panel (une_sniper)
+  [PASS] card rules do not use a fixed clipping limit (une_shield_guard)
+  [PASS] card rules panel reserves measured lines (une_shield_guard)
+  [PASS] card renderer draws the complete rules copy inside its panel (une_shield_guard)
+  [PASS] card rules do not use a fixed clipping limit (une_tactical_officer)
+  [PASS] card rules panel reserves measured lines (une_tactical_officer)
+  [PASS] card renderer draws the complete rules copy inside its panel (une_tactical_officer)
+  [PASS] card rules do not use a fixed clipping limit (une_field_medic)
+  [PASS] card rules panel reserves measured lines (une_field_medic)
+  [PASS] card renderer draws the complete rules copy inside its panel (une_field_medic)
+  [PASS] card rules do not use a fixed clipping limit (une_battle_tank)
+  [PASS] card rules panel reserves measured lines (une_battle_tank)
+  [PASS] card renderer draws the complete rules copy inside its panel (une_battle_tank)
+  [PASS] card rules do not use a fixed clipping limit (une_commando)
+  [PASS] card rules panel reserves measured lines (une_commando)
+  [PASS] card renderer draws the complete rules copy inside its panel (une_commando)
+  [PASS] card rules do not use a fixed clipping limit (une_fleet_admiral)
+  [PASS] card rules panel reserves measured lines (une_fleet_admiral)
+  [PASS] card renderer draws the complete rules copy inside its panel (une_fleet_admiral)
+  [PASS] card rules do not use a fixed clipping limit (une_orbital_strike)
+  [PASS] card rules panel reserves measured lines (une_orbital_strike)
+  [PASS] card renderer draws the complete rules copy inside its panel (une_orbital_strike)
+  [PASS] card rules do not use a fixed clipping limit (une_supply_drop)
+  [PASS] card rules panel reserves measured lines (une_supply_drop)
+  [PASS] card renderer draws the complete rules copy inside its panel (une_supply_drop)
+  [PASS] card rules do not use a fixed clipping limit (une_defense_matrix)
+  [PASS] card rules panel reserves measured lines (une_defense_matrix)
+  [PASS] card renderer draws the complete rules copy inside its panel (une_defense_matrix)
+  [PASS] card rules do not use a fixed clipping limit (une_repair_nanites)
+  [PASS] card rules panel reserves measured lines (une_repair_nanites)
+  [PASS] card renderer draws the complete rules copy inside its panel (une_repair_nanites)
+  [PASS] card rules do not use a fixed clipping limit (une_emp_blast)
+  [PASS] card rules panel reserves measured lines (une_emp_blast)
+  [PASS] card renderer draws the complete rules copy inside its panel (une_emp_blast)
+  [PASS] card rules do not use a fixed clipping limit (xenos_larva)
+  [PASS] card rules panel reserves measured lines (xenos_larva)
+  [PASS] card renderer draws the complete rules copy inside its panel (xenos_larva)
+  [PASS] card rules do not use a fixed clipping limit (xenos_stinger)
+  [PASS] card rules panel reserves measured lines (xenos_stinger)
+  [PASS] card renderer draws the complete rules copy inside its panel (xenos_stinger)
+  [PASS] card rules do not use a fixed clipping limit (xenos_hunter)
+  [PASS] card rules panel reserves measured lines (xenos_hunter)
+  [PASS] card renderer draws the complete rules copy inside its panel (xenos_hunter)
+  [PASS] card rules do not use a fixed clipping limit (xenos_broodling)
+  [PASS] card rules panel reserves measured lines (xenos_broodling)
+  [PASS] card renderer draws the complete rules copy inside its panel (xenos_broodling)
+  [PASS] card rules do not use a fixed clipping limit (xenos_spitter)
+  [PASS] card rules panel reserves measured lines (xenos_spitter)
+  [PASS] card renderer draws the complete rules copy inside its panel (xenos_spitter)
+  [PASS] card rules do not use a fixed clipping limit (xenos_ravager)
+  [PASS] card rules panel reserves measured lines (xenos_ravager)
+  [PASS] card renderer draws the complete rules copy inside its panel (xenos_ravager)
+  [PASS] card rules do not use a fixed clipping limit (xenos_carapace)
+  [PASS] card rules panel reserves measured lines (xenos_carapace)
+  [PASS] card renderer draws the complete rules copy inside its panel (xenos_carapace)
+  [PASS] card rules do not use a fixed clipping limit (xenos_alpha)
+  [PASS] card rules panel reserves measured lines (xenos_alpha)
+  [PASS] card renderer draws the complete rules copy inside its panel (xenos_alpha)
+  [PASS] card rules do not use a fixed clipping limit (xenos_queen)
+  [PASS] card rules panel reserves measured lines (xenos_queen)
+  [PASS] card renderer draws the complete rules copy inside its panel (xenos_queen)
+  [PASS] card rules do not use a fixed clipping limit (xenos_acid_spray)
+  [PASS] card rules panel reserves measured lines (xenos_acid_spray)
+  [PASS] card renderer draws the complete rules copy inside its panel (xenos_acid_spray)
+  [PASS] card rules do not use a fixed clipping limit (xenos_swarm_frenzy)
+  [PASS] card rules panel reserves measured lines (xenos_swarm_frenzy)
+  [PASS] card renderer draws the complete rules copy inside its panel (xenos_swarm_frenzy)
+  [PASS] card rules do not use a fixed clipping limit (xenos_corrosive_cloud)
+  [PASS] card rules panel reserves measured lines (xenos_corrosive_cloud)
+  [PASS] card renderer draws the complete rules copy inside its panel (xenos_corrosive_cloud)
+  [PASS] card rules do not use a fixed clipping limit (xenos_regeneration)
+  [PASS] card rules panel reserves measured lines (xenos_regeneration)
+  [PASS] card renderer draws the complete rules copy inside its panel (xenos_regeneration)
+  [PASS] card rules do not use a fixed clipping limit (xenos_overrun)
+  [PASS] card rules panel reserves measured lines (xenos_overrun)
+  [PASS] card renderer draws the complete rules copy inside its panel (xenos_overrun)
+  [PASS] card rules do not use a fixed clipping limit (nexus_drone)
+  [PASS] card rules panel reserves measured lines (nexus_drone)
+  [PASS] card renderer draws the complete rules copy inside its panel (nexus_drone)
+  [PASS] card rules do not use a fixed clipping limit (nexus_sentinel)
+  [PASS] card rules panel reserves measured lines (nexus_sentinel)
+  [PASS] card renderer draws the complete rules copy inside its panel (nexus_sentinel)
+  [PASS] card rules do not use a fixed clipping limit (nexus_assembler)
+  [PASS] card rules panel reserves measured lines (nexus_assembler)
+  [PASS] card renderer draws the complete rules copy inside its panel (nexus_assembler)
+  [PASS] card rules do not use a fixed clipping limit (nexus_guardian)
+  [PASS] card rules panel reserves measured lines (nexus_guardian)
+  [PASS] card renderer draws the complete rules copy inside its panel (nexus_guardian)
+  [PASS] card rules do not use a fixed clipping limit (nexus_shield_bot)
+  [PASS] card rules panel reserves measured lines (nexus_shield_bot)
+  [PASS] card renderer draws the complete rules copy inside its panel (nexus_shield_bot)
+  [PASS] card rules do not use a fixed clipping limit (nexus_hacker)
+  [PASS] card rules panel reserves measured lines (nexus_hacker)
+  [PASS] card renderer draws the complete rules copy inside its panel (nexus_hacker)
+  [PASS] card rules do not use a fixed clipping limit (nexus_fortress)
+  [PASS] card rules panel reserves measured lines (nexus_fortress)
+  [PASS] card renderer draws the complete rules copy inside its panel (nexus_fortress)
+  [PASS] card rules do not use a fixed clipping limit (nexus_replicator)
+  [PASS] card rules panel reserves measured lines (nexus_replicator)
+  [PASS] card renderer draws the complete rules copy inside its panel (nexus_replicator)
+  [PASS] card rules do not use a fixed clipping limit (nexus_prime_core)
+  [PASS] card rules panel reserves measured lines (nexus_prime_core)
+  [PASS] card renderer draws the complete rules copy inside its panel (nexus_prime_core)
+  [PASS] card rules do not use a fixed clipping limit (nexus_pulse)
+  [PASS] card rules panel reserves measured lines (nexus_pulse)
+  [PASS] card renderer draws the complete rules copy inside its panel (nexus_pulse)
+  [PASS] card rules do not use a fixed clipping limit (nexus_reboot)
+  [PASS] card rules panel reserves measured lines (nexus_reboot)
+  [PASS] card renderer draws the complete rules copy inside its panel (nexus_reboot)
+  [PASS] card rules do not use a fixed clipping limit (nexus_firewall)
+  [PASS] card rules panel reserves measured lines (nexus_firewall)
+  [PASS] card renderer draws the complete rules copy inside its panel (nexus_firewall)
+  [PASS] card rules do not use a fixed clipping limit (nexus_data_surge)
+  [PASS] card rules panel reserves measured lines (nexus_data_surge)
+  [PASS] card renderer draws the complete rules copy inside its panel (nexus_data_surge)
+  [PASS] card rules do not use a fixed clipping limit (nexus_system_purge)
+  [PASS] card rules panel reserves measured lines (nexus_system_purge)
+  [PASS] card renderer draws the complete rules copy inside its panel (nexus_system_purge)
+  [PASS] card rules do not use a fixed clipping limit (neutral_mercenary)
+  [PASS] card rules panel reserves measured lines (neutral_mercenary)
+  [PASS] card renderer draws the complete rules copy inside its panel (neutral_mercenary)
+  [PASS] card rules do not use a fixed clipping limit (neutral_smuggler)
+  [PASS] card rules panel reserves measured lines (neutral_smuggler)
+  [PASS] card renderer draws the complete rules copy inside its panel (neutral_smuggler)
+  [PASS] card rules do not use a fixed clipping limit (neutral_drone_trader)
+  [PASS] card rules panel reserves measured lines (neutral_drone_trader)
+  [PASS] card renderer draws the complete rules copy inside its panel (neutral_drone_trader)
+  [PASS] card rules do not use a fixed clipping limit (neutral_bounty_hunter)
+  [PASS] card rules panel reserves measured lines (neutral_bounty_hunter)
+  [PASS] card renderer draws the complete rules copy inside its panel (neutral_bounty_hunter)
+  [PASS] card rules do not use a fixed clipping limit (neutral_war_machine)
+  [PASS] card rules panel reserves measured lines (neutral_war_machine)
+  [PASS] card renderer draws the complete rules copy inside its panel (neutral_war_machine)
+  [PASS] card rules do not use a fixed clipping limit (neutral_supply_cache)
+  [PASS] card rules panel reserves measured lines (neutral_supply_cache)
+  [PASS] card renderer draws the complete rules copy inside its panel (neutral_supply_cache)
+  [PASS] card rules do not use a fixed clipping limit (neutral_field_repair)
+  [PASS] card rules panel reserves measured lines (neutral_field_repair)
+  [PASS] card renderer draws the complete rules copy inside its panel (neutral_field_repair)
+  [PASS] card rules do not use a fixed clipping limit (neutral_meteor_strike)
+  [PASS] card rules panel reserves measured lines (neutral_meteor_strike)
+  [PASS] card renderer draws the complete rules copy inside its panel (neutral_meteor_strike)
+  [PASS] button variant complete: primary
+  [PASS] button variant complete: secondary
+  [PASS] button variant complete: danger
+  [PASS] button variant complete: gold
+  [PASS] button variant complete: ghost
+  [PASS] button variant complete: tab
+  [PASS] angular badge style is skewed and bordered
+  [PASS] disabled visual effects create no decorative nodes
+  [PASS] settings re-enable visual effects
+-- suite: phase13_visual_depth
+  [PASS] phase13 visual script loads: board_backdrop
+  [PASS] phase13 visual script loads: deploy_field
+  [PASS] phase13 visual script loads: sfx
+  [PASS] missing SFX cues add no audio nodes
+  [PASS] no invented audio asset is reported as present
+  [PASS] deploy field adopts the enemy faction
+  [PASS] deployment deck tracks occupied platforms
+  [PASS] selected unit illuminates its own platform
+  [PASS] valid attack target illuminates its platform
+  [PASS] combat field retains exactly five platforms
+  [PASS] deploy field stops ambient motion when disabled
+  [PASS] board backdrop adopts the enemy faction
+  [PASS] board backdrop stops ambient motion when disabled
+  [PASS] combat scene loads for visual depth checks
+USER WARNING: Nodes with non-equal opposite anchors will have their size overridden after _ready(). 
+If you want to set size, change the anchors or consider using set_deferred().
+   at: _set_size (scene/gui/control.cpp:1448)
+USER WARNING: Nodes with non-equal opposite anchors will have their size overridden after _ready(). 
+If you want to set size, change the anchors or consider using set_deferred().
+   at: _set_size (scene/gui/control.cpp:1448)
+USER WARNING: Nodes with non-equal opposite anchors will have their size overridden after _ready(). 
+If you want to set size, change the anchors or consider using set_deferred().
+   at: _set_size (scene/gui/control.cpp:1448)
+USER WARNING: Nodes with non-equal opposite anchors will have their size overridden after _ready(). 
+If you want to set size, change the anchors or consider using set_deferred().
+   at: _set_size (scene/gui/control.cpp:1448)
+USER WARNING: Nodes with non-equal opposite anchors will have their size overridden after _ready(). 
+If you want to set size, change the anchors or consider using set_deferred().
+   at: _set_size (scene/gui/control.cpp:1448)
+USER WARNING: Nodes with non-equal opposite anchors will have their size overridden after _ready(). 
+If you want to set size, change the anchors or consider using set_deferred().
+   at: _set_size (scene/gui/control.cpp:1448)
+USER WARNING: Nodes with non-equal opposite anchors will have their size overridden after _ready(). 
+If you want to set size, change the anchors or consider using set_deferred().
+   at: _set_size (scene/gui/control.cpp:1448)
+USER WARNING: Nodes with non-equal opposite anchors will have their size overridden after _ready(). 
+If you want to set size, change the anchors or consider using set_deferred().
+   at: _set_size (scene/gui/control.cpp:1448)
+  [PASS] combat builds the depth backdrop
+  [PASS] combat builds both deployment fields
+  [PASS] dominant faction ignores leading neutral cards
+  [PASS] empty deck uses the requested fallback faction
+  [PASS] combat exposes an FX layer
+  [PASS] commander damage/heal/shield produce decorative feedback
+  [PASS] event cues create no audio nodes without assets
+  [PASS] documented cue stays silent without assets: draw
+  [PASS] documented cue stays silent without assets: summon
+  [PASS] documented cue stays silent without assets: technology
+  [PASS] documented cue stays silent without assets: attack
+  [PASS] documented cue stays silent without assets: impact
+  [PASS] documented cue stays silent without assets: destroy
+  [PASS] documented cue stays silent without assets: heal
+  [PASS] documented cue stays silent without assets: shield
+  [PASS] documented cue stays silent without assets: end_turn
+  [PASS] documented cue stays silent without assets: turn
+  [PASS] documented cue stays silent without assets: victory
+  [PASS] documented cue stays silent without assets: defeat
+  [PASS] documented cue stays silent without assets: select
+  [PASS] deployment travel spawns a card ghost in the FX layer
+  [PASS] deployment ghost is the only new FX child
+  [PASS] deployment ghost never blocks input
+  [PASS] deployment ghost carries the played card
+  [PASS] deployment ghost starts at the source card position
+  [PASS] deployment ghost leaves no FX node behind
+  [PASS] summon animation tolerates unknown instances
+  [PASS] deployment fixture finds a targetless unit
+  [PASS] playing a unit launches the deployment card
+  [PASS] deployment travel leaves the resolved unit on the board
+  [PASS] deployment travel releases the action lock when it ends
+-- suite: phase13_pack_reveal
+  [PASS] portrait collection centers a multi-column grid above its preview
+  [PASS] pack opens a dedicated card reveal
+  [PASS] pack reveal displays one complete, enlarged card
+  [PASS] pack reveal navigates to the last card
+  [PASS] pack reveal disables navigation at the final card
+  [PASS] pack reveal closes to the card summary
+-- suite: phase13_scene_transitions
+  [PASS] menu navigation loads the collection scene
+  [PASS] transition cover is removed after entering collection
+  [PASS] metagame back navigation returns to the menu
+  [PASS] transition cover is removed after returning to menu
+-- suite: phase15_portrait_layout
+  [PASS] portrait collection uses the stacked layout
+  [PASS] portrait collection keeps a multi-column grid
+  [PASS] portrait collection grid keeps a usable scroll height (498 px)
+  [PASS] portrait collection preview keeps a readable card
+  [PASS] portrait deck editor stacks its three visual columns
+  [PASS] deck editor sections use framed panels
+  [PASS] deck and card lists use larger readable type
+  [PASS] catalog choices use larger touch rows
+  [PASS] desktop deck editor restores its three-column layout
+USER WARNING: Nodes with non-equal opposite anchors will have their size overridden after _ready(). 
+If you want to set size, change the anchors or consider using set_deferred().
+   at: _set_size (scene/gui/control.cpp:1448)
+USER WARNING: Nodes with non-equal opposite anchors will have their size overridden after _ready(). 
+If you want to set size, change the anchors or consider using set_deferred().
+   at: _set_size (scene/gui/control.cpp:1448)
+USER WARNING: Nodes with non-equal opposite anchors will have their size overridden after _ready(). 
+If you want to set size, change the anchors or consider using set_deferred().
+   at: _set_size (scene/gui/control.cpp:1448)
+USER WARNING: Nodes with non-equal opposite anchors will have their size overridden after _ready(). 
+If you want to set size, change the anchors or consider using set_deferred().
+   at: _set_size (scene/gui/control.cpp:1448)
+USER WARNING: Nodes with non-equal opposite anchors will have their size overridden after _ready(). 
+If you want to set size, change the anchors or consider using set_deferred().
+   at: _set_size (scene/gui/control.cpp:1448)
+USER WARNING: Nodes with non-equal opposite anchors will have their size overridden after _ready(). 
+If you want to set size, change the anchors or consider using set_deferred().
+   at: _set_size (scene/gui/control.cpp:1448)
+USER WARNING: Nodes with non-equal opposite anchors will have their size overridden after _ready(). 
+If you want to set size, change the anchors or consider using set_deferred().
+   at: _set_size (scene/gui/control.cpp:1448)
+USER WARNING: Nodes with non-equal opposite anchors will have their size overridden after _ready(). 
+If you want to set size, change the anchors or consider using set_deferred().
+   at: _set_size (scene/gui/control.cpp:1448)
+USER WARNING: Nodes with non-equal opposite anchors will have their size overridden after _ready(). 
+If you want to set size, change the anchors or consider using set_deferred().
+   at: _set_size (scene/gui/control.cpp:1448)
+USER WARNING: Nodes with non-equal opposite anchors will have their size overridden after _ready(). 
+If you want to set size, change the anchors or consider using set_deferred().
+   at: _set_size (scene/gui/control.cpp:1448)
+  [PASS] combat layout fixture finds a unit card
+  [PASS] combat fits 720x1280 with both boards populated (bottom 1268 px)
+  [PASS] combat log and settings stay reachable in portrait
+  [PASS] combat hand keeps a usable height (380 px)
+  [PASS] combat hand keeps a usable width (456 px)
+  [PASS] portrait hand cards stay fully inside the hand panel
+  [PASS] combat switches to its landscape composition on desktop
+  [PASS] desktop combat uses the full expanded viewport width
+  [PASS] desktop hand keeps full readable card faces
+  [PASS] desktop hand cards stay fully inside the hand panel
+  [PASS] end turn button is enabled on the player's turn
+  [PASS] end turn button stays enabled while the UI resolves an action
+  [PASS] restart asks for confirmation before discarding the match
+  [PASS] restart confirmation can be cancelled
+  [PASS] restart confirmation closes after confirming
+  [PASS] confirmed restart starts a fresh match
+  [PASS] end turn button stays enabled in the restarted match
+
+=== RESULTS: 660 passed, 0 failed ===
+ALL TESTS PASSED

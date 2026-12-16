@@ -12,6 +12,8 @@ extends SceneTree
 
 const OUT := "res://../tools/screenshots/phase13_"
 const CARD_TEMPLATE_OUT := "res://../tools/screenshots/card_template_integrated_"
+const COMBAT_REDESIGN_OUT := "res://../tools/screenshots/combat_redesign_"
+const COMBAT_REDESIGN_PORTRAIT_OUT := "res://../tools/screenshots/combat_redesign_portrait_"
 const UIThemeScript = preload("res://scripts/ui/ui_theme.gd")
 
 var _meta_ui: Control
@@ -21,6 +23,10 @@ var _output_prefix := OUT
 func _init() -> void:
 	if "--card-template" in OS.get_cmdline_user_args():
 		_output_prefix = CARD_TEMPLATE_OUT
+	elif "--combat-redesign-portrait" in OS.get_cmdline_user_args():
+		_output_prefix = COMBAT_REDESIGN_PORTRAIT_OUT
+	elif "--combat-redesign" in OS.get_cmdline_user_args():
+		_output_prefix = COMBAT_REDESIGN_OUT
 	await create_timer(0.4).timeout
 	await _capture_menu()
 	await _capture_meta("collection", "collection.png")
@@ -179,6 +185,9 @@ func _capture_combat() -> void:
 				break
 	n._update_ui()
 	await create_timer(0.3).timeout
+	var full_hand_img: Image = await _snap("combat_hand_full.png")
+	if full_hand_img != null:
+		_save_crop("combat_hand_five_cards.png", full_hand_img, Rect2(0.0, 0.66, 1.0, 0.34))
 
 	# Play the cheapest units through the normal UI path.
 	var played := 0
@@ -214,7 +223,13 @@ func _capture_combat() -> void:
 	# and a stacked strip with both real commander panels (HP/shield included).
 	if units_img != null:
 		_save_crop("combat_hand.png", units_img, Rect2(0.0, 0.66, 1.0, 0.34))
+		_save_crop("combat_hand_%d_cards.png" % p0.hand.size(), units_img, Rect2(0.0, 0.66, 1.0, 0.34))
 		_save_commander_strip("combat_commanders.png", n, units_img)
+	if n.engine.state.current_player_index == 0:
+		n._on_end_turn()
+		await create_timer(0.12).timeout
+		await _snap("combat_enemy_turn.png")
+		await _wait_until_idle(n, 4.0)
 
 	# Attack in progress: a real attack through the normal UI handler. The
 	# engine already resolved the numbers; the capture lands while the lunge,
@@ -291,6 +306,13 @@ func _capture_combat() -> void:
 	n._update_ui()
 	await create_timer(0.7).timeout
 	await _snap("victory.png")
+	# Capture the defeat treatment in a fresh presentation-only match, without
+	# writing any rewards or changing persistent player state.
+	n._start_new_game()
+	await create_timer(0.2).timeout
+	n._show_end_banner(false)
+	await create_timer(0.55).timeout
+	await _snap("defeat.png")
 
 	n.queue_free()
 	await create_timer(0.2).timeout
