@@ -20,6 +20,7 @@ const ProgressionSystemScript = preload("res://scripts/systems/progression_syste
 const SettingsSystemScript = preload("res://scripts/systems/settings_system.gd")
 const UIFxScript = preload("res://scripts/ui/ui_fx.gd")
 const UnitViewScript = preload("res://scripts/ui/unit_view.gd")
+const UIOverlayScript = preload("res://scripts/ui/ui_overlay.gd")
 const DeployFieldScript = preload("res://scripts/ui/deploy_field.gd")
 const BoardBackdropScript = preload("res://scripts/ui/board_backdrop.gd")
 const SfxScript = preload("res://scripts/audio/sfx.gd")
@@ -52,6 +53,8 @@ func _init() -> void:
 	await _run_suite_async("phase13_pack_reveal", _test_phase13_pack_reveal)
 	await _run_suite_async("phase13_scene_transitions", _test_phase13_scene_transitions)
 	await _run_suite_async("phase15_portrait_layout", _test_phase15_portrait_layout)
+	await _run_suite_async("phase15_2_landscape", _test_phase15_2_landscape)
+	await _run_suite_async("battlefield_art_consistency", _test_battlefield_art_consistency)
 
 	print("")
 	print("=== RESULTS: %d passed, %d failed ===" % [_passed, _failed])
@@ -177,6 +180,19 @@ func _test_project_config() -> void:
 	_assert_eq(int(cf.get_value("", "config_version", 0)), 5, "project.godot declares config_version 5 in the global section")
 	var features: PackedStringArray = cf.get_value("application", "config/features", PackedStringArray())
 	_assert_true(features.has("4.3"), "project.godot declares the Godot 4.3 feature")
+	_assert_eq(int(cf.get_value("display", "window/handheld/orientation", 1)), 0,
+		"handheld orientation is locked to landscape")
+	var exports := ConfigFile.new()
+	_assert_eq(exports.load("res://export_presets.cfg"), OK, "export_presets.cfg parses as ConfigFile")
+	var android_options := ""
+	for section in exports.get_sections():
+		if str(exports.get_value(section, "platform", "")) == "Android":
+			android_options = section + ".options"
+			break
+	_assert_true(android_options != "", "an Android export preset exists")
+	if android_options != "":
+		_assert_eq(int(exports.get_value(android_options, "screen/orientation", 1)), 0,
+			"Android export preset is locked to landscape")
 
 
 func _test_core_sanity() -> void:
@@ -188,6 +204,79 @@ func _test_core_sanity() -> void:
 	_assert_eq(autoloads.size(), 0, "no autoloads configured (explicit instantiation)")
 	_assert_eq(int(ProjectSettings.get_setting("display/window/size/viewport_width")), 720, "viewport width 720")
 	_assert_eq(int(ProjectSettings.get_setting("display/window/size/viewport_height")), 1280, "viewport height 1280")
+
+
+func _test_battlefield_art_consistency() -> void:
+	var scene := load("res://scenes/components/card_view.tscn") as PackedScene
+	_assert_true(scene != null, "card view scene loads for art comparison")
+	if scene != null:
+		var hand_view: Control = scene.instantiate()
+		get_root().add_child(hand_view)
+		await create_timer(0.01).timeout
+		var state := GameStateScript.new()
+		var board := BoardManagerScript.new(state)
+		var card := _make_unit("une_soldier", 1, 2, 1, "UNE", [], "rare")
+		card["name"] = "Soldado U.N.E."
+		var unit: Dictionary = board.summon_unit(0, card).get("unit", {})
+		hand_view.call("set_card", card, -1)
+		var battlefield_view = UnitViewScript.new()
+		get_root().add_child(battlefield_view)
+		await create_timer(0.01).timeout
+		battlefield_view.call("set_unit", unit, 0, true)
+		var hand_texture: Texture2D = hand_view.get("_art_rect").texture
+		var field_texture: Texture2D = battlefield_view.get("_art").texture
+		_assert_true(hand_texture != null and field_texture != null,
+			"hand and battlefield card faces load an art texture")
+		_assert_eq(field_texture.resource_path, hand_texture.resource_path,
+			"battlefield card face renders the exact hand card art")
+		var inspect_root := Control.new()
+		get_root().add_child(inspect_root)
+		var inspect_overlay := UIOverlay.open_card(inspect_root, unit, 1.55, -1)
+		await create_timer(0.01).timeout
+		var inspect_cards := inspect_overlay.find_children("*", "TextureRect", true, false)
+		var inspect_texture: Texture2D = null
+		for node in inspect_cards:
+			var tex: Texture2D = (node as TextureRect).texture
+			if tex != null and tex.resource_path == hand_texture.resource_path:
+				inspect_texture = tex
+				break
+		_assert_true(inspect_texture != null,
+			"card inspection opened from the battlefield renders the same art")
+		inspect_overlay.queue_free()
+		inspect_root.queue_free()
+		battlefield_view.queue_free()
+		hand_view.queue_free()
+		await create_timer(0.01).timeout
+
+	var state := GameStateScript.new()
+	var board := BoardManagerScript.new(state)
+	var card := _make_unit("une_soldier", 1, 2, 1, "UNE", [], "rare")
+	card["name"] = "Soldado U.N.E."
+	var result: Dictionary = board.summon_unit(0, card)
+	_assert_true(result.get("ok", false), "unit summons for art consistency check")
+	var unit: Dictionary = result.get("unit", {})
+	for field in ["id", "faction", "type", "rarity", "name", "text"]:
+		_assert_eq(str(unit.get(field, "")), str(card.get(field, "")),
+			"summoned unit preserves %s for the battlefield card face" % field)
+	_assert_eq(str(unit.get("card_id", "")), str(card.get("id", "")),
+		"summoned unit preserves card_id for the battlefield card face")
+	var expected_path := "res://assets/cards/art_une_soldier.png"
+	_assert_true(ResourceLoader.exists(expected_path), "specific art asset exists for regression card")
+	_assert_eq(UITheme.art_path_for_card(card), expected_path, "hand card resolves its own art")
+	_assert_eq(UITheme.art_path_for_card(unit), expected_path, "battlefield unit resolves the same art")
+
+	var custom_card := card.duplicate(true)
+	custom_card["art_path"] = "res://assets/ui/icon_card.png"
+	var custom_unit: Dictionary = board.summon_unit(1, custom_card).get("unit", {})
+	_assert_eq(str(custom_unit.get("art_path", "")), str(custom_card["art_path"]),
+		"summoned unit preserves an explicit art_path override")
+	_assert_eq(UITheme.art_path_for_card(custom_unit), str(custom_card["art_path"]),
+		"battlefield unit uses the explicit art_path override")
+
+	var legacy_unit := unit.duplicate(true)
+	legacy_unit.erase("id")
+	_assert_eq(UITheme.art_path_for_card(legacy_unit), expected_path,
+		"legacy units with only card_id still resolve their card art")
 
 
 # ---------- Phase 1 ----------
@@ -1631,6 +1720,130 @@ func _test_phase15_portrait_layout() -> void:
 		"end turn button stays enabled in the restarted match")
 	combat.queue_free()
 	await create_timer(0.1).timeout
+
+
+func _test_phase15_2_landscape() -> void:
+	# Phase 15.2: Android is landscape-only, and the same desktop composition
+	# must remain readable/touchable at the requested wide resolutions. Sizes
+	# are driven directly so the check is independent of the host window.
+	var combat_scene: PackedScene = load("res://scenes/combat.tscn")
+	var db_check := CardDatabaseScript.new()
+	db_check.load_from_file("res://data/cards/core_set.json")
+	var unit_card: Dictionary = {}
+	for card_any in db_check.get_all_cards():
+		var card: Dictionary = card_any
+		if str(card.get("type", "")) == "unit" and str(card.get("name", "")).length() > str(unit_card.get("name", "")).length():
+			unit_card = card
+	_assert_true(not unit_card.is_empty(), "landscape fixture finds a unit card with a long name")
+
+	for size_text in ["1280x720", "1920x1080", "2340x1080", "2400x1080"]:
+		var parts: PackedStringArray = str(size_text).split("x")
+		var vp := Vector2i(int(parts[0]), int(parts[1]))
+		get_root().size = vp
+		await create_timer(0.12).timeout
+
+		var combat: Control = combat_scene.instantiate()
+		get_root().add_child(combat)
+		await create_timer(0.45).timeout
+		if not unit_card.is_empty():
+			for slot in range(3):
+				combat.engine.board.summon_unit(0, unit_card)
+				combat.engine.board.summon_unit(1, unit_card)
+			combat._update_ui()
+		await create_timer(0.25).timeout
+
+		_assert_true(combat._wide_layout, "combat uses the landscape composition at %s" % size_text)
+		# canvas_items + expand keeps the logical height at 1280 and widens
+		# the canvas; that logical rect is what every Control is laid out in.
+		var logical_vp: Vector2 = combat.get_viewport_rect().size
+		var root_rect: Rect2 = combat.root_box.get_global_rect()
+		_assert_true(root_rect.end.y <= logical_vp.y + 1.0,
+			"combat column fits %s (bottom %.0f / logical %.0f)" % [size_text, root_rect.end.y, logical_vp.y])
+
+		for side in ["player", "enemy"]:
+			var zone: Control = combat.get(side + "_board_zone")
+			var views: Array = combat.get("_" + side + "_views")
+			var zone_rect: Rect2 = zone.get_global_rect()
+			_assert_true(not views.is_empty(), "%s board has deployed units at %s" % [side, size_text])
+			for view_any in views:
+				var view := view_any as Control
+				var view_rect: Rect2 = view.get_global_rect()
+				_assert_true(view_rect.position.y >= zone_rect.position.y - 1.0
+					and view_rect.end.y <= zone_rect.end.y + 1.0,
+					"%s unit stays inside its board zone at %s" % [side, size_text])
+				_assert_true(view_rect.size.y >= 86.0,
+					"%s unit keeps a readable card face at %s (%.0f px)" % [side, size_text, view_rect.size.y])
+				var content_ok := true
+				for child in view.find_children("*", "Label", true, false):
+					var c := child as Control
+					if c == null or not c.is_visible_in_tree():
+						continue
+					var r := c.get_global_rect()
+					content_ok = content_ok and r.position.y >= view_rect.position.y - 1.0 \
+						and r.end.y <= view_rect.end.y + 1.0
+				_assert_true(content_ok,
+					"%s unit name/stat/status text is not clipped at %s" % [side, size_text])
+
+		var hand_rect: Rect2 = combat._hand_panel.get_global_rect()
+		var cards_fit: bool = not combat._hand_views.is_empty()
+		for card_view in combat._hand_views:
+			var card_rect: Rect2 = (card_view as Control).get_global_rect()
+			cards_fit = cards_fit and card_rect.position.y >= hand_rect.position.y - 1.0 \
+				and card_rect.end.y <= hand_rect.end.y + 1.0
+		_assert_true(cards_fit, "landscape hand cards stay inside the hand panel at %s" % size_text)
+		_assert_true(combat.hand_scroll.size.y >= 180.0,
+			"landscape hand keeps a usable scroll height at %s" % size_text)
+		for button in [combat.end_turn_btn, combat.restart_btn, combat.log_btn, combat.settings_btn]:
+			var b_rect: Rect2 = button.get_global_rect()
+			_assert_true(b_rect.end.x <= logical_vp.x + 1.0 and b_rect.end.y <= logical_vp.y + 1.0
+				and b_rect.size.x >= 48.0 and b_rect.size.y >= 48.0,
+				"landscape combat control %s stays onscreen and touchable at %s" % [button.text, size_text])
+		combat.queue_free()
+		await create_timer(0.12).timeout
+
+		await _assert_landscape_screen("main_menu", "res://scenes/main_menu.tscn", "", vp)
+		await _assert_landscape_screen("collection", "res://scenes/meta.tscn", "collection", vp)
+		await _assert_landscape_screen("decks", "res://scenes/meta.tscn", "decks", vp)
+		await _assert_landscape_screen("packs", "res://scenes/meta.tscn", "packs", vp)
+		await _assert_landscape_screen("missions", "res://scenes/meta.tscn", "missions", vp)
+
+	get_root().size = Vector2i(720, 1280)
+	await create_timer(0.12).timeout
+
+
+func _assert_landscape_screen(name: String, path: String, tab: String, vp: Vector2i) -> void:
+	if tab != "":
+		UITheme.pending_meta_tab = tab
+	var scene: PackedScene = load(path)
+	var node: Control = scene.instantiate()
+	get_root().add_child(node)
+	await create_timer(0.35).timeout
+	var logical: Vector2 = node.get_viewport_rect().size
+	var overflow := 0
+	var interactive := 0
+	for cls in ["Button", "LineEdit", "OptionButton", "ItemList", "ProgressBar"]:
+		for child in node.find_children("*", cls, true, false):
+			var c := child as Control
+			if c == null or not c.is_visible_in_tree():
+				continue
+			var r := c.get_global_rect()
+			if r.size.x <= 0.0 or r.size.y <= 0.0:
+				continue
+			interactive += 1
+			var in_scroll := false
+			var p := c.get_parent()
+			while p != null:
+				if p is ScrollContainer:
+					in_scroll = true
+					break
+				p = p.get_parent()
+			if not in_scroll and (r.position.x < -1.0 or r.position.y < -1.0
+					or r.end.x > logical.x + 1.0 or r.end.y > logical.y + 1.0):
+				overflow += 1
+	_assert_true(interactive > 0, "%s has visible controls in landscape" % name)
+	_assert_eq(overflow, 0, "%s keeps every control inside %sx%s" % [name, str(vp.x), str(vp.y)])
+	node.queue_free()
+	await create_timer(0.08).timeout
 
 
 func _has_scene_transition_cover() -> bool:

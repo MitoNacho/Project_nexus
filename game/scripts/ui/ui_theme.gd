@@ -421,6 +421,8 @@ static func art_path_for_card(card: Dictionary) -> String:
 	if override_path.begins_with("res://") and ResourceLoader.exists(override_path):
 		return override_path
 	var card_id := str(card.get("id", ""))
+	if card_id == "":
+		card_id = str(card.get("card_id", ""))
 	if card_id != "":
 		var specific := "res://assets/cards/art_%s.png" % card_id
 		if ResourceLoader.exists(specific):

@@ -17,6 +17,11 @@ __pycache__/
 # OS
 Thumbs.db
 .DS_Store
+# Local Godot verification logs
+/.godot_*.log
+/.godot_test_log.txt
+# Local diagnostic probes used during layout verification
+/game/tools_probe_*.gd
 
 # local export tools
 /tools/bin/

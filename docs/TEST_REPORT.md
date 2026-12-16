@@ -1,5 +1,53 @@
 # Test Report — Project Nexus
 
+## Battlefield card art consistency — 2026-12-16
+
+| Check | Result | Evidence |
+|---|---|---|
+| Full GDScript regression | **PASS — 835 passed, 0 failed** | `game/tests/run_tests.gd`; new `battlefield_art_consistency` suite compares the actual `CardView` and `UnitView` art textures, checks summon field preservation, explicit `art_path`, and legacy `card_id` fallback |
+| Python simulation suite | **PASS — 12 passed, 0 failed** | `python -m tools.run_sim_tests` |
+| UI interaction flow | **PASS — 17 passed, 0 failed** | `game/tools_ui_flow_check.gd` |
+| Responsive/touch layout | **PASS — 0 issues** | `game/tools_layout_audit.gd`; nine viewport sizes |
+| Baseline screenshot QA | **PASS — 19 shots, 0 failures** | `python -m tools.verify_screenshots` |
+| Landscape screenshot QA | **PASS — 36 shots, 0 failures** | `python -m tools.verify_landscape_screenshots` |
+| Diff whitespace validation | **PASS** | `git diff --check` |
+
+The defect was caused by `summon_unit` storing only a partial battlefield
+snapshot: the hand used the catalog card ID for art, while the deployed view
+and inspection overlay received a unit record without `id`, `type`, `rarity`, or
+`art_path`, so they fell back to a faction/type image. The fix keeps those
+fields on the unit and lets the art resolver accept legacy `card_id` records.
+No gameplay rule or card data changed.
+
+## Android landscape and combat board fit — 2026-12-16
+
+| Check | Result | Evidence |
+|---|---|---|
+| Full GDScript regression | **PASS — 817 passed, 0 failed** | `game/tests/run_tests.gd`; new `phase15_2_landscape` suite covers four physical resolutions, deployed unit/label containment, hand bounds, 48 px controls, and menu/hub screens |
+| Python simulation suite | **PASS — 12 passed, 0 failed** | `python -m tools.run_sim_tests` |
+| UI interaction flow | **PASS — 17 passed, 0 failed** | `game/tools_ui_flow_check.gd` |
+| Responsive/touch layout | **PASS — 0 issues** | `game/tools_layout_audit.gd`; 720×1280, 874×1280, 1080×1280, 1280×720, 1920×1080, 2340×1080, 2400×1080, plus expanded logical 2276×1280 and 2844×1280; 48 px interactive floor |
+| Orientation configuration | **PASS** | `project.godot` handheld orientation `0` and Android preset `screen/orientation=0` asserted in the config suite |
+| Android export + manifest | **PASS** | Fresh debug APK exported from Godot 4.3 (43,987,782 bytes); `aapt dump xmltree` reports `android:screenOrientation=0x0` (landscape) |
+| Runtime landscape captures | **PASS — 84 frames generated, 36 required checks passed** | `tools_capture_screenshots.gd -- --phase15-landscape <size>` at 1280×720, 1920×1080, 2340×1080, 2400×1080; `python -m tools.verify_landscape_screenshots`; min pairwise frame diffs 5.20 / 5.04 / 4.87 / 2.34 |
+| Baseline screenshot QA | **PASS — 19 shots, 0 failures** | `python -m tools.verify_screenshots`; Phase 15.1 portrait captures remain valid |
+| Diff whitespace validation | **PASS** | `git diff --check` |
+
+The landscape captures are rendered by Godot itself from the real scenes in an
+offscreen `SubViewport`. A host window cannot be forced to 2340×1080 here, and
+the headless dummy renderer cannot read a framebuffer, so the tool renders the
+expanded logical viewport (`canvas_items` + `expand`) and resizes the completed
+frame to the exact requested physical size. This is not a physical phone test.
+No device or emulator was attached; the manifest and layout checks establish
+configuration and geometry, not on-device rotation behavior.
+
+The Android export used the real `APPDATA`/`LOCALAPPDATA` values so Godot could
+find the installed export templates and Android SDK. GDScript tests, UI flow,
+layout audit, and captures used isolated application-data directories under the
+workspace. The APK was written to the temporary directory and was neither
+committed nor published. Windows behavior and the existing Windows artifact
+were unchanged.
+
 ## Interfaz de combate orbital y texto de cartas — 2026-12-16
 
 | Check | Result | Evidence |

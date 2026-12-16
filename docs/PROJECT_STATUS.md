@@ -1,5 +1,57 @@
 # Project Nexus — Project Status
 
+## Battlefield card art consistency fix (2026-12-16)
+
+- Fixed the reported card-image mismatch: `BoardManager.summon_unit` kept only a
+  partial card snapshot on the battlefield. It now preserves the card `id`,
+  `type`, `rarity`, and optional `art_path` in addition to `card_id`, so
+  `UnitView` and the enlarged card overlay opened from the battlefield resolve
+  the same card-specific artwork as the hand `CardView`.
+- `UITheme.art_path_for_card` now falls back to `card_id` when `id` is absent,
+  covering older unit snapshots that have only the legacy field.
+- Added regression coverage for rendered hand/field texture equality, summon
+  data preservation, explicit art overrides, and legacy `card_id` units.
+- Validation: 835 GDScript tests, 12 Python simulations, 17 UI-flow checks, 0
+  layout issues at nine viewport sizes, 19 baseline screenshot checks, and 36
+  landscape screenshot checks.
+- Status: **COMPLETED**. Combat rules, stats, costs, AI, economy, rewards,
+  persistence, and catalogue data were not changed.
+
+## Android landscape and combat board fit (2026-12-16)
+
+- Android is now fixed to landscape through `window/handheld/orientation=0` in
+  `project.godot` and `screen/orientation=0` in the Android export preset. The
+  setting is global, so menu, combat, collection, deck builder, packs, missions,
+  settings overlay, and victory/defeat banners share the same lock. Windows and
+  editor window behavior were not changed.
+- The wide combat composition now gives both board rows the full 218 px logical
+  height used in portrait, keeps commanders at 156 px, places status and hint
+  text on one compact turn-rail row, derives hand height and card scale from the
+  remaining space, and rebuilds the hand when that scale changes. Action buttons
+  are 48 px tall. Deployed units keep their Phase 15.1 card face and their
+  name/stat/status labels stay inside the zone.
+- Added `phase15_2_landscape` regression coverage at `1280x720`, `1920x1080`,
+  `2340x1080`, and `2400x1080`. It checks both board rows, label containment,
+  hand bounds, touch targets, and the menu/hub screens. The layout audit now
+  also covers those physical sizes and their expanded logical canvas sizes
+  (`2276x1280`, `2844x1280`); a defect that made the auditor silently skip its
+  checks was fixed.
+- Godot rendered 84 landscape frames in real scenes through an offscreen
+  viewport at the expanded logical size, then resized them to the requested
+  physical resolution. `phase15_landscape_*` captures live in
+  `tools/screenshots/`; 36 required frames pass
+  `python -m tools.verify_landscape_screenshots`.
+- A fresh debug APK exported successfully. `aapt` reports
+  `android:screenOrientation=0x0` (landscape) in its manifest. The APK was not
+  committed or published. No physical device or emulator was attached, so an
+  on-device rotation test remains pending.
+- Validation: 817 GDScript tests, 12 Python simulations, 17 UI-flow checks,
+  0 layout issues at nine viewport sizes, 19 baseline screenshot checks, and
+  36 landscape screenshot checks.
+- Status: **COMPLETED**. This was presentation/configuration only: combat rules,
+  card data, AI, economy, rewards, persistence, collection, and deck builder
+  were not changed.
+
 ## Combat battlefield redesign and card copy fix (2026-12-16)
 
 - Rebuilt the combat presentation around an original orbital environment, faction
@@ -50,16 +102,18 @@
 
 ## Current state
 
-- Current phase: **13.9 — Cinematic depth pass (Phase 13 follow-up)**.
-- Phase status: **COMPLETED** on 2026-12-14 after full regression, Python
-  simulation, UI flow, responsive layout audit, runtime screenshot capture, and
-  a Windows release re-export.
+- Current state: **post-Level 1 maintenance** after Phase 15.2.
+- Last completed work: battlefield card art consistency fix on 2026-12-16,
+  verified with the complete regression suite and screenshot QA.
+- Phase 15.2 status: **COMPLETED** on 2026-12-16 after full regression, Python
+  simulation, UI flow, responsive landscape audit, runtime landscape captures,
+  APK export, and manifest orientation verification.
 - Level 1 remains an offline Godot 4.3 game with the existing three factions,
   card catalogue, combat engine, AI, collection, decks, economy, progression,
   and local persistence.
-- Phases 13–15.4 and 13.9 changed presentation, layout, and combat UI
-  affordances only. They did not change gameplay rules, combat validation, AI
-  decisions, card data, or economy probabilities.
+- Phases 13–15.2 changed presentation, layout, and combat UI affordances only.
+  They did not change gameplay rules, combat validation, AI decisions, card
+  data, or economy probabilities.
 
 ## Phase 13.9 — Cinematic depth pass
 
@@ -192,7 +246,9 @@
 | 15.2 Angular card frame restyle | COMPLETED | `CardView` double frame (rarity + faction chamfer), header band, art frame, footer notch, and angular badges; 432 GDScript tests, 12 Python tests, 17 UI-flow checks, 0 layout issues, and 16 screenshot checks passed. |
 | 15.3 Combat turn and restart safety | COMPLETED | FIN DE TURNO stays enabled during an active match and explains off-turn/busy presses; REINICIAR asks for confirmation in an in-game overlay; 439 GDScript tests, 12 Python tests, 17 UI-flow checks, 0 layout issues, 16 screenshot checks, and a 720×1280 overlay capture passed. |
 | 15.4 Orbital combat HUD and card text fit | COMPLETED | Original orbital background, commander HUD, five complete pads per side, larger hand, measured card copy and portraits; 660 GDScript tests, 12 Python tests, 17 UI-flow checks, 0 layout issues and real desktop/portrait combat captures passed. |
+| 15.2 Android landscape and combat board fit | COMPLETED | Global landscape lock, reallocated wide board rows, 48 px touch targets, four physical landscape sizes plus expanded logical canvas checks; 817 GDScript tests, 12 Python tests, 17 UI-flow checks, 0 layout issues, 19 baseline and 36 landscape screenshot checks, and verified landscape APK manifest. |
 | 13.9 Cinematic depth pass | COMPLETED | Faction/rarity card ornamentation, layered battlefield backdrop and holographic deploy pads, card-to-board deployment travel, commander damage/heal/shield feedback, attack beams, `Sfx` hook points with the select cue wired, dominant-faction derivation, and 19 screenshot checks including hand, commander and attack frames; 480 GDScript tests, 12 Python tests, 17 UI-flow checks, and 0 layout issues passed. |
+| Post-15.2 art consistency fix | COMPLETED | Deployed units keep the source card identity for art; hand, field and inspect views resolve the same texture; 835 GDScript tests, 12 Python tests, 17 UI-flow checks, 0 layout issues, 19 baseline and 36 landscape screenshot checks passed. |
 
 ## Screenshots and technical notes
 
@@ -206,19 +262,20 @@ Components, art source, engine/UI boundary, accessibility settings, audio hook
 contract and verification tools are documented in `docs/UI_VISUAL_SYSTEM.md`.
 Phase 15.4 desktop and portrait combat captures use the
 `combat_redesign_combat_*.png` and `combat_redesign_portrait_combat_*.png`
-names in the same folder.
+names in the same folder. Phase 15.2 landscape captures use
+`phase15_landscape_<resolution>_*.png`; their QA summary is
+`tools/reports/phase15_landscape_screenshots.json`.
 
 ## Limitations
 
 - The screenshot runner captures the game running in Godot and exercises real
   UI handlers/engine state. It is not a full human playtest.
-- No physical Android device or emulator was attached for this phase. Android
-  portrait/touch readiness was checked through project configuration and
-  logical layout/touch-target audits, not device interaction.
-- The Windows export is regenerated from the Phase 13.9 source on 2026-12-14.
-  The Android debug artifact remains the Phase 11 build: it was not rebuilt
-  because no JDK is installed/configured in this environment. Neither artifact
-  was published.
+- No physical Android device or emulator was attached. The landscape lock was
+  verified through project/export configuration and the exported APK manifest;
+  hardware rotation behavior still needs a device or emulator check.
+- The Windows export remains the Phase 13.9 artifact from 2026-12-14. A fresh
+  Phase 15.2 Android debug APK was exported locally to the temporary directory;
+  it was not committed or published.
 - Card illustrations are original procedural production placeholders rather
   than commissioned final artwork.
 - No audio assets are bundled. `Sfx` documents and resolves cue names only;
@@ -228,7 +285,9 @@ names in the same folder.
 
 ## Next
 
-Phase 15.4 is closed. Level 1 has no further planned implementation phase; any
-future work should be scoped as a new phase after the project owner's design
-decisions. Visual references supplied by the project owner live in
+Phase 15.2 and the post-closure art consistency fix are closed. Level 1 has no
+further planned implementation phase; any future work should be scoped as a new
+phase after the project owner's design decisions. Physical Android verification
+remains the only open QA task. Visual
+references supplied by the project owner live in
 `docs/reference/` (documentation only, never exported).

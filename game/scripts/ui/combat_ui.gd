@@ -114,6 +114,8 @@ var enemy_board_scroll: ScrollContainer
 var player_board_scroll: ScrollContainer
 var enemy_board_empty: Label
 var player_board_empty: Label
+var enemy_board_header: HBoxContainer
+var player_board_header: HBoxContainer
 var enemy_board_count: Label
 var player_board_count: Label
 var enemy_board_zone: PanelContainer
@@ -129,12 +131,18 @@ var _player_hull: Control = null
 var _enemy_hull: Control = null
 var _safe_container: MarginContainer
 var _divider_panel: PanelContainer
+var _divider_margin: MarginContainer
+var _divider_vbox: VBoxContainer
+var _divider_info_row: HBoxContainer
 var _hand_panel: PanelContainer
 var _action_col: VBoxContainer
 var _energy_orb: PanelContainer
 var _deck_pile: PanelContainer
 var _wide_layout: bool = false
+var _compact_layout: bool = false
+var _very_short_layout: bool = false
 var _hand_card_scale: float = 1.37
+var _last_rendered_hand_scale: float = -1.0
 var _battlefield_unit_height: float = 180.0
 
 
@@ -221,10 +229,13 @@ func _apply_battlefield_layout() -> void:
 	if viewport_size.x < 1.0 or viewport_size.y < 1.0:
 		return
 	_wide_layout = viewport_size.x >= viewport_size.y * 1.10
+	_compact_layout = _wide_layout and viewport_size.y < 1100.0
+	_very_short_layout = _compact_layout and viewport_size.y < 840.0
 	var inset := 9 if _wide_layout else 12
+	var separation := 0 if _wide_layout and not _compact_layout else (2 if _very_short_layout else 3)
 	for side in ["left", "right", "top", "bottom"]:
 		_safe_container.add_theme_constant_override("margin_" + side, inset)
-	root_box.add_theme_constant_override("separation", 3 if _wide_layout else 0)
+	root_box.add_theme_constant_override("separation", separation)
 	if _wide_layout:
 		back_btn.custom_minimum_size.x = 100.0
 		_combat_title.text = "PROJECT NEXUS  //  COMBATE"
@@ -238,36 +249,95 @@ func _apply_battlefield_layout() -> void:
 		fx_btn.custom_minimum_size.x = 58.0
 		end_turn_btn.text = "FINALIZAR TURNO  ››"
 		var content_h := viewport_size.y - float(inset * 2)
-		var header_h := 56.0 if viewport_size.y >= 840.0 else 50.0
-		var commander_h := clampf(content_h * 0.135, 108.0, 150.0)
-		var board_h := clampf(content_h * 0.125, 102.0, 132.0)
-		var divider_h := 50.0 if viewport_size.y < 840.0 else 54.0
-		var hand_h := maxf(300.0, content_h - header_h - commander_h * 2.0 - board_h * 2.0 - divider_h - 12.0)
+		var separation_h := float(separation * 6)
+		var header_h := clampf(content_h * 0.046, 38.0, 58.0)
+		var commander_h := 156.0
+		var board_h := 218.0
+		var divider_h := clampf(content_h * 0.056, 30.0, 74.0)
+		if _very_short_layout:
+			header_h = 38.0
+			commander_h = 88.0
+			board_h = 116.0
+			divider_h = 30.0
+		elif _compact_layout:
+			commander_h = clampf(content_h * 0.135, 108.0, 156.0)
+			board_h = clampf(content_h * 0.17, 140.0, 150.0)
+		else:
+			# The expanded logical landscape viewport has the same 1280 px
+			# height as portrait, so the approved 218 px board row fits. The
+			# surplus formerly assigned to the hand is returned to the boards;
+			# deployed units stay fully visible at their Phase 15.1 size.
+			commander_h = 156.0
+			board_h = 218.0
+		var hand_h := content_h - header_h - commander_h * 2.0 - board_h * 2.0 - divider_h - separation_h
+		if _very_short_layout:
+			hand_h = maxf(210.0, hand_h)
+		elif _compact_layout:
+			hand_h = maxf(220.0, hand_h)
+		else:
+			hand_h = maxf(380.0, hand_h)
 		top_bar.custom_minimum_size.y = header_h
 		enemy_commander_panel.custom_minimum_size.y = commander_h
 		player_commander_panel.custom_minimum_size.y = commander_h
+		var commander_scale := clampf(commander_h / 124.0, 0.72, 1.22)
 		if enemy_commander_panel.has_method("set_display_scale"):
-			enemy_commander_panel.call("set_display_scale", clampf(commander_h / 124.0, 0.72, 1.22))
+			enemy_commander_panel.call("set_display_scale", commander_scale)
 		if player_commander_panel.has_method("set_display_scale"):
-			player_commander_panel.call("set_display_scale", clampf(commander_h / 124.0, 0.72, 1.22))
+			player_commander_panel.call("set_display_scale", commander_scale)
 		enemy_board_zone.custom_minimum_size.y = board_h
 		player_board_zone.custom_minimum_size.y = board_h
+		# The board title is decorative; in a genuinely short viewport the
+		# whole row is needed for the unit face.
+		if enemy_board_header != null:
+			enemy_board_header.visible = not _very_short_layout
+		if player_board_header != null:
+			player_board_header.visible = not _very_short_layout
 		_divider_panel.custom_minimum_size.y = divider_h
+		if _divider_margin != null:
+			_divider_margin.add_theme_constant_override(
+				"margin_top", 0 if _very_short_layout else 1)
+			_divider_margin.add_theme_constant_override(
+				"margin_bottom", 0 if _very_short_layout else 1)
+		if _divider_vbox != null:
+			_divider_vbox.add_theme_constant_override("separation", 1)
+		if _divider_info_row != null:
+			_divider_info_row.add_theme_constant_override("separation", 1 if _very_short_layout else 14)
+		turn_state_label.add_theme_font_size_override("font_size", UITheme.scale_font_size(16 if _very_short_layout else 20))
+		status_label.add_theme_font_size_override("font_size", UITheme.scale_font_size(13 if _very_short_layout else 16))
+		target_hint_label.add_theme_font_size_override("font_size", UITheme.scale_font_size(11 if _very_short_layout else 12))
 		_hand_panel.custom_minimum_size.y = hand_h
-		_hand_card_scale = 1.45 if viewport_size.y >= 800.0 else clampf((hand_h - 16.0) / 272.0, 0.92, 1.12)
-		_battlefield_unit_height = maxf(96.0, board_h - 12.0)
+		var min_card_scale := 0.70 if _very_short_layout else 0.78
+		_hand_card_scale = clampf((hand_h - 16.0) / 272.0, min_card_scale, 1.45)
+		# The unit row loses the zone margin and header to its own frame. The
+		# real box height is applied in _layout_board_units(); this value only
+		# caps it for unusually tall content.
+		_battlefield_unit_height = maxf(88.0, board_h - 12.0)
 		_deck_pile.custom_minimum_size.x = 92.0
 		_action_col.custom_minimum_size.x = 228.0
 		_action_col.alignment = BoxContainer.ALIGNMENT_CENTER
-		_energy_orb.custom_minimum_size.y = 56.0
-		end_turn_btn.custom_minimum_size = Vector2(0, 72)
+		_energy_orb.custom_minimum_size.y = 40.0 if _very_short_layout else 56.0
+		var button_h := 44.0 if _very_short_layout else 48.0
+		var button_font := 12 if _very_short_layout else 17
+		end_turn_btn.custom_minimum_size = Vector2(0, 60.0 if _very_short_layout else 72.0)
 		for button in [restart_btn, log_btn, settings_btn]:
-			button.custom_minimum_size = Vector2(0, 46)
-			button.add_theme_font_size_override("font_size", UITheme.scale_font_size(17))
-		end_turn_btn.add_theme_font_size_override("font_size", UITheme.scale_font_size(24))
-		status_label.add_theme_font_size_override("font_size", UITheme.scale_font_size(19))
-		target_hint_label.add_theme_font_size_override("font_size", UITheme.scale_font_size(15))
+			button.custom_minimum_size = Vector2(0, button_h)
+			button.add_theme_font_size_override("font_size", UITheme.scale_font_size(button_font))
+		end_turn_btn.add_theme_font_size_override("font_size", UITheme.scale_font_size(20 if _very_short_layout else 24))
+		status_label.add_theme_font_size_override("font_size", UITheme.scale_font_size(15 if _very_short_layout else 19))
+		target_hint_label.add_theme_font_size_override("font_size", UITheme.scale_font_size(12 if _very_short_layout else 15))
 	else:
+		if enemy_board_header != null:
+			enemy_board_header.visible = true
+		if player_board_header != null:
+			player_board_header.visible = true
+		if _divider_margin != null:
+			_divider_margin.add_theme_constant_override("margin_top", 2)
+			_divider_margin.add_theme_constant_override("margin_bottom", 2)
+		if _divider_vbox != null:
+			_divider_vbox.add_theme_constant_override("separation", 3)
+		if _divider_info_row != null:
+			_divider_info_row.add_theme_constant_override("separation", 3)
+		turn_state_label.add_theme_font_size_override("font_size", UITheme.scale_font_size(24))
 		back_btn.custom_minimum_size.x = 84.0
 		_combat_title.text = "NEXUS // COMBATE"
 		_combat_title.add_theme_font_size_override("font_size", UITheme.scale_font_size(17))
@@ -308,6 +378,10 @@ func _apply_battlefield_layout() -> void:
 		_player_deploy_field.queue_redraw()
 	_layout_enemy_board()
 	_layout_player_board()
+	# Resizing changes the card footprint. Rebuild only when the scale actually
+	# changed so the current hand never keeps stale (and clipped) geometry.
+	if engine != null and absf(_hand_card_scale - _last_rendered_hand_scale) > 0.005:
+		_render_hand()
 
 
 func _build_top_bar() -> void:
@@ -465,6 +539,10 @@ func _build_board_zone(is_player: bool) -> void:
 	var header := HBoxContainer.new()
 	header.add_theme_constant_override("separation", 8)
 	vbox.add_child(header)
+	if is_player:
+		player_board_header = header
+	else:
+		enemy_board_header = header
 	var label := UITheme.make_label("TU DESPLIEGUE" if is_player else "ZONA ENEMIGA", 16,
 		UITheme.faction_color(_player_faction if is_player else _enemy_faction), true)
 	header.add_child(label)
@@ -537,12 +615,14 @@ func _build_divider() -> void:
 		Color(0.02, 0.08, 0.14, 0.88), UITheme.with_alpha(UITheme.COLOR_CYAN, 0.72), 10, 2, 0.08))
 	root_box.add_child(panel)
 	var margin := MarginContainer.new()
+	_divider_margin = margin
 	margin.add_theme_constant_override("margin_left", 12)
 	margin.add_theme_constant_override("margin_right", 12)
 	margin.add_theme_constant_override("margin_top", 2)
 	margin.add_theme_constant_override("margin_bottom", 2)
 	panel.add_child(margin)
 	var vbox := VBoxContainer.new()
+	_divider_vbox = vbox
 	vbox.add_theme_constant_override("separation", 3)
 	margin.add_child(vbox)
 	var line_top := ColorRect.new()
@@ -552,14 +632,22 @@ func _build_divider() -> void:
 	turn_state_label = UITheme.make_label("PARTIDA INICIADA", 24, UITheme.COLOR_CYAN, true)
 	turn_state_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vbox.add_child(turn_state_label)
+	# Status and guidance share one row in landscape so the turn rail keeps a
+	# compact height without dropping either line; portrait stacks them again.
+	var info_row := HBoxContainer.new()
+	_divider_info_row = info_row
+	info_row.add_theme_constant_override("separation", 14)
+	vbox.add_child(info_row)
 	status_label = UITheme.make_label("TU TURNO", 17, UITheme.COLOR_TEXT, true)
 	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	vbox.add_child(status_label)
+	status_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	status_label.size_flags_horizontal = Control.SIZE_FILL
+	info_row.add_child(status_label)
 	target_hint_label = UITheme.make_label("Selecciona una carta o unidad para actuar.", 13, UITheme.COLOR_TEXT)
 	target_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	target_hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	vbox.add_child(target_hint_label)
+	target_hint_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	target_hint_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info_row.add_child(target_hint_label)
 	var line_bottom := ColorRect.new()
 	line_bottom.color = UITheme.with_alpha(UITheme.COLOR_VIOLET, 0.45)
 	line_bottom.custom_minimum_size = Vector2(0, 1)
@@ -985,6 +1073,7 @@ func _refresh_pips(box: HBoxContainer, energy: int, max_energy: int) -> void:
 
 
 func _render_hand() -> void:
+	_last_rendered_hand_scale = _hand_card_scale
 	_clear_box(player_hand_box)
 	_hand_views.clear()
 	if engine == null:

@@ -1,5 +1,8 @@
 # DECISIONS — Project Nexus
 
+## 2026-12-16
+- **D-042 (Identidad de arte en el campo):** `BoardManager.summon_unit` conserva `id`, `type`, `rarity` y un `art_path` opcional además de `card_id`, porque la vista de mano usa la definición completa de la carta y la vista desplegada usaba una instantánea parcial. `UITheme.art_path_for_card` también acepta `card_id` como respaldo para unidades creadas antes de este cambio. Así la mano, la ficha desplegada y la ficha ampliada desde el campo resuelven la misma ilustración por ID. No cambia reglas, estadísticas ni economía.
+
 ## 2026-12-14
 - **D-033 (Fin de turno siempre disponible):** El botón FIN DE TURNO permanece activo durante una partida en curso, incluso mientras se resuelve una animación, para que el jugador pueda pulsarlo cuando quiera. El handler valida turno y estado ocupado y escribe el motivo en la línea de estado en lugar de ignorar la pulsación; solo se desactiva cuando la partida ha terminado. No cambia ninguna regla del motor.
 - **D-034 (Confirmación de reinicio):** REINICIAR abre una capa de confirmación propia (no un `ConfirmationDialog` nativo) dibujada con `UITheme`, con fondo atenuado que bloquea la entrada, panel de 460 px, CANCELAR y SÍ, REINICIAR. REVANCHA tras el banner final reinicia directamente porque la partida ya terminó.

@@ -14,19 +14,43 @@ const OUT := "res://../tools/screenshots/phase13_"
 const CARD_TEMPLATE_OUT := "res://../tools/screenshots/card_template_integrated_"
 const COMBAT_REDESIGN_OUT := "res://../tools/screenshots/combat_redesign_"
 const COMBAT_REDESIGN_PORTRAIT_OUT := "res://../tools/screenshots/combat_redesign_portrait_"
+const PHASE15_LANDSCAPE_OUT := "res://../tools/screenshots/phase15_landscape_"
 const UIThemeScript = preload("res://scripts/ui/ui_theme.gd")
 
 var _meta_ui: Control
 var _output_prefix := OUT
+var _host: Node
+var _capture_viewport: SubViewport
+var _target_pixel_size := Vector2i.ZERO
 
 
 func _init() -> void:
-	if "--card-template" in OS.get_cmdline_user_args():
+	_host = root
+	var user_args := OS.get_cmdline_user_args()
+	if "--card-template" in user_args:
 		_output_prefix = CARD_TEMPLATE_OUT
-	elif "--combat-redesign-portrait" in OS.get_cmdline_user_args():
+	elif "--combat-redesign-portrait" in user_args:
 		_output_prefix = COMBAT_REDESIGN_PORTRAIT_OUT
-	elif "--combat-redesign" in OS.get_cmdline_user_args():
+	elif "--combat-redesign" in user_args:
 		_output_prefix = COMBAT_REDESIGN_OUT
+	elif "--phase15-landscape" in user_args:
+		_output_prefix = PHASE15_LANDSCAPE_OUT + _resolution_suffix(user_args)
+		var index := user_args.find("--phase15-landscape")
+		if index >= 0 and index + 1 < user_args.size():
+			var parts: PackedStringArray = str(user_args[index + 1]).split("x")
+			if parts.size() == 2:
+				_target_pixel_size = Vector2i(int(parts[0]), int(parts[1]))
+				# canvas_items + expand keeps the logical height at 1280 while
+				# widening the canvas for wide physical screens. Rendering that
+				# logical viewport offscreen avoids host-window clamping; the
+				# finished frame is resized to the requested physical size.
+				var logical_width: int = roundi(1280.0 * float(_target_pixel_size.x)
+					/ maxf(1.0, float(_target_pixel_size.y)))
+				_capture_viewport = SubViewport.new()
+				_capture_viewport.size = Vector2i(logical_width, 1280)
+				_capture_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+				root.add_child(_capture_viewport)
+				_host = _capture_viewport
 	await create_timer(0.4).timeout
 	await _capture_menu()
 	await _capture_meta("collection", "collection.png")
@@ -38,12 +62,33 @@ func _init() -> void:
 	quit()
 
 
+func _resolution_suffix(user_args: PackedStringArray) -> String:
+	var args := OS.get_cmdline_args()
+	for i in range(args.size() - 1):
+		if args[i] == "--resolution":
+			return str(args[i + 1]) + "_"
+	var flag_index := user_args.find("--phase15-landscape")
+	if flag_index >= 0 and flag_index + 1 < user_args.size():
+		return str(user_args[flag_index + 1]) + "_"
+	return "runtime_"
+
+
 func _snap(name: String) -> Image:
-	await RenderingServer.frame_post_draw
-	var img: Image = root.get_texture().get_image()
+	if DisplayServer.get_name() == "headless":
+		# The headless display server never emits frame_post_draw. A short timer
+		# lets the just-built Control tree complete one layout pass first.
+		await create_timer(0.08).timeout
+	else:
+		await RenderingServer.frame_post_draw
+	var source_texture: Texture2D = root.get_texture()
+	if _capture_viewport != null:
+		source_texture = _capture_viewport.get_texture()
+	var img: Image = source_texture.get_image()
 	if img == null:
 		print("NO_IMAGE ", name)
 		return null
+	if _target_pixel_size != Vector2i.ZERO and img.get_size() != _target_pixel_size:
+		img.resize(_target_pixel_size.x, _target_pixel_size.y)
 	_save(name, img)
 	return img
 
@@ -105,7 +150,7 @@ func _capture_menu() -> void:
 		print("MISS main menu")
 		return
 	var n: Control = ps.instantiate()
-	root.add_child(n)
+	_host.add_child(n)
 	await create_timer(0.9).timeout
 	await _snap("main_menu.png")
 	n.queue_free()
@@ -119,7 +164,7 @@ func _capture_meta(tab: String, file: String) -> void:
 		print("MISS meta")
 		return
 	var n: Control = ps.instantiate()
-	root.add_child(n)
+	_host.add_child(n)
 	await create_timer(0.8).timeout
 	await _snap(file)
 	if tab == "collection":
@@ -141,7 +186,7 @@ func _capture_packs() -> void:
 	if ps == null:
 		return
 	var n: Control = ps.instantiate()
-	root.add_child(n)
+	_host.add_child(n)
 	await create_timer(0.6).timeout
 	if n.economy != null:
 		n.economy.balance = maxi(n.economy.get_balance(), 2000)
@@ -162,7 +207,7 @@ func _capture_combat() -> void:
 		print("MISS combat")
 		return
 	var n: Control = ps.instantiate()
-	root.add_child(n)
+	_host.add_child(n)
 	await create_timer(1.0).timeout
 	await _snap("combat_start.png")
 

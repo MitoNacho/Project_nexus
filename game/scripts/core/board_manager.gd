@@ -22,9 +22,12 @@ func summon_unit(player_index: int, card: Dictionary) -> Dictionary:
 
 	var unit := {
 		"instance_id": _state.alloc_instance_id(),
+		"id": str(card.get("id", "")),
 		"card_id": str(card.get("id", "")),
 		"name": str(card.get("name", "")),
 		"faction": str(card.get("faction", "")),
+		"type": str(card.get("type", "unit")),
+		"rarity": str(card.get("rarity", "common")),
 		"cost": int(card.get("cost", 0)),
 		"attack": int(card.get("attack", 0)),
 		"health": int(card.get("health", 0)),
@@ -35,6 +38,9 @@ func summon_unit(player_index: int, card: Dictionary) -> Dictionary:
 		"effects": card.get("effects", []).duplicate(true),
 		"text": str(card.get("text", "")),
 	}
+	var art_path := str(card.get("art_path", "")).strip_edges()
+	if art_path != "":
+		unit["art_path"] = art_path
 	p.board.append(unit)
 	_state.log_event("unit_summoned", {"player_index": player_index, "card_id": unit["card_id"], "instance_id": unit["instance_id"]})
 	return {"ok": true, "unit": unit}

@@ -1,4 +1,32 @@
-﻿# CHANGELOG — Project Nexus
+# CHANGELOG - Project Nexus
+
+## [2026-12-16] - Corrección de arte de cartas desplegadas
+### Fixed
+- Las unidades desplegadas conservan ahora el ID, tipo, rareza y ruta de arte opcional de la carta original. La vista de campo y la ficha ampliada desde el campo vuelven a mostrar la misma ilustración que la carta en la mano.
+- `UITheme.art_path_for_card` usa `card_id` como respaldo para instantáneas de unidad creadas antes de esta corrección.
+
+### Added
+- Regresión que compara la textura de arte renderizada por `CardView` y `UnitView`, verifica la preservación de campos al invocar una unidad y cubre overrides de arte y unidades heredadas.
+
+### Validation
+- Godot: 835 passed, 0 failed. Python simulations: 12 passed. UI flow: 17 passed. Layout: 0 issues. Screenshot QA: 19 baseline and 36 landscape checks passed.
+
+## [2026-12-16] - Orientación horizontal y tablero de combate completo
+### Changed
+- Android queda bloqueado a horizontal mediante `window/handheld/orientation=0` y `screen/orientation=0` en el preset de exportación. La configuración es global: menú, combate, colección, mazos, sobres, misiones, ajustes y banners de resultado comparten el bloqueo. Windows y el editor conservan su comportamiento.
+- El layout ancho devuelve a las dos filas de tablero la altura completa de 218 px lógicos, mantiene comandantes de 156 px, coloca estado y pista en una sola fila compacta y calcula la altura y escala de la mano desde el espacio restante. La mano se reconstruye cuando cambia su escala y los botones de acción miden 48 px.
+- Las unidades desplegadas conservan su cara de carta y sus etiquetas de nombre, estadísticas y estado dentro de la zona; no se redujeron tamaños aprobados en fases anteriores.
+
+### Added
+- Suite `phase15_2_landscape` para 1280×720, 1920×1080, 2340×1080 y 2400×1080, con comprobaciones de unidades, etiquetas, mano, controles y pantallas del hub.
+- `tools/verify_landscape_screenshots.py` y 84 capturas reales del motor con prefijo `phase15_landscape_*`, validadas en los cuatro tamaños solicitados.
+- Cobertura del auditor de layout para tamaños físicos y para los canvas lógicos expandidos por `canvas_items`/`expand`.
+
+### Fixed
+- El auditor de layout consultaba el viewport en la ventana raíz y abortaba sus comprobaciones sin reportar fallos. Ahora consulta el control instanciado y aplica el mismo suelo de 48 px en horizontal.
+
+### Validation
+- Godot: 817 passed, 0 failed. UI flow: 17 passed. Python simulations: 12 passed. Layout: 0 issues en nueve tamaños. Screenshot QA: 19 capturas base y 36 capturas horizontales. APK debug exportado con manifiesto `screenOrientation=0x0`. Sin cambios a reglas, cartas, IA, economía ni guardado.
 
 ## [2026-12-16] - Interfaz orbital de combate y texto de cartas
 ### Changed

@@ -1,0 +1,374 @@
+{
+  "1280x720": {
+    "main_menu.png": {
+      "std": 21.46,
+      "unique_colors": 16717,
+      "band_std": [
+        15.86,
+        25.47,
+        19.77,
+        21.75
+      ]
+    },
+    "collection.png": {
+      "std": 45.39,
+      "unique_colors": 137410,
+      "band_std": [
+        30.47,
+        47.19,
+        48.04,
+        46.66
+      ]
+    },
+    "deck_builder.png": {
+      "std": 23.72,
+      "unique_colors": 8452,
+      "band_std": [
+        27.37,
+        24.64,
+        18.24,
+        25.32
+      ]
+    },
+    "missions.png": {
+      "std": 30.07,
+      "unique_colors": 8974,
+      "band_std": [
+        27.19,
+        46.9,
+        7.9,
+        10.13
+      ]
+    },
+    "packs.png": {
+      "std": 20.7,
+      "unique_colors": 10075,
+      "band_std": [
+        26.87,
+        26.89,
+        7.9,
+        10.13
+      ]
+    },
+    "combat_start.png": {
+      "std": 39.38,
+      "unique_colors": 47400,
+      "band_std": [
+        50.02,
+        24.08,
+        46.51,
+        28.92
+      ]
+    },
+    "combat_units.png": {
+      "std": 40.29,
+      "unique_colors": 61324,
+      "band_std": [
+        50.02,
+        30.61,
+        46.36,
+        24.77
+      ]
+    },
+    "victory.png": {
+      "std": 35.07,
+      "unique_colors": 56122,
+      "band_std": [
+        42.32,
+        34.6,
+        29.12,
+        25.13
+      ]
+    },
+    "defeat.png": {
+      "std": 36.68,
+      "unique_colors": 55430,
+      "band_std": [
+        48.75,
+        31.57,
+        31.3,
+        31.88
+      ]
+    },
+    "pairwise_min_diff": 5.2
+  },
+  "1920x1080": {
+    "main_menu.png": {
+      "std": 21.69,
+      "unique_colors": 27613,
+      "band_std": [
+        15.89,
+        25.4,
+        20.03,
+        22.56
+      ]
+    },
+    "collection.png": {
+      "std": 45.36,
+      "unique_colors": 241313,
+      "band_std": [
+        30.28,
+        47.4,
+        48.06,
+        46.34
+      ]
+    },
+    "deck_builder.png": {
+      "std": 23.73,
+      "unique_colors": 11951,
+      "band_std": [
+        27.35,
+        24.67,
+        18.32,
+        25.25
+      ]
+    },
+    "missions.png": {
+      "std": 30.83,
+      "unique_colors": 13215,
+      "band_std": [
+        30.0,
+        47.27,
+        7.9,
+        10.14
+      ]
+    },
+    "packs.png": {
+      "std": 20.13,
+      "unique_colors": 15000,
+      "band_std": [
+        26.28,
+        25.84,
+        7.9,
+        10.14
+      ]
+    },
+    "combat_start.png": {
+      "std": 39.49,
+      "unique_colors": 86011,
+      "band_std": [
+        49.82,
+        24.46,
+        46.64,
+        29.52
+      ]
+    },
+    "combat_units.png": {
+      "std": 41.23,
+      "unique_colors": 115767,
+      "band_std": [
+        49.82,
+        30.94,
+        47.87,
+        29.33
+      ]
+    },
+    "victory.png": {
+      "std": 36.04,
+      "unique_colors": 110694,
+      "band_std": [
+        42.03,
+        35.8,
+        30.71,
+        29.17
+      ]
+    },
+    "defeat.png": {
+      "std": 36.02,
+      "unique_colors": 89974,
+      "band_std": [
+        48.55,
+        32.09,
+        29.47,
+        29.68
+      ]
+    },
+    "pairwise_min_diff": 5.04
+  },
+  "2340x1080": {
+    "main_menu.png": {
+      "std": 20.1,
+      "unique_colors": 25279,
+      "band_std": [
+        14.95,
+        23.48,
+        18.7,
+        20.74
+      ]
+    },
+    "collection.png": {
+      "std": 45.15,
+      "unique_colors": 309975,
+      "band_std": [
+        29.64,
+        46.53,
+        48.13,
+        46.29
+      ]
+    },
+    "deck_builder.png": {
+      "std": 22.51,
+      "unique_colors": 10171,
+      "band_std": [
+        26.12,
+        23.06,
+        17.1,
+        24.54
+      ]
+    },
+    "missions.png": {
+      "std": 31.38,
+      "unique_colors": 11204,
+      "band_std": [
+        32.13,
+        47.55,
+        7.81,
+        9.53
+      ]
+    },
+    "packs.png": {
+      "std": 19.61,
+      "unique_colors": 13108,
+      "band_std": [
+        24.95,
+        25.69,
+        7.81,
+        9.53
+      ]
+    },
+    "combat_start.png": {
+      "std": 38.94,
+      "unique_colors": 85798,
+      "band_std": [
+        49.96,
+        23.98,
+        45.88,
+        27.86
+      ]
+    },
+    "combat_units.png": {
+      "std": 39.67,
+      "unique_colors": 108563,
+      "band_std": [
+        49.96,
+        29.54,
+        45.67,
+        24.04
+      ]
+    },
+    "victory.png": {
+      "std": 34.69,
+      "unique_colors": 96945,
+      "band_std": [
+        41.08,
+        35.3,
+        28.0,
+        24.42
+      ]
+    },
+    "defeat.png": {
+      "std": 35.5,
+      "unique_colors": 91621,
+      "band_std": [
+        48.11,
+        32.22,
+        29.36,
+        27.4
+      ]
+    },
+    "pairwise_min_diff": 4.87
+  },
+  "2400x1080": {
+    "main_menu.png": {
+      "std": 19.97,
+      "unique_colors": 25076,
+      "band_std": [
+        14.9,
+        23.27,
+        18.58,
+        20.66
+      ]
+    },
+    "collection.png": {
+      "std": 44.96,
+      "unique_colors": 310097,
+      "band_std": [
+        29.42,
+        46.5,
+        48.02,
+        46.04
+      ]
+    },
+    "deck_builder.png": {
+      "std": 22.38,
+      "unique_colors": 10067,
+      "band_std": [
+        25.97,
+        22.91,
+        16.99,
+        24.46
+      ]
+    },
+    "missions.png": {
+      "std": 32.01,
+      "unique_colors": 11132,
+      "band_std": [
+        34.82,
+        47.59,
+        7.81,
+        9.5
+      ]
+    },
+    "packs.png": {
+      "std": 19.54,
+      "unique_colors": 13072,
+      "band_std": [
+        24.78,
+        25.66,
+        7.81,
+        9.5
+      ]
+    },
+    "combat_start.png": {
+      "std": 39.25,
+      "unique_colors": 93839,
+      "band_std": [
+        49.79,
+        24.02,
+        45.93,
+        30.53
+      ]
+    },
+    "combat_units.png": {
+      "std": 40.83,
+      "unique_colors": 124509,
+      "band_std": [
+        49.79,
+        28.26,
+        47.22,
+        33.11
+      ]
+    },
+    "victory.png": {
+      "std": 35.44,
+      "unique_colors": 113332,
+      "band_std": [
+        40.92,
+        35.74,
+        29.74,
+        27.86
+      ]
+    },
+    "defeat.png": {
+      "std": 35.99,
+      "unique_colors": 100620,
+      "band_std": [
+        47.97,
+        32.27,
+        30.03,
+        29.62
+      ]
+    },
+    "pairwise_min_diff": 2.34
+  }
+}

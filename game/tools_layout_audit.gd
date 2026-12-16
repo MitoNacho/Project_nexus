@@ -24,7 +24,14 @@ extends SceneTree
 
 const UIThemeScript = preload("res://scripts/ui/ui_theme.gd")
 const TARGET := 48.0
-const DEFAULT_SIZES := ["720x1280", "874x1280", "1080x1280"]
+const LANDSCAPE_TARGET := 48.0
+const DEFAULT_SIZES := [
+	"720x1280", "874x1280", "1080x1280",
+	"1280x720", "1920x1080", "2340x1080", "2400x1080",
+	# Expanded logical viewports produced by canvas_items/expand for the
+	# physical landscape sizes above (base logical height stays 1280).
+	"2276x1280", "2844x1280",
+]
 
 var _issues := 0
 var _size_issues := 0
@@ -65,7 +72,10 @@ func _audit(name: String, path: String, tab: String = "") -> void:
 	var n: Control = ps.instantiate()
 	root.add_child(n)
 	await create_timer(0.7).timeout
-	var vp := root.size
+	# canvas_items + expand changes the logical canvas; Controls are laid out in
+	# the viewport rect, not in the physical root.size set above.
+	var vp: Vector2 = n.get_viewport_rect().size
+	var target := LANDSCAPE_TARGET if vp.x > vp.y else TARGET
 	if name == "combat":
 		await _populate_combat(n)
 		_audit_combat_layout(n, vp)
@@ -81,7 +91,7 @@ func _audit(name: String, path: String, tab: String = "") -> void:
 			if r.size.x <= 0.0 or r.size.y <= 0.0:
 				continue
 			interactive += 1
-			if cls != "ProgressBar" and (r.size.x < TARGET - 0.5 or r.size.y < TARGET - 0.5):
+			if cls != "ProgressBar" and (r.size.x < target - 0.5 or r.size.y < target - 0.5):
 				print("[SMALL] %s: %s %s %.0fx%.0f" % [name, cls, c.name, r.size.x, r.size.y])
 				_size_issues += 1
 			if not _inside_scroll(c) and (r.position.x < -1.0 or r.position.y < -1.0
@@ -122,7 +132,7 @@ func _populate_combat(n: Control) -> void:
 	await create_timer(0.4).timeout
 
 
-func _audit_combat_layout(n: Control, vp: Vector2i) -> void:
+func _audit_combat_layout(n: Control, vp: Vector2) -> void:
 	# The hand panel holds the log/settings actions since Phase 15.1, so the
 	# root column must end inside the logical viewport even with two boards full.
 	var root_rect: Rect2 = n.root_box.get_global_rect()
@@ -139,6 +149,7 @@ func _audit_combat_layout(n: Control, vp: Vector2i) -> void:
 		var board_box: Control = n.get(side + "_board_box")
 		var field: Control = n.get("_" + side + "_deploy_field")
 		var views: Array = n.get("_" + side + "_views")
+		var zone: Control = n.get(side + "_board_zone")
 		if board_box == null or field == null or views.is_empty():
 			continue
 		var slot_w := board_box.get_global_rect().size.x / float(5)
@@ -148,9 +159,29 @@ func _audit_combat_layout(n: Control, vp: Vector2i) -> void:
 			print("[ALIGN] combat (%s): unit center x=%.0f expected x=%.0f slot=%.0f"
 				% [side, actual_center_x, expected_center_x, slot_w])
 			_size_issues += 1
+		if zone == null:
+			continue
+		var zone_rect: Rect2 = zone.get_global_rect()
+		for view_any in views:
+			var view := view_any as Control
+			var rect: Rect2 = view.get_global_rect()
+			if rect.position.y < zone_rect.position.y - 1.0 or rect.end.y > zone_rect.end.y + 1.0:
+				print("[CLIP] combat (%s): unit rect=%s zone=%s" % [side, str(rect), str(zone_rect)])
+				_size_issues += 1
+			if rect.size.y < 86.0:
+				print("[SHORT] combat (%s): unit height=%.0f" % [side, rect.size.y])
+				_size_issues += 1
+			for child in view.find_children("*", "Label", true, false):
+				var label := child as Control
+				if label == null or not label.is_visible_in_tree():
+					continue
+				var lr := label.get_global_rect()
+				if lr.position.y < rect.position.y - 1.0 or lr.end.y > rect.end.y + 1.0:
+					print("[CLIP] combat (%s): unit label %s rect=%s" % [side, label.name, str(lr)])
+					_size_issues += 1
 
 
-func _audit_collection_layout(n: Control, vp: Vector2i) -> void:
+func _audit_collection_layout(n: Control, vp: Vector2) -> void:
 	var grid_scroll := n.collection_grid.get_parent().get_parent() as ScrollContainer
 	if grid_scroll == null or grid_scroll.size.y < 100.0:
 		var shown := "missing" if grid_scroll == null else str(grid_scroll.size)

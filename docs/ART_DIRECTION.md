@@ -4,8 +4,9 @@
 
 PROJECT NEXUS uses an original military science-fiction look: dark orbital
 environments, metallic panels, holographic accents, faction-colored light, and
-high-contrast typography designed for a portrait mobile canvas. The same layout
-scales to desktop.
+high-contrast typography designed on a portrait logical canvas. That canvas
+expands to desktop widths; the Android runtime is landscape-only, so the wide
+composition is the presentation seen on phones and tablets.
 
 ## Palette and factions
 
@@ -65,8 +66,18 @@ Deployments send the played card from the hand to its slot before the unit
 settles. These reactions mirror engine results and never resolve or alter
 combat.
 
+In landscape, combat keeps the same reading order as the desktop composition:
+enemy commander at the top, enemy board, compact turn rail, player board, then
+player commander, hand, deck/energy, and actions at the bottom. Board rows use
+the full 218 px logical height, so a deployed unit keeps its art, name, cost,
+attack, HP, and status/effect text inside its zone. The hand receives the
+remaining height and its cards are rebuilt only when the available scale
+changes. This reallocation keeps the approved card and unit sizes intact.
+
 Collection, deck building, packs, missions, profile, and the main menu use the
-same palette, typography, panels, and button treatments as combat.
+same palette, typography, panels, and button treatments as combat. They share
+the global landscape lock on Android without changing the portrait logical
+canvas used by narrow windows and legacy captures.
 
 ## Sound integration
 
