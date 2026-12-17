@@ -23,7 +23,7 @@ const CommanderPanelScript = preload("res://scripts/ui/commander_panel.gd")
 const SfxScript = preload("res://scripts/audio/sfx.gd")
 
 const COMMANDERS := {
-	"UNE": {"name": "ALMIRANTA VOSS", "tagline": "Flota de la Unión Terrestre"},
+	"UNE": {"name": "ALMIRANTE VOSS", "tagline": "Flota de la Unión Terrestre"},
 	"XENOS": {"name": "REINA KHARA", "tagline": "Enjambre biológico"},
 	"NEXUS": {"name": "NÚCLEO PRIME", "tagline": "Inteligencia autónoma"},
 	"NEUTRAL": {"name": "COMANDANTE LIBRE", "tagline": "Fuerzas independientes"},
