@@ -52,6 +52,8 @@ var _enemy_faction: String = "XENOS"
 var _player_views: Array = []
 var _enemy_views: Array = []
 var _hand_views: Array = []
+var _draw_anim_token: int = 0
+var _pending_opening_deal: bool = false
 var _turn_announced: bool = false
 var _restart_confirm_layer: Control = null
 var _board_backdrop: Control = null
@@ -888,6 +890,9 @@ func _start_new_game() -> void:
 	else:
 		status_text = "Error al iniciar: %s" % str(res)
 	_update_ui()
+	if res.get("ok", false):
+		_pending_opening_deal = true
+		call_deferred("_play_opening_deal")
 
 
 ## Pushes the current faction pairing into the decorative battlefield layers.
@@ -1423,9 +1428,11 @@ func _on_end_turn() -> void:
 		_update_ui()
 		return
 	if _busy:
-		status_text = "Espera a que termine la acción actual."
+		status_text = "Espera a que termine la acci?n actual."
 		_update_ui()
 		return
+	var before_refs: Array = _snapshot_hand_refs(0)
+	var log_before: int = engine.state.event_log.size()
 	var res: Dictionary = engine.end_turn(0)
 	if res.get("ok", false):
 		_log("Terminas tu turno.")
@@ -1435,12 +1442,11 @@ func _on_end_turn() -> void:
 		status_text = "Turno del enemigo..."
 		_update_ui()
 		if _fx_enabled():
-			_announce_turn("TURNO ENEMIGO", UITheme.COLOR_RED, "La IA evalúa sus opciones")
+			_announce_turn("TURNO ENEMIGO", UITheme.COLOR_RED, "La IA eval?a sus opciones")
 		_maybe_run_ai()
 	else:
 		status_text = "No se pudo terminar turno: %s" % str(res.get("reason", ""))
 		_update_ui()
-
 
 func _on_difficulty_selected(idx: int) -> void:
 	match idx:
@@ -1604,6 +1610,8 @@ func _play_card_async(hand_index: int, target: Dictionary) -> void:
 		if is_instance_valid(hand_view) and hand_view.is_inside_tree():
 			source_pos = hand_view.get_global_rect().get_center()
 	var before := _snapshot_instances()
+	var hand_before: Array = _snapshot_hand_refs(0)
+	var log_before: int = engine.state.event_log.size()
 	var res: Dictionary = engine.play_card(0, hand_index, target)
 	if not bool(res.get("ok", false)):
 		status_text = "No se pudo jugar: %s" % _reason_text(str(res.get("reason", "")))
@@ -1630,6 +1638,8 @@ func _play_card_async(hand_index: int, target: Dictionary) -> void:
 	if bool(res.get("ok", false)) and str(card.get("type", "")) == "unit":
 		var new_id := int((res.get("unit", {}) as Dictionary).get("instance_id", -1))
 		await _animate_summon(new_id, source_pos)
+	# Animate real draws caused by card effects (e.g. draw technologies/units).
+	await _animate_player_draws_from_log(log_before, hand_before)
 	_busy = false
 	if engine.state.is_ended():
 		_update_ui()
@@ -1765,9 +1775,18 @@ func _run_ai_turn(token: int) -> void:
 			break
 	if token != _ai_run_token:
 		return
+	var before_refs: Array = _snapshot_hand_refs(0)
+	var log_before: int = engine.state.event_log.size()
 	if not engine.state.is_ended() and engine.state.current_player_index == 1:
 		engine.end_turn(1)
 	_log("La IA termina su turno.")
+	if token != _ai_run_token:
+		return
+	# Animate only real player draws caused by turn start (no burn/fatigue fakes).
+	await _animate_player_draws_from_log(log_before, before_refs)
+	if token != _ai_run_token:
+		return
+	_update_ui()
 
 
 func _snapshot_instances() -> Dictionary:
@@ -1830,6 +1849,185 @@ func _find_unit_view(instance_id: int) -> Control:
 		if is_instance_valid(v) and int(v.card_data.get("instance_id", -1)) == instance_id:
 			return v
 	return null
+
+
+
+func _snapshot_hand_refs(player_index: int) -> Array:
+	var refs: Array = []
+	if engine == null or player_index < 0 or player_index >= engine.state.players.size():
+		return refs
+	for c in engine.state.players[player_index].hand:
+		refs.append(c)
+	return refs
+
+
+func _new_hand_cards_since(before_refs: Array) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if engine == null:
+		return out
+	for c in engine.state.players[0].hand:
+		var seen := false
+		for b in before_refs:
+			if b == c:
+				seen = true
+				break
+		if not seen:
+			out.append((c as Dictionary).duplicate(true))
+	return out
+
+
+func _collect_draw_feedback_events(log_start: int) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if engine == null:
+		return out
+	for i in range(maxi(0, log_start), engine.state.event_log.size()):
+		var ev: Dictionary = engine.state.event_log[i]
+		if int(ev.get("player_index", -1)) != 0:
+			continue
+		var t := str(ev.get("type", ""))
+		if t == "card_drawn" or t == "card_burned" or t == "fatigue":
+			out.append(ev.duplicate(true))
+	return out
+
+
+func _show_draw_notice(text: String, color: Color) -> void:
+	if draw_pile_count == null or not is_instance_valid(draw_pile_count):
+		return
+	var center := draw_pile_count.get_global_rect().get_center()
+	UIFx.float_text(fx_layer, center, text, color, 20, 52.0, 0.9)
+	SfxScript.play(self, "draw", -10.0)
+
+
+func _animate_opening_deal() -> void:
+	if engine == null or not _fx_enabled():
+		return
+	var cards: Array[Dictionary] = []
+	for c in engine.state.players[0].hand:
+		cards.append((c as Dictionary).duplicate(true))
+	if cards.is_empty():
+		return
+	await _animate_drawn_cards_to_hand(cards, true)
+
+
+func _play_opening_deal() -> void:
+	if not _pending_opening_deal or engine == null or engine.state.is_ended():
+		_pending_opening_deal = false
+		return
+	_pending_opening_deal = false
+	if not _fx_enabled() or UIFx.reduced_motion:
+		return
+	if _busy:
+		return
+	_busy = true
+	# Wait a frame so hand layout is ready.
+	await get_tree().process_frame
+	if not is_inside_tree() or engine == null:
+		_busy = false
+		return
+	await _animate_opening_deal()
+	_busy = false
+	if is_inside_tree() and engine != null and not engine.state.is_ended():
+		_update_ui()
+
+
+func _animate_drawn_cards_to_hand(cards: Array[Dictionary], is_opening: bool = false) -> void:
+	# Cards are already in engine state and rendered in hand; animate ghosts from deck
+	# to their hand positions and hide the real hand cards until reveal.
+	if cards.is_empty() or not _fx_enabled() or UIFx.reduced_motion:
+		return
+	if draw_pile_count == null or not is_instance_valid(draw_pile_count):
+		return
+	if not is_inside_tree() or fx_layer == null or not is_instance_valid(fx_layer):
+		return
+	var source := draw_pile_count.get_global_rect().get_center()
+	var used: Dictionary = {}
+	for i in range(cards.size()):
+		if not is_inside_tree() or engine == null:
+			return
+		var card: Dictionary = cards[i]
+		var target_view: Control = _find_unrevealed_hand_view_for(card, used)
+		if target_view == null or not is_instance_valid(target_view):
+			continue
+		used[target_view.get_instance_id()] = true
+		var target_center := target_view.get_global_rect().get_center()
+		target_view.modulate.a = 0.0
+		var ghost = CardViewScene.instantiate()
+		fx_layer.add_child(ghost)
+		ghost.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ghost.set_ui_scale(_hand_card_scale)
+		ghost.set_card(card)
+		ghost.reset_size()
+		ghost.pivot_offset = ghost.size * 0.5
+		ghost.z_index = 45
+		var layer_pos := fx_layer.global_position
+		ghost.position = source - layer_pos - ghost.size * 0.5
+		ghost.scale = Vector2(0.28, 0.28)
+		ghost.modulate.a = 0.0
+		ghost.rotation_degrees = -10.0 + float(i % 3) * 4.0
+		SfxScript.play(self, "draw", -10.0)
+		UIFx.ring(fx_layer, source, UITheme.COLOR_GOLD, 42.0, 0.28)
+		UIFx.burst(fx_layer, source, UITheme.COLOR_CYAN, 8, 90.0)
+		var dest: Vector2 = target_center - layer_pos - ghost.size * 0.5
+		var travel := 0.28
+		var tw := ghost.create_tween()
+		tw.set_parallel(true)
+		tw.tween_property(ghost, "modulate:a", 1.0, 0.08)
+		tw.tween_property(ghost, "position", dest, travel).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tw.tween_property(ghost, "scale", Vector2(1.0, 1.0), travel).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(ghost, "rotation_degrees", 0.0, travel).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		await tw.finished
+		if not is_instance_valid(self):
+			if is_instance_valid(ghost):
+				ghost.queue_free()
+			return
+		if is_instance_valid(target_view):
+			target_view.modulate.a = 1.0
+			UIFx.pulse(target_view, 1.04, 0.16)
+			if fx_layer != null and is_instance_valid(fx_layer) and target_view.is_inside_tree():
+				UIFx.ring(fx_layer, target_view.get_global_rect().get_center(), UITheme.COLOR_CYAN, 52.0, 0.28)
+		if is_instance_valid(ghost):
+			ghost.queue_free()
+		if is_opening:
+			await get_tree().create_timer(0.06).timeout
+		else:
+			await get_tree().create_timer(0.04).timeout
+
+
+func _find_unrevealed_hand_view_for(card: Dictionary, used: Dictionary) -> Control:
+	var wanted_id := str(card.get("id", ""))
+	for v in _hand_views:
+		if v == null or not is_instance_valid(v):
+			continue
+		if used.has(v.get_instance_id()):
+			continue
+		if str(v.card_data.get("id", "")) == wanted_id:
+			return v
+	# Fallback: first unused.
+	for v in _hand_views:
+		if v == null or not is_instance_valid(v):
+			continue
+		if not used.has(v.get_instance_id()):
+			return v
+	return null
+
+
+func _animate_player_draws_from_log(log_start: int, before_refs: Array) -> void:
+	if engine == null:
+		return
+	var feedback := _collect_draw_feedback_events(log_start)
+	var new_cards := _new_hand_cards_since(before_refs)
+	# Show non-hand-entry feedback (burn/fatigue) even if no cards entered.
+	for ev in feedback:
+		var t := str(ev.get("type", ""))
+		if t == "card_burned":
+			_show_draw_notice("MANO LLENA: carta quemada", UITheme.COLOR_GOLD)
+		elif t == "fatigue":
+			_show_draw_notice("FATIGA: mazo vac?o", UITheme.COLOR_RED)
+	if new_cards.is_empty():
+		return
+	# Re-render hand so views exist for the new cards, then animate only the new ones.
+	_update_ui()
+	await _animate_drawn_cards_to_hand(new_cards, false)
 
 
 ## Deployment animation. When the source position is known, a full card travels
@@ -2196,25 +2394,115 @@ func _commander_shield_fx(player_index: int, amount: int) -> void:
 		UIFx.burst(fx_layer, c, UITheme.COLOR_CYAN, 10, 90.0)
 
 
-## Directional energy beam for attacks. Purely decorative; the engine already
-## resolved damage before this is called.
+## Directional energy projectile for attacks. Purely decorative; the engine
+## already resolved damage before this is called.
 func _attack_beam(from_global: Vector2, to_global: Vector2, color: Color) -> void:
-	if not _fx_enabled() or fx_layer == null or UIFx.reduced_motion:
+	if not _fx_enabled() or fx_layer == null:
+		return
+	if UIFx.reduced_motion:
+		_spawn_impact_fx(to_global, color)
 		return
 	var layer_pos := fx_layer.global_position
-	var line := Line2D.new()
-	line.width = 3.0
-	line.default_color = UITheme.with_alpha(color.lightened(0.2), 0.9)
-	line.antialiased = true
-	line.joint_mode = Line2D.LINE_JOINT_ROUND
-	line.begin_cap_mode = Line2D.LINE_CAP_ROUND
-	line.end_cap_mode = Line2D.LINE_CAP_ROUND
-	line.points = PackedVector2Array([from_global - layer_pos, to_global - layer_pos])
-	line.z_index = 32
-	fx_layer.add_child(line)
-	var t := line.create_tween()
-	t.tween_property(line, "modulate:a", 0.0, 0.24).set_trans(Tween.TRANS_QUAD)
-	t.tween_callback(line.queue_free)
+	var from := from_global - layer_pos
+	var to := to_global - layer_pos
+	var angle := (to - from).angle()
+	var dist := from.distance_to(to)
+	var travel := clampf(dist / 2200.0, 0.12, 0.22)
+
+	var projectile := Node2D.new()
+	projectile.position = from
+	projectile.rotation = angle
+	projectile.z_index = 40
+	fx_layer.add_child(projectile)
+
+	var halo := Panel.new()
+	halo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	halo.size = Vector2(54, 24)
+	halo.position = Vector2(-27, -12)
+	halo.pivot_offset = halo.size * 0.5
+	halo.add_theme_stylebox_override("panel", UITheme.panel_style(
+		UITheme.with_alpha(color, 0.18), UITheme.with_alpha(color.lightened(0.35), 0.45), 12, 1))
+	projectile.add_child(halo)
+
+	var trail := Line2D.new()
+	trail.width = 10.0
+	trail.default_color = UITheme.with_alpha(color, 0.45)
+	trail.antialiased = true
+	trail.begin_cap_mode = Line2D.LINE_CAP_ROUND
+	trail.end_cap_mode = Line2D.LINE_CAP_ROUND
+	trail.points = PackedVector2Array([Vector2(-52, 0), Vector2(-6, 0)])
+	projectile.add_child(trail)
+
+	var core := Panel.new()
+	core.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	core.size = Vector2(34, 12)
+	core.position = Vector2(-17, -6)
+	core.pivot_offset = core.size * 0.5
+	core.add_theme_stylebox_override("panel", UITheme.panel_style(
+		UITheme.with_alpha(Color.WHITE, 0.95), UITheme.with_alpha(color.lightened(0.5), 0.95), 6, 1))
+	projectile.add_child(core)
+
+	var spark := Panel.new()
+	spark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	spark.size = Vector2(10, 10)
+	spark.position = Vector2(8, -5)
+	spark.pivot_offset = spark.size * 0.5
+	spark.add_theme_stylebox_override("panel", UITheme.panel_style(
+		UITheme.with_alpha(Color.WHITE, 1.0), UITheme.with_alpha(color, 0.0), 5, 0))
+	projectile.add_child(spark)
+
+	var t := projectile.create_tween()
+	t.set_parallel(true)
+	t.tween_property(projectile, "position", to, travel).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	t.tween_property(halo, "modulate:a", 0.85, travel * 0.35)
+	t.tween_property(trail, "width", 14.0, travel * 0.5)
+	t.chain().tween_callback(func():
+		_spawn_impact_fx(to_global, color)
+		if is_instance_valid(projectile):
+			projectile.queue_free())
+
+
+func _spawn_impact_fx(global_pos: Vector2, color: Color) -> void:
+	if not _fx_enabled() or fx_layer == null:
+		return
+	UIFx.burst(fx_layer, global_pos, color.lightened(0.25), 28, 320.0)
+	UIFx.burst(fx_layer, global_pos, Color.WHITE, 10, 180.0)
+	UIFx.ring(fx_layer, global_pos, color.lightened(0.2), 96.0, 0.42)
+	UIFx.ring(fx_layer, global_pos, Color.WHITE, 44.0, 0.22)
+	UIFx.screen_flash(self, UITheme.with_alpha(color, 0.35), 0.16, 0.22)
+	if UIFx.reduced_motion:
+		return
+	var layer_pos := fx_layer.global_position
+	var shock := Panel.new()
+	shock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	shock.size = Vector2(24, 24)
+	shock.position = global_pos - layer_pos - shock.size * 0.5
+	shock.pivot_offset = shock.size * 0.5
+	shock.add_theme_stylebox_override("panel", UITheme.panel_style(
+		UITheme.with_alpha(color, 0.10), UITheme.with_alpha(color.lightened(0.35), 0.95), 12, 2))
+	shock.z_index = 34
+	fx_layer.add_child(shock)
+	var t := shock.create_tween()
+	t.set_parallel(true)
+	t.tween_property(shock, "size", Vector2(180, 180), 0.34).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	t.tween_property(shock, "position", global_pos - layer_pos - Vector2(90, 90), 0.34).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	t.tween_property(shock, "modulate:a", 0.0, 0.34)
+	t.chain().tween_callback(shock.queue_free)
+	# Hot core flash
+	var core := Panel.new()
+	core.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	core.size = Vector2(34, 34)
+	core.position = global_pos - layer_pos - core.size * 0.5
+	core.pivot_offset = core.size * 0.5
+	core.add_theme_stylebox_override("panel", UITheme.panel_style(
+		UITheme.with_alpha(Color.WHITE, 0.9), UITheme.with_alpha(color, 0.0), 17, 0))
+	core.z_index = 36
+	fx_layer.add_child(core)
+	var ct := core.create_tween()
+	ct.set_parallel(true)
+	ct.tween_property(core, "scale", Vector2(2.2, 2.2), 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	ct.tween_property(core, "modulate:a", 0.0, 0.22)
+	ct.chain().tween_callback(core.queue_free)
 
 
 func _fx_enabled() -> bool:
