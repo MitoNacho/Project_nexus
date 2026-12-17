@@ -18,7 +18,7 @@ const CardDatabaseScript = preload("res://scripts/cards/card_database.gd")
 const FACTIONS := ["UNE", "XENOS", "NEXUS"]
 const SHOWCASE := {
 	"UNE": {
-		"name": "ALMIRANTA VOSS",
+		"name": "ALMIRANTE VOSS",
 		"tagline": "FLOTA DE LA UNIÓN TERRESTRE",
 		"desc": "Disciplina, blindaje y fuego orbital.",
 	},
@@ -28,7 +28,7 @@ const SHOWCASE := {
 		"desc": "Adaptación, veneno y crecimiento.",
 	},
 	"NEXUS": {
-		"name": "NÓS CLEO PRIME",
+		"name": "NÚCLEO PRIME",
 		"tagline": "INTELIGENCIA AUTÓNOMA",
 		"desc": "Protocolos, energía y predicción.",
 	},
@@ -46,6 +46,10 @@ var _menu_buttons: Array[Button] = []
 var _showcase_index: int = 0
 var _showcase_timer: float = 0.0
 var _fx_enabled: bool = true
+var _logo_fx_holder: Control
+var _logo_edge_glow: TextureRect
+var _logo_glow_tween: Tween
+const CYBER_VECTOR_FONT_PATH := "res://assets/fonts/CyberVector.ttf"
 
 var commander_art: TextureRect
 var commander_name: Label
@@ -194,26 +198,60 @@ func _build_hero() -> Control:
 	var brand := VBoxContainer.new()
 	brand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	brand.alignment = BoxContainer.ALIGNMENT_CENTER
-	brand.add_theme_constant_override("separation", 0)
+	brand.add_theme_constant_override("separation", 8)
 	hero.add_child(brand)
 
+	var logo_wrap := Control.new()
+	logo_wrap.custom_minimum_size = Vector2(0, 300)
+	logo_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	logo_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	logo_wrap.clip_contents = false
+	brand.add_child(logo_wrap)
+
 	var logo := TextureRect.new()
-	logo.custom_minimum_size = Vector2(0, 150)
+	logo.name = "Logo"
+	logo.set_anchors_preset(Control.PRESET_FULL_RECT)
 	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if ResourceLoader.exists("res://assets/ui/logo.png"):
 		logo.texture = load("res://assets/ui/logo.png")
-	brand.add_child(logo)
+	logo_wrap.add_child(logo)
 
-	var title := UITheme.make_label("PROJECT NEXUS", 46, UITheme.COLOR_TEXT, true)
+	var logo_edge := TextureRect.new()
+	logo_edge.name = "LogoEdgeGlow"
+	logo_edge.set_anchors_preset(Control.PRESET_FULL_RECT)
+	logo_edge.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	logo_edge.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	logo_edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	logo_edge.texture = logo.texture
+	logo_edge.modulate = Color(0.35, 0.95, 1.0, 0.0)
+	var edge_mat := ShaderMaterial.new()
+	edge_mat.shader = _make_logo_edge_shader()
+	logo_edge.material = edge_mat
+	logo_wrap.add_child(logo_edge)
+	_build_logo_fx(logo_wrap, logo_edge)
+
+	var title := Label.new()
+	title.text = "PROJECT NEXUS"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_constant_override("outline_size", 0)
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title.add_theme_font_size_override("font_size", UITheme.scale_font_size(60))
+	title.add_theme_color_override("font_color", Color(0.95, 0.98, 1.0, 1.0))
+	title.add_theme_constant_override("outline_size", 2)
+	title.add_theme_color_override("font_outline_color", Color(0.10, 0.45, 0.75, 0.55))
+	if ResourceLoader.exists(CYBER_VECTOR_FONT_PATH):
+		title.add_theme_font_override("font", load(CYBER_VECTOR_FONT_PATH))
 	brand.add_child(title)
 
-	var subtitle := UITheme.make_label("COLECTIVO DE CARTAS · CIENCIA FICCIÓN", 15,
-		UITheme.COLOR_CYAN, true)
+	var subtitle := Label.new()
+	subtitle.text = "TACTICAL CARD PROTOCOL"
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	subtitle.add_theme_font_size_override("font_size", UITheme.scale_font_size(40))
+	subtitle.add_theme_color_override("font_color", UITheme.COLOR_CYAN)
+	if ResourceLoader.exists(CYBER_VECTOR_FONT_PATH):
+		subtitle.add_theme_font_override("font", load(CYBER_VECTOR_FONT_PATH))
 	brand.add_child(subtitle)
 
 	# Commander showcase column (fades when it rotates).
@@ -420,6 +458,57 @@ func _open_settings() -> void:
 
 func _on_settings_changed() -> void:
 	_fx_enabled = settings.visual_fx_enabled()
+	_start_logo_fx()
+
+
+func _build_logo_fx(target: Control, edge_glow: TextureRect) -> void:
+	_logo_fx_holder = target
+	_logo_edge_glow = edge_glow
+	_start_logo_fx()
+
+
+func _make_logo_edge_shader() -> Shader:
+	var shader := Shader.new()
+	shader.code = """
+shader_type canvas_item;
+
+void fragment() {
+	vec4 tex = texture(TEXTURE, UV);
+	vec2 px = TEXTURE_PIXEL_SIZE;
+	float a = tex.a;
+	float max_a = 0.0;
+	max_a = max(max_a, texture(TEXTURE, UV + vec2(px.x, 0.0)).a);
+	max_a = max(max_a, texture(TEXTURE, UV + vec2(-px.x, 0.0)).a);
+	max_a = max(max_a, texture(TEXTURE, UV + vec2(0.0, px.y)).a);
+	max_a = max(max_a, texture(TEXTURE, UV + vec2(0.0, -px.y)).a);
+	max_a = max(max_a, texture(TEXTURE, UV + vec2(px.x, px.y)).a);
+	max_a = max(max_a, texture(TEXTURE, UV + vec2(-px.x, px.y)).a);
+	max_a = max(max_a, texture(TEXTURE, UV + vec2(px.x, -px.y)).a);
+	max_a = max(max_a, texture(TEXTURE, UV + vec2(-px.x, -px.y)).a);
+	float edge = clamp(max_a - a, 0.0, 1.0);
+	float inner = smoothstep(0.05, 0.65, a) * (1.0 - smoothstep(0.65, 1.0, a));
+	float glow = max(edge * 1.4, inner * 0.12);
+	vec3 rim = vec3(0.45, 0.95, 1.0);
+	COLOR = vec4(rim, glow * tex.a + edge * 0.35);
+}
+"""
+	return shader
+
+
+func _start_logo_fx() -> void:
+	if _logo_glow_tween != null and is_instance_valid(_logo_glow_tween):
+		_logo_glow_tween.kill()
+	if _logo_edge_glow == null:
+		return
+	var active := _fx_enabled and not UIFx.reduced_motion
+	_logo_edge_glow.visible = true
+	if not active:
+		_logo_edge_glow.modulate = Color(0.35, 0.95, 1.0, 0.20)
+		return
+	_logo_edge_glow.modulate = Color(0.35, 0.95, 1.0, 0.18)
+	_logo_glow_tween = create_tween().set_loops()
+	_logo_glow_tween.tween_property(_logo_edge_glow, "modulate:a", 0.72, 1.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_logo_glow_tween.tween_property(_logo_edge_glow, "modulate:a", 0.18, 1.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
 func _go(path: String) -> void:
@@ -452,6 +541,7 @@ func _entrance_anim() -> void:
 		return
 	modulate.a = 0.0
 	UIFx.fade_in(self, 0.30)
+	_start_logo_fx()
 	if commander_art != null:
 		commander_art.modulate.a = 0.0
 		var t := create_tween()
