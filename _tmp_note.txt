@@ -1,0 +1,9 @@
+﻿## Phase 15.3 — Cinematic combat animations (in progress/implemented 2026-12-17)
+
+- Combat UI presentation-only update in game/scripts/ui/combat_ui.gd:
+  - Opening deal animates the real starting hand one card at a time from the draw pile to hand positions (stagger, scale/rotation, glow/burst, draw SFX).
+  - Real draws (turn-start and card-effect draws) animate from deck to the actual new hand cards; burned/fatigue produce feedback without creating fake hand cards.
+  - Attacks use a thicker faction-colored energy projectile (core/halo/trail) and a larger impact (bursts, rings, shockwave, hot core, screen flash). Reduced-motion keeps feedback without travel motion.
+- No combat rules, stats, costs, AI, economy, or persistence changes.
+- Validation: 835 GDScript tests passed, 12 Python sim tests passed, 17 UI-flow checks passed, layout audit 0 issues. Runtime smoke confirmed opening hand animation completed, post-turn draw added a real card (3->4), and attack resolved target damage/destruction.
+- Evidence limitation: ad-hoc headless screenshot capture was unreliable in this environment; no new PNGs committed. Existing capture tooling remains available.

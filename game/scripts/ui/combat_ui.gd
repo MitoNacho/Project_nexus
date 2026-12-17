@@ -54,6 +54,7 @@ var _enemy_views: Array = []
 var _hand_views: Array = []
 var _draw_anim_token: int = 0
 var _pending_opening_deal: bool = false
+var _opening_deal_active: bool = false
 var _turn_announced: bool = false
 var _restart_confirm_layer: Control = null
 var _board_backdrop: Control = null
@@ -889,9 +890,10 @@ func _start_new_game() -> void:
 		_log("Dificultad IA: %s" % ai_difficulty)
 	else:
 		status_text = "Error al iniciar: %s" % str(res)
+	var should_animate_opening := bool(res.get("ok", false)) and _fx_enabled() and not UIFx.reduced_motion
+	_pending_opening_deal = should_animate_opening
 	_update_ui()
-	if res.get("ok", false):
-		_pending_opening_deal = true
+	if should_animate_opening:
 		call_deferred("_play_opening_deal")
 
 
@@ -1084,6 +1086,7 @@ func _render_hand() -> void:
 	if engine == null:
 		return
 	var p0 = engine.state.players[0]
+	var hide_for_opening_deal := _pending_opening_deal and _fx_enabled() and not UIFx.reduced_motion
 	for i in range(p0.hand.size()):
 		var card: Dictionary = p0.hand[i]
 		var cv = CardViewScene.instantiate()
@@ -1105,6 +1108,9 @@ func _render_hand() -> void:
 		cv.card_inspect_requested.connect(_open_card_view)
 		if needs_target and can_play and i != selected_hand_index:
 			cv.tooltip_text = "Requiere objetivo"
+		# Opening deal: keep real hand cards hidden until the draw animation reveals them one by one.
+		if hide_for_opening_deal:
+			cv.modulate.a = 0.0
 		_hand_views.append(cv)
 
 
@@ -1322,7 +1328,7 @@ func _clear_box(box: Node) -> void:
 # ---------------------------------------------------------------------------
 
 func _on_hand_card_pressed(index: int) -> void:
-	if _busy or engine == null or engine.state.is_ended() or engine.state.current_player_index != 0:
+	if _busy or _opening_deal_active or engine == null or engine.state.is_ended() or engine.state.current_player_index != 0:
 		return
 	if index < 0 or index >= engine.state.players[0].hand.size():
 		return
@@ -1352,7 +1358,7 @@ func _on_hand_card_pressed(index: int) -> void:
 
 
 func _on_board_unit_pressed(board_index: int, is_player_side: bool) -> void:
-	if _busy or engine == null or engine.state.is_ended() or engine.state.current_player_index != 0:
+	if _busy or _opening_deal_active or engine == null or engine.state.is_ended() or engine.state.current_player_index != 0:
 		return
 
 	if is_player_side:
@@ -1400,7 +1406,7 @@ func _on_commander_gui_input(event: InputEvent, is_player_side: bool) -> void:
 		pressed = (event as InputEventScreenTouch).pressed
 	if not pressed:
 		return
-	if _busy or engine == null or engine.state.is_ended() or engine.state.current_player_index != 0:
+	if _busy or _opening_deal_active or engine == null or engine.state.is_ended() or engine.state.current_player_index != 0:
 		return
 
 	if selected_hand_index >= 0:
@@ -1427,8 +1433,8 @@ func _on_end_turn() -> void:
 		status_text = "No es tu turno."
 		_update_ui()
 		return
-	if _busy:
-		status_text = "Espera a que termine la acci?n actual."
+	if _busy or _opening_deal_active:
+		status_text = "Espera a que termine la acción actual."
 		_update_ui()
 		return
 	var before_refs: Array = _snapshot_hand_refs(0)
@@ -1912,20 +1918,19 @@ func _animate_opening_deal() -> void:
 func _play_opening_deal() -> void:
 	if not _pending_opening_deal or engine == null or engine.state.is_ended():
 		_pending_opening_deal = false
+		_opening_deal_active = false
 		return
-	_pending_opening_deal = false
-	if not _fx_enabled() or UIFx.reduced_motion:
-		return
-	if _busy:
-		return
-	_busy = true
-	# Wait a frame so hand layout is ready.
+	# Wait a frame so hand layout is ready and hidden cards are in place.
 	await get_tree().process_frame
-	if not is_inside_tree() or engine == null:
-		_busy = false
+	if not is_inside_tree() or engine == null or not _pending_opening_deal:
+		_pending_opening_deal = false
+		_opening_deal_active = false
 		return
+	_opening_deal_active = true
+	# Clear pending before animating so incidental UI refreshes do not hide cards again.
+	_pending_opening_deal = false
 	await _animate_opening_deal()
-	_busy = false
+	_opening_deal_active = false
 	if is_inside_tree() and engine != null and not engine.state.is_ended():
 		_update_ui()
 
