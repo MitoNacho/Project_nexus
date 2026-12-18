@@ -52,6 +52,17 @@ func total_cards() -> int:
 	return total
 
 
+func is_card_available(card_id: String, dev_unlock_all_cards: bool = false) -> bool:
+	return dev_unlock_all_cards or has_card(card_id)
+
+
+func get_available_count(card_id: String, dev_unlock_all_cards: bool = false, unlocked_count: int = 2) -> int:
+	var owned_count := get_count(card_id)
+	if dev_unlock_all_cards:
+		return maxi(owned_count, unlocked_count)
+	return owned_count
+
+
 func unique_cards() -> int:
 	return owned.size()
 

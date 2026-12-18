@@ -1,5 +1,32 @@
 # Test Report — Project Nexus
 
+## Visualización ampliada de cartas consultadas — 2026-12-18
+
+| Check | Result | Evidence |
+|---|---|---|
+| Full GDScript regression | **1034 passed, 1 failed** | `game/tests/run_tests.gd`; previously 1014 passed, 1 failed |
+| Vanguard Scout presentation | **PASS** | Decision panel creates one independent enlarged `CardView` from `pending_choice.card`; asserts art, name, cost, attack, health and rules text |
+| Scout Drone presentation | **PASS** | Private payload stays hidden until confirmation; one enlarged `CardView` then renders the exact revealed card; close button removes the overlay |
+| Decision and reveal behavior | **PASS** | Both scout options still mutate the deck correctly, clear `pending_choice`, consume the reveal once and leave the match running |
+| Shared component regressions | **PASS** | Hand/board card layout, UI smoke, presentation, portrait and landscape suites remain green in the full run |
+| Manual GUI verification | **NOT RUN** | Only headless assertions; no visual playtest was performed |
+| Diff whitespace validation | **FAIL — pre-existing** | `git diff --check` still reports the unrelated blank line at EOF in `game/scripts/core/board_manager.gd:176` |
+
+No new artwork was generated. Both panels instantiate the existing `CardView` scene from the real card dictionary and scale it independently; the engine, private-reveal flow and card data are unchanged.
+
+## Corrección de ocho incidencias de cartas nuevas — 2026-12-18
+
+| Check | Result | Evidence |
+|---|---|---|
+| Full GDScript regression | **1014 passed, 1 failed** | `game/tests/run_tests.gd`; baseline anterior 925 passed, 1 failed |
+| New engine regression suite | **PASS** | `new_card_corrections`: Larva/token, Fusilero de Asalto, Máquina de Guerra, Cría del Enjambre, Drone Explorador y Drone de Combate |
+| New UI regression suite | **PASS** | `new_card_ui_corrections`: panel de decisión, Vanguard Scout, fusión, vista de aura y revelado privado |
+| Regression checks | **PASS** | Combate, invocaciones, decisiones, efectos e IA incluidos en la suite completa |
+| Manual GUI verification | **NOT RUN** | Solo se ejecutaron pruebas headless; no se afirma playtest gráfico |
+| Diff whitespace validation | **FAIL — pre-existing** | `git diff --check` reports one new blank line at EOF in `game/scripts/core/board_manager.gd:176`, introduced outside this task; no whitespace issues in the files changed here |
+
+El único fallo de la suite completa es el conocido `handheld orientation is locked to landscape (expected=0 actual=1)`, ya presente antes de esta tarea. Los mensajes `Invalid call ... remove_unit` y `Parse JSON failed` también son preexistentes: provienen de un test que invoca un método inexistente y de pruebas negativas de JSON, respectivamente. Ninguno fue introducido por esta corrección ni cuenta como fallo de aserción.
+
 ## Battlefield card art consistency — 2026-12-16
 
 | Check | Result | Evidence |

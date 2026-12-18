@@ -18,6 +18,52 @@ const SettingsSystemScript = preload("res://scripts/systems/settings_system.gd")
 
 const TABS := ["collection", "decks", "packs", "missions"]
 
+const DEV_TEST_DECK_TAG := "dev_test_deck_v1"
+const DEV_TEST_DECKS := [
+	{
+		"id": "dev_test_une",
+		"name": "U.N.E. — Escuadrón de Vanguardia",
+		"faction": "UNE",
+		"tag": DEV_TEST_DECK_TAG,
+		"new_cards": [
+			"une_vanguard_scout", "une_assault_rifleman", "une_field_medic", "une_tactical_officer", "une_heavy_gunner",
+			"une_infiltration_commando", "une_armored_guardian", "une_orbital_sniper", "une_siege_tank", "une_war_machine"
+		],
+		"extra_cards": [
+			"une_soldier", "une_marine", "une_sniper", "une_shield_guard", "une_repair_nanites",
+			"une_orbital_strike", "une_supply_drop", "une_soldier", "une_marine", "une_shield_guard"
+		],
+	},
+	{
+		"id": "dev_test_xenos",
+		"name": "XENOS — Enjambre Evolutivo",
+		"faction": "XENOS",
+		"tag": DEV_TEST_DECK_TAG,
+		"new_cards": [
+			"xenos_parasitic_larva", "xenos_swarm_hatchling", "xenos_acid_spitter", "xenos_hunter_predator", "xenos_armored_beast",
+			"xenos_devastator", "xenos_hive_queen", "xenos_corrosive_cloud", "xenos_swarm_alpha", "xenos_evolved_matriarch"
+		],
+		"extra_cards": [
+			"xenos_larva", "xenos_broodling", "xenos_stinger", "xenos_acid_spray", "xenos_swarm_frenzy",
+			"xenos_regeneration", "xenos_larva", "xenos_broodling", "xenos_stinger", "xenos_acid_spray"
+		],
+	},
+	{
+		"id": "dev_test_nexus",
+		"name": "NEXUS — Protocolo Singularidad",
+		"faction": "NEXUS",
+		"tag": DEV_TEST_DECK_TAG,
+		"new_cards": [
+			"nexus_scout_drone", "nexus_synthetic_unit", "nexus_combat_drone", "nexus_systems_engineer", "nexus_data_guardian",
+			"nexus_mechanical_replicator", "nexus_intelligence_core", "nexus_autonomous_sentinel", "nexus_architect", "nexus_prime"
+		],
+		"extra_cards": [
+			"nexus_drone", "nexus_assembler", "nexus_sentinel", "nexus_guardian", "nexus_pulse",
+			"nexus_reboot", "nexus_data_surge", "nexus_drone", "nexus_assembler", "nexus_sentinel"
+		],
+	},
+]
+
 static var pending_tab: String = ""
 static var pending_notice: String = ""
 
@@ -54,6 +100,7 @@ var preview_owned_label: Label
 var preview_text_label: RichTextLabel
 var preview_inspect_btn: Button
 var selected_preview: Dictionary = {}
+var dev_mode_toggle: CheckButton = null
 
 # Deck builder
 var deck_list: ItemList
@@ -151,7 +198,8 @@ func _ensure_starter_profile() -> void:
 		if ids.size() == 30:
 			decks.create_deck(_default_deck_name(faction), faction, ids)
 			created = true
-	if created:
+	var test_decks_changed := _ensure_dev_test_decks()
+	if created or test_decks_changed:
 		decks.save_state()
 
 	# Keep the selected deck valid for combat.
@@ -204,7 +252,7 @@ func _auto_deck_ids(faction: String) -> Array:
 	for card_any in pool:
 		var card: Dictionary = card_any
 		var cid: String = str(card.get("id", ""))
-		var owned: int = collection.get_count(cid)
+		var owned: int = _available_count_for_deck(cid)
 		if owned <= 0:
 			continue
 		var max_copies: int = 1 if str(card.get("rarity", "")) == "legendary" else 2
@@ -216,6 +264,94 @@ func _auto_deck_ids(faction: String) -> Array:
 		if out.size() >= DeckSystem.MAX_DECK_SIZE:
 			break
 	return out
+
+
+func _dev_unlock_enabled() -> bool:
+	return settings != null and settings.dev_unlock_all_cards()
+
+
+func _available_count_for_deck(card_id: String) -> int:
+	return collection.get_available_count(card_id, _dev_unlock_enabled(), 2)
+
+
+func _is_card_available(card_id: String) -> bool:
+	return collection.is_card_available(card_id, _dev_unlock_enabled())
+
+
+func _build_dev_test_deck_cards(spec: Dictionary) -> Array:
+	var out: Array = []
+	for raw in spec.get("new_cards", []):
+		var cid := str(raw)
+		if not db.has_card(cid):
+			push_warning("Dev test deck missing card: %s" % cid)
+			return []
+		out.append(cid)
+		out.append(cid)
+	for raw in spec.get("extra_cards", []):
+		var cid := str(raw)
+		if not db.has_card(cid):
+			push_warning("Dev test deck missing extra card: %s" % cid)
+			return []
+		out.append(cid)
+	if out.size() != DeckSystem.MAX_DECK_SIZE:
+		push_warning("Dev test deck wrong size for %s: %d" % [str(spec.get("id", "")), out.size()])
+		return []
+	return out
+
+
+func _find_dev_test_deck(spec: Dictionary) -> Dictionary:
+	var target_id := str(spec.get("id", ""))
+	var target_name := str(spec.get("name", ""))
+	for deck_any in decks.list_decks():
+		var deck: Dictionary = deck_any
+		if str(deck.get("id", "")) == target_id:
+			return deck
+		if str(deck.get("dev_tag", "")) == DEV_TEST_DECK_TAG and str(deck.get("name", "")) == target_name:
+			return deck
+	return {}
+
+
+func _ensure_dev_test_decks() -> bool:
+	var changed := false
+	for spec_any in DEV_TEST_DECKS:
+		var spec: Dictionary = spec_any
+		var cards := _build_dev_test_deck_cards(spec)
+		if cards.is_empty():
+			continue
+		var existing := _find_dev_test_deck(spec)
+		if existing.is_empty():
+			var deck := {
+				"id": str(spec.get("id", "")),
+				"name": str(spec.get("name", "")),
+				"faction": str(spec.get("faction", "")),
+				"cards": cards.duplicate(),
+				"dev_tag": DEV_TEST_DECK_TAG,
+			}
+			decks.decks.append(deck)
+			if decks.selected_deck_id == "":
+				decks.selected_deck_id = str(deck.get("id", ""))
+			changed = true
+			continue
+		var needs_update := str(existing.get("name", "")) != str(spec.get("name", "")) \
+			or str(existing.get("faction", "")) != str(spec.get("faction", "")) \
+			or str(existing.get("dev_tag", "")) != DEV_TEST_DECK_TAG \
+			or (existing.get("cards", []) as Array) != cards
+		if needs_update:
+			for i in range(decks.decks.size()):
+				var d: Dictionary = decks.decks[i]
+				var same := str(d.get("id", "")) == str(existing.get("id", ""))
+				if not same and str(d.get("dev_tag", "")) == DEV_TEST_DECK_TAG and str(d.get("name", "")) == str(spec.get("name", "")):
+					same = true
+				if same:
+					d["id"] = str(existing.get("id", spec.get("id", "")))
+					d["name"] = str(spec.get("name", ""))
+					d["faction"] = str(spec.get("faction", ""))
+					d["cards"] = cards.duplicate()
+					d["dev_tag"] = DEV_TEST_DECK_TAG
+					decks.decks[i] = d
+					changed = true
+					break
+	return changed
 
 
 func _save_progress() -> void:
@@ -478,6 +614,20 @@ func _build_collection_panel() -> Control:
 	collection_count_label = UITheme.make_label("0 cartas", 13, UITheme.COLOR_TEXT_FAINT)
 	left.add_child(collection_count_label)
 
+	var dev_row := HBoxContainer.new()
+	dev_row.add_theme_constant_override("separation", 8)
+	left.add_child(dev_row)
+	dev_mode_toggle = CheckButton.new()
+	dev_mode_toggle.text = "MODO DESARROLLADOR: TODAS LAS CARTAS"
+	dev_mode_toggle.focus_mode = Control.FOCUS_NONE
+	dev_mode_toggle.button_pressed = _dev_unlock_enabled()
+	dev_mode_toggle.add_theme_font_size_override("font_size", UITheme.scale_font_size(13))
+	dev_mode_toggle.toggled.connect(_on_dev_mode_toggled)
+	dev_row.add_child(dev_mode_toggle)
+	var dev_hint := UITheme.make_label("Solo pruebas locales. No modifica la colección real.", 11, UITheme.COLOR_TEXT_FAINT)
+	dev_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	dev_row.add_child(dev_hint)
+
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -580,6 +730,7 @@ func _refresh_collection() -> void:
 	var shown := 0
 	var owned_unique := 0
 	var total_cards: int = collection.total_cards()
+	var dev_unlock := _dev_unlock_enabled()
 	for card_any in db.get_all_cards():
 		var card: Dictionary = card_any
 		var cid: String = str(card.get("id", ""))
@@ -595,6 +746,7 @@ func _refresh_collection() -> void:
 			continue
 		shown += 1
 		var owned: int = collection.get_count(cid)
+		var available: bool = owned > 0 or dev_unlock
 		if owned > 0:
 			owned_unique += 1
 		var cv = CardViewScene.instantiate()
@@ -602,13 +754,16 @@ func _refresh_collection() -> void:
 		cv.set_ui_scale(collection_card_scale)
 		cv.set_card(card, -1)
 		cv.set_owned(owned)
-		cv.set_playable(owned > 0)
+		cv.set_playable(available)
 		cv.card_pressed.connect(_on_collection_card_pressed.bind(card))
 		cv.card_inspect_requested.connect(_open_card_overlay)
-		if owned <= 0:
+		if dev_unlock and owned <= 0:
+			cv.tooltip_text = "Desbloqueada por modo desarrollador (no poseída)"
+		elif owned <= 0:
 			cv.tooltip_text = "No poseída · consíguela en sobres"
 
-	collection_count_label.text = "%d cartas · %d únicas poseídas · %d totales" % [shown, owned_unique, total_cards]
+	var mode_note := " · DEV: todas disponibles" if dev_unlock else ""
+	collection_count_label.text = "%d cartas · %d únicas poseídas · %d totales%s" % [shown, owned_unique, total_cards, mode_note]
 	if selected_preview.is_empty() or not _matches_filters(selected_preview, faction, rarity, ctype, query):
 		var first: Dictionary = {}
 		for card_any in db.get_all_cards():
@@ -683,8 +838,9 @@ func _show_preview(card: Dictionary) -> void:
 	preview_card_view.set_card(selected_preview, -1)
 	var cid: String = str(card.get("id", ""))
 	var owned: int = collection.get_count(cid)
+	var dev_unlock := _dev_unlock_enabled()
 	preview_card_view.set_owned(owned)
-	preview_card_view.set_playable(owned > 0)
+	preview_card_view.set_playable(owned > 0 or dev_unlock)
 	preview_name_label.text = str(card.get("name", "Carta"))
 	var faction: String = str(card.get("faction", "NEUTRAL")).to_upper()
 	var rarity: String = str(card.get("rarity", "common")).to_lower()
@@ -692,9 +848,15 @@ func _show_preview(card: Dictionary) -> void:
 	preview_meta_label.text = "%s · %s · %s" % [
 		UITheme.faction_name(faction), UITheme.type_name(ctype), UITheme.rarity_name(rarity)]
 	preview_meta_label.add_theme_color_override("font_color", UITheme.rarity_color(rarity))
-	preview_owned_label.text = "POSEÍDAS: %d" % owned
-	preview_owned_label.add_theme_color_override("font_color",
-		UITheme.COLOR_GOLD if owned > 0 else UITheme.COLOR_RED)
+	if owned > 0:
+		preview_owned_label.text = "POSEÍDAS: %d" % owned
+		preview_owned_label.add_theme_color_override("font_color", UITheme.COLOR_GOLD)
+	elif dev_unlock:
+		preview_owned_label.text = "DISPONIBLE POR MODO DESARROLLADOR (no poseída)"
+		preview_owned_label.add_theme_color_override("font_color", UITheme.COLOR_CYAN)
+	else:
+		preview_owned_label.text = "POSEÍDAS: 0"
+		preview_owned_label.add_theme_color_override("font_color", UITheme.COLOR_RED)
 	var body: String = str(card.get("text", "")).strip_edges()
 	if body == "":
 		body = "Sin efecto adicional."
@@ -1002,7 +1164,7 @@ func _validate_current_deck(announce: bool) -> void:
 	var candidate := deck.duplicate(true)
 	candidate["name"] = deck_name_edit.text.strip_edges()
 	candidate["faction"] = deck_faction_option.get_item_text(deck_faction_option.selected)
-	var result: Dictionary = decks.validate_deck(candidate, db, collection)
+	var result: Dictionary = decks.validate_deck(candidate, db, collection, _dev_unlock_enabled())
 	if bool(result.get("ok", false)):
 		deck_validation_label.text = "Mazo válido · listo para combate."
 		deck_validation_label.add_theme_color_override("font_color", UITheme.COLOR_GREEN)
@@ -1053,7 +1215,7 @@ func _refresh_deck_catalog() -> void:
 		if cf != faction and cf != "NEUTRAL":
 			continue
 		var cid: String = str(card.get("id", ""))
-		if collection.get_count(cid) <= 0:
+		if not _is_card_available(cid):
 			continue
 		pool.append(card)
 	pool.sort_custom(func(a, b):
@@ -1068,13 +1230,19 @@ func _refresh_deck_catalog() -> void:
 		var card: Dictionary = card_any
 		var cid: String = str(card.get("id", ""))
 		var owned: int = collection.get_count(cid)
+		var available: int = _available_count_for_deck(cid)
 		var used: int = int(counts.get(cid, 0))
-		var max_copies: int = 1 if str(card.get("rarity", "")) == "legendary" else 2
+		var is_dev_test := str(deck.get("dev_tag", "")) == DEV_TEST_DECK_TAG
+		var max_copies: int = 2 if is_dev_test else (1 if str(card.get("rarity", "")) == "legendary" else 2)
+		var limit: int = mini(available, max_copies)
 		var btn := Button.new()
 		btn.custom_minimum_size = Vector2(0, 58)
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.focus_mode = Control.FOCUS_NONE
-		btn.text = "%s   ·   %d CE   ·   %d/%d" % [str(card.get("name", cid)), int(card.get("cost", 0)), used, mini(owned, max_copies)]
+		var availability := "%d/%d" % [used, limit]
+		if _dev_unlock_enabled() and owned < limit:
+			availability = "%d/%d DEV" % [used, limit]
+		btn.text = "%s   ·   %d CE   ·   %s" % [str(card.get("name", cid)), int(card.get("cost", 0)), availability]
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		btn.add_theme_font_size_override("font_size", UITheme.scale_font_size(18))
 		UITheme.style_button(btn, "secondary")
@@ -1121,7 +1289,7 @@ func _on_select_deck() -> void:
 		_set_status("Selecciona un mazo.", UITheme.COLOR_GOLD)
 		return
 	var deck: Dictionary = decks.get_deck(id)
-	var result: Dictionary = decks.validate_deck(deck, db, collection)
+	var result: Dictionary = decks.validate_deck(deck, db, collection, _dev_unlock_enabled())
 	if not bool(result.get("ok", false)):
 		_set_status("El mazo no es válido todavía.", UITheme.COLOR_GOLD)
 		return
@@ -1139,7 +1307,10 @@ func _on_autocomplete_deck() -> void:
 	var faction: String = deck_faction_option.get_item_text(deck_faction_option.selected)
 	var ids := _auto_deck_ids(faction)
 	if ids.size() < 30:
-		_set_status("No hay suficientes cartas poseídas para 30. Abre sobres.", UITheme.COLOR_GOLD)
+		if _dev_unlock_enabled():
+			_set_status("No hay cartas disponibles para completar el mazo.", UITheme.COLOR_GOLD)
+		else:
+			_set_status("No hay suficientes cartas poseídas para 30. Abre sobres.", UITheme.COLOR_GOLD)
 		return
 	decks.update_deck(str(deck.get("id", "")), deck_name_edit.text.strip_edges(), faction, ids)
 	decks.save_state()
@@ -1167,7 +1338,8 @@ func _on_add_to_deck(card_id: String) -> void:
 	for raw in cards:
 		if str(raw) == card_id:
 			used += 1
-	var max_copies: int = 1 if str(card.get("rarity", "")) == "legendary" else 2
+	var is_dev_test := str(deck.get("dev_tag", "")) == DEV_TEST_DECK_TAG
+	var max_copies: int = 2 if is_dev_test else (1 if str(card.get("rarity", "")) == "legendary" else 2)
 	if used >= max_copies:
 		_set_status("Límite de copias alcanzado para esa carta.", UITheme.COLOR_GOLD)
 		return
@@ -1801,6 +1973,21 @@ func _open_settings() -> void:
 
 func _on_settings_changed() -> void:
 	pass
+
+
+func _on_dev_mode_toggled(enabled: bool) -> void:
+	if settings == null:
+		return
+	settings.set_dev_unlock_all_cards(enabled)
+	if dev_mode_toggle != null:
+		dev_mode_toggle.button_pressed = settings.dev_unlock_all_cards()
+	_refresh_collection()
+	_refresh_deck_catalog()
+	_validate_current_deck(false)
+	if enabled:
+		_set_status("Modo desarrollador activo: todas las cartas disponibles para pruebas.", UITheme.COLOR_CYAN)
+	else:
+		_set_status("Modo desarrollador desactivado: se aplica la colección normal.", UITheme.COLOR_TEXT_DIM)
 
 
 func _on_back() -> void:

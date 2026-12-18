@@ -38,6 +38,15 @@ func can_play_card(player_index: int, hand_index: int, target: Dictionary = {}) 
 		var max_board: int = int(_state.config.get("max_board", GameState.MAX_BOARD))
 		if p.board.size() >= max_board:
 			return _err("board_full")
+		# Units may have on-play targeted effects. Require target only when a valid target exists.
+		var needs_u: bool = _effect_needs_target(card)
+		if needs_u and target.is_empty():
+			if _has_any_valid_target_for_card(player_index, card):
+				return _err("target_required")
+		if needs_u and not target.is_empty():
+			var tr_u: Dictionary = validate_target(player_index, card, target)
+			if not tr_u.get("ok", false):
+				return tr_u
 	elif card_type == "technology":
 		var needs: bool = _effect_needs_target(card)
 		if needs and target.is_empty():
@@ -141,7 +150,10 @@ func _validate_effect_target(player_index: int, target_spec: String, target: Dic
 			if ttype == "unit" and tidx == player_index:
 				return _validate_unit_target(tidx, target)
 			return _err("invalid_target")
-		"all_enemy_units", "all_units", "none":
+		"self":
+			# Self-target is resolved by engine (summoned unit instance). No external target required.
+			return _ok()
+		"all_enemy_units", "all_units", "all_enemy_units_and_enemy_commander", "none", "":
 			return _ok()
 		_:
 			return _err("unknown_target_spec")
@@ -158,9 +170,33 @@ func _effect_needs_target(card: Dictionary) -> bool:
 	for eff: Variant in card.get("effects", []):
 		if typeof(eff) != TYPE_DICTIONARY:
 			continue
-		var t: String = str((eff as Dictionary).get("target", ""))
+		var e: Dictionary = eff
+		var t: String = str(e.get("target", ""))
+		var et: String = str(e.get("type", ""))
+		# "self" is handled by engine; does not require player target selection.
 		if t in ["enemy_unit_or_commander", "enemy_unit", "enemy_commander", "friendly_unit", "friendly_commander", "friendly_unit_or_commander"]:
+			# Friendly unit target can be optional when no allies exist (e.g. Medic on empty board).
 			return true
+	return false
+
+
+func _has_any_valid_target_for_card(player_index: int, card: Dictionary) -> bool:
+	for eff: Variant in card.get("effects", []):
+		if typeof(eff) != TYPE_DICTIONARY:
+			continue
+		var e: Dictionary = eff
+		var t: String = str(e.get("target", ""))
+		match t:
+			"enemy_unit":
+				if _state.players[1 - player_index].board.size() > 0:
+					return true
+			"friendly_unit":
+				if _state.players[player_index].board.size() > 0:
+					return true
+			"enemy_unit_or_commander", "friendly_unit_or_commander", "enemy_commander", "friendly_commander":
+				return true
+			_:
+				pass
 	return false
 
 

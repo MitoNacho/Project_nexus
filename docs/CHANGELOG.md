@@ -1,5 +1,27 @@
 # CHANGELOG - Project Nexus
 
+## [2026-12-18] - Visualización ampliada de cartas consultadas
+### Changed
+- Explorador de Vanguardia muestra la carta superior del mazo con una instancia independiente y ampliada de `CardView`, conservando ilustración, marco de facción, nombre, coste, estadísticas, rareza y texto.
+- Drone Explorador mantiene la confirmación de privacidad; tras aceptar, muestra la carta revelada con el mismo componente visual real y la elimina al cerrar.
+- El panel de decisión solo se amplía para la consulta con carta; el panel de fusión conserva su tamaño anterior.
+
+### Validation
+- Godot headless: 1034 passed, 1 failed. El fallo restante es el preexistente de orientación horizontal; no se ejecutaron pruebas GUI manuales.
+
+## [2026-12-18] - Corrección de ocho incidencias de cartas nuevas
+### Fixed
+- Larva Parasitaria usa una identidad de token independiente sin `ON_DEATH`; el motor eliminó el fallback duplicado y no reproduce el token si el tablero estaba lleno al morir.
+- La UI deja de pedir objetivo manual para efectos automáticos (`self`, AoE y `none`); el panel de decisión se construye una sola vez, se reutiliza entre partidas y muestra la carta almacenada en `pending_choice`.
+- La fusión revalida que el candidato sigue en el tablero y conserva `EVOLUCIONAR` antes de resolverse; las opciones y la cancelación enlazan `instance_id` sin capturas ambiguas.
+- El escaneo privado incluye el tipo esperado por la UI y conserva la pantalla de privacidad; `UnitView` refleja el ATQ efectivo de la aura sin duplicar reglas en el motor.
+
+### Added
+- Suites de regresión `new_card_corrections` y `new_card_ui_corrections` para los ocho casos corregidos.
+
+### Validation
+- Godot headless: 1014 passed, 1 failed. Baseline anterior: 925 passed, 1 failed. El fallo restante es el preexistente de orientación horizontal; no se ejecutaron pruebas GUI manuales.
+
 ## [2026-12-16] - Corrección de arte de cartas desplegadas
 ### Fixed
 - Las unidades desplegadas conservan ahora el ID, tipo, rareza y ruta de arte opcional de la carta original. La vista de campo y la ficha ampliada desde el campo vuelven a mostrar la misma ilustración que la carta en la mano.

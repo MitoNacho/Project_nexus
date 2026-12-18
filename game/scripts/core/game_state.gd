@@ -19,6 +19,8 @@ var rng_seed: int = 0
 var rng := RandomNumberGenerator.new()
 var next_instance_id: int = 1
 var event_log: Array = []
+var pending_choice: Dictionary = {}
+var pending_reveals: Array = []
 var config: Dictionary = {
 	"fatigue_incremental": true,
 	"starting_hand_size": STARTING_HAND_SIZE,

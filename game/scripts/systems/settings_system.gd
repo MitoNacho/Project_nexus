@@ -8,6 +8,7 @@ const DEFAULTS := {
 	"visual_fx": true,
 	"reduced_motion": false,
 	"master_volume": 0.8,
+	"dev_unlock_all_cards": false,
 }
 
 var data: Dictionary = DEFAULTS.duplicate(true)
@@ -50,6 +51,14 @@ func visual_fx_enabled() -> bool:
 
 func reduced_motion() -> bool:
 	return bool(data.get("reduced_motion", false))
+
+
+func dev_unlock_all_cards() -> bool:
+	return bool(data.get("dev_unlock_all_cards", false))
+
+
+func set_dev_unlock_all_cards(enabled: bool) -> void:
+	set_value("dev_unlock_all_cards", enabled)
 
 
 func set_value(key: String, value) -> void:

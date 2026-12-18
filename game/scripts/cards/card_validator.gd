@@ -4,11 +4,14 @@ extends RefCounted
 const VALID_FACTIONS := ["UNE", "XENOS", "NEXUS", "NEUTRAL"]
 const VALID_TYPES := ["unit", "technology"]
 const VALID_RARITIES := ["common", "rare", "epic", "legendary"]
-const VALID_EFFECT_TYPES := ["damage", "aoe_damage", "heal", "draw", "shield", "buff"]
+const VALID_EFFECT_TYPES := [
+	"damage", "aoe_damage", "heal", "draw", "shield", "buff",
+	"summon_token", "look_top_deck", "reveal_random_enemy_hand", "temp_buff", "optional_fusion", "buff_all_faction"
+]
 const VALID_TARGETS := [
 	"enemy_unit_or_commander", "enemy_unit", "enemy_commander",
 	"friendly_unit", "friendly_commander", "friendly_unit_or_commander",
-	"all_enemy_units", "all_units", "none", ""
+	"all_enemy_units", "all_units", "all_enemy_units_and_enemy_commander", "self", "none", ""
 ]
 
 

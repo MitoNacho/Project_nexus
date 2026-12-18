@@ -55,22 +55,19 @@
   },
   {
     "id": "une_tactical_officer",
-    "name": "Oficial Táctico",
+    "name": "Oficial Tactico",
     "faction": "UNE",
     "type": "unit",
     "rarity": "rare",
     "cost": 3,
     "attack": 2,
     "health": 3,
-    "effects": [
-      {
-        "type": "buff",
-        "attack": 1,
-        "health": 1,
-        "target": "friendly_unit"
-      }
-    ],
-    "text": "Ordena: da +1/+1 a una unidad aliada."
+    "effects": [],
+    "text": "Liderazgo: aura +1 ATQ a otras unidades U.N.E. aliadas.",
+    "abilities": [],
+    "keywords": [
+      "AURA"
+    ]
   },
   {
     "id": "une_field_medic",
@@ -85,10 +82,28 @@
       {
         "type": "heal",
         "amount": 2,
-        "target": "friendly_commander"
+        "target": "friendly_unit"
       }
     ],
-    "text": "Al entrar cura 2 a tu comandante."
+    "text": "Al entrar cura 2 a tu comandante.",
+    "abilities": []
+  },
+  {
+    "id": "une_commander",
+    "name": "Comando Estelar",
+    "faction": "UNE",
+    "type": "unit",
+    "rarity": "epic",
+    "cost": 5,
+    "attack": 4,
+    "health": 5,
+    "effects": [
+      {
+        "type": "draw",
+        "amount": 1
+      }
+    ],
+    "text": "Lidera la ofensiva: roba 1 carta."
   },
   {
     "id": "une_battle_tank",
@@ -252,15 +267,19 @@
   },
   {
     "id": "xenos_hunter",
-    "name": "Cazador de Enjambre",
+    "name": "Cazador Xenos",
     "faction": "XENOS",
     "type": "unit",
-    "rarity": "common",
+    "rarity": "rare",
     "cost": 3,
     "attack": 4,
     "health": 2,
     "effects": [],
-    "text": "Nacido para cazar."
+    "text": "Depredador: cuando destruye una unidad enemiga en combate, cura 2.",
+    "abilities": [],
+    "keywords": [
+      "PREDATOR"
+    ]
   },
   {
     "id": "xenos_broodling",
@@ -810,5 +829,513 @@
       }
     ],
     "text": "Inflige 2 de daño a todas las unidades enemigas."
+  },
+  {
+    "id": "une_vanguard_scout",
+    "name": "Explorador de Vanguardia",
+    "faction": "UNE",
+    "type": "unit",
+    "rarity": "common",
+    "cost": 1,
+    "attack": 1,
+    "health": 2,
+    "effects": [
+      {
+        "type": "look_top_deck"
+      }
+    ],
+    "abilities": [],
+    "keywords": [],
+    "text": "Reconocimiento: mira la carta superior de tu mazo y decide mantenerla arriba o moverla al fondo."
+  },
+  {
+    "id": "une_assault_rifleman",
+    "name": "Fusilero de Asalto",
+    "faction": "UNE",
+    "type": "unit",
+    "rarity": "common",
+    "cost": 2,
+    "attack": 3,
+    "health": 2,
+    "effects": [
+      {
+        "type": "temp_buff",
+        "attack": 1,
+        "target": "self",
+        "condition": "other_ally_une"
+      }
+    ],
+    "abilities": [],
+    "keywords": [],
+    "text": "Asalto coordinado: si hay otra unidad U.N.E. aliada al entrar, obtiene +1 ATQ hasta final de turno."
+  },
+  {
+    "id": "une_heavy_gunner",
+    "name": "Artillero Pesado",
+    "faction": "UNE",
+    "type": "unit",
+    "rarity": "common",
+    "cost": 4,
+    "attack": 4,
+    "health": 4,
+    "effects": [
+      {
+        "type": "aoe_damage",
+        "amount": 1,
+        "target": "all_enemy_units"
+      }
+    ],
+    "abilities": [],
+    "keywords": [],
+    "text": "Fuego de cobertura: al entrar, hace 1 de dano a todas las unidades enemigas."
+  },
+  {
+    "id": "une_infiltration_commando",
+    "name": "Comando de Infiltracion",
+    "faction": "UNE",
+    "type": "unit",
+    "rarity": "rare",
+    "cost": 4,
+    "attack": 3,
+    "health": 3,
+    "effects": [],
+    "abilities": [],
+    "keywords": [
+      "TRANSPORT"
+    ],
+    "text": "Transporte: si sobrevive al combate, vuelve al mazo, se baraja e invoca gratis una unidad aleatoria de tu mano."
+  },
+  {
+    "id": "une_armored_guardian",
+    "name": "Guardian Blindado",
+    "faction": "UNE",
+    "type": "unit",
+    "rarity": "rare",
+    "cost": 4,
+    "attack": 2,
+    "health": 7,
+    "effects": [],
+    "abilities": [],
+    "keywords": [
+      "FORTRESS"
+    ],
+    "text": "Fortaleza: reduce en 1 la primera instancia de dano recibida en cada turno."
+  },
+  {
+    "id": "une_siege_tank",
+    "name": "Tanque de Asedio",
+    "faction": "UNE",
+    "type": "unit",
+    "rarity": "epic",
+    "cost": 6,
+    "attack": 6,
+    "health": 6,
+    "effects": [
+      {
+        "type": "aoe_damage",
+        "amount": 2,
+        "target": "all_enemy_units"
+      }
+    ],
+    "abilities": [],
+    "keywords": [],
+    "text": "Bombardeo: al entrar, hace 2 de dano a todas las unidades enemigas."
+  },
+  {
+    "id": "une_war_machine",
+    "name": "Maquina de Guerra",
+    "faction": "UNE",
+    "type": "unit",
+    "rarity": "legendary",
+    "cost": 8,
+    "attack": 7,
+    "health": 8,
+    "effects": [
+      {
+        "type": "aoe_damage",
+        "amount": 3,
+        "target": "all_enemy_units_and_enemy_commander"
+      }
+    ],
+    "abilities": [],
+    "keywords": [],
+    "text": "Despliegue devastador: al entrar, hace 3 de dano a todas las unidades enemigas y al comandante enemigo."
+  },
+  {
+    "id": "xenos_parasitic_larva",
+    "name": "Larva Parasitaria",
+    "faction": "XENOS",
+    "type": "unit",
+    "rarity": "common",
+    "cost": 1,
+    "attack": 1,
+    "health": 1,
+    "effects": [],
+    "abilities": [
+      {
+        "trigger": "ON_DEATH",
+        "type": "summon_token",
+        "token_id": "xenos_parasitic_larva_token",
+        "amount": 1
+      }
+    ],
+    "keywords": [],
+    "text": "Multiplicacion: al morir, invoca otra Larva Parasitaria 1/1 si hay espacio."
+  },
+  {
+    "id": "xenos_swarm_hatchling",
+    "name": "Cria del Enjambre",
+    "faction": "XENOS",
+    "type": "unit",
+    "rarity": "common",
+    "cost": 2,
+    "attack": 2,
+    "health": 2,
+    "effects": [],
+    "abilities": [],
+    "keywords": [
+      "AURA_SWARM"
+    ],
+    "text": "Instinto colectivo: obtiene +1 ATQ por cada otra Cria aliada presente."
+  },
+  {
+    "id": "xenos_armored_beast",
+    "name": "Bestia Acorazada",
+    "faction": "XENOS",
+    "type": "unit",
+    "rarity": "common",
+    "cost": 4,
+    "attack": 3,
+    "health": 6,
+    "effects": [],
+    "abilities": [],
+    "keywords": [
+      "REGEN"
+    ],
+    "text": "Caparazon regenerativo: al comienzo de su turno, recupera 1 VIDA si esta danada."
+  },
+  {
+    "id": "xenos_devastator",
+    "name": "Devastador",
+    "faction": "XENOS",
+    "type": "unit",
+    "rarity": "rare",
+    "cost": 4,
+    "attack": 5,
+    "health": 3,
+    "effects": [],
+    "abilities": [],
+    "keywords": [
+      "FRENZY"
+    ],
+    "text": "Frenesi: si destruye una unidad enemiga en combate, obtiene +1 ATQ permanente."
+  },
+  {
+    "id": "xenos_hive_queen",
+    "name": "Reina de la Colmena",
+    "faction": "XENOS",
+    "type": "unit",
+    "rarity": "epic",
+    "cost": 5,
+    "attack": 3,
+    "health": 6,
+    "effects": [
+      {
+        "type": "summon_token",
+        "token_id": "xenos_parasitic_larva_token",
+        "amount": 2
+      }
+    ],
+    "abilities": [],
+    "keywords": [],
+    "text": "Proliferacion: al entrar, invoca dos Larvas Parasitaria 1/1, limitadas por el espacio."
+  },
+  {
+    "id": "xenos_swarm_alpha",
+    "name": "Alfa del Enjambre",
+    "faction": "XENOS",
+    "type": "unit",
+    "rarity": "epic",
+    "cost": 6,
+    "attack": 6,
+    "health": 5,
+    "effects": [],
+    "abilities": [],
+    "keywords": [
+      "AURA"
+    ],
+    "text": "Dominancia: aura +1 ATQ a otras unidades XENOS aliadas."
+  },
+  {
+    "id": "xenos_evolved_matriarch",
+    "name": "Matriarca Evolucionada",
+    "faction": "XENOS",
+    "type": "unit",
+    "rarity": "legendary",
+    "cost": 8,
+    "attack": 7,
+    "health": 8,
+    "effects": [
+      {
+        "type": "buff_all_faction",
+        "faction": "XENOS",
+        "attack": 1,
+        "health": 1,
+        "include_self": true
+      }
+    ],
+    "abilities": [],
+    "keywords": [],
+    "text": "Evolucion del enjambre: al entrar, todas las unidades XENOS aliadas obtienen +1/+1 permanente. Se incluye."
+  },
+  {
+    "id": "nexus_scout_drone",
+    "name": "Drone Explorador",
+    "faction": "NEXUS",
+    "type": "unit",
+    "rarity": "common",
+    "cost": 1,
+    "attack": 1,
+    "health": 2,
+    "effects": [
+      {
+        "type": "reveal_random_enemy_hand",
+        "amount": 1
+      }
+    ],
+    "abilities": [],
+    "keywords": [],
+    "text": "Escaneo: al entrar, revela una carta aleatoria de la mano enemiga solo al propietario."
+  },
+  {
+    "id": "nexus_synthetic_unit",
+    "name": "Unidad Sintetica",
+    "faction": "NEXUS",
+    "type": "unit",
+    "rarity": "common",
+    "cost": 2,
+    "attack": 2,
+    "health": 3,
+    "effects": [
+      {
+        "type": "optional_fusion"
+      }
+    ],
+    "abilities": [],
+    "keywords": [
+      "EVOLVE"
+    ],
+    "text": "Evolucionar: al entrar, puede fusionarse opcionalmente con otra unidad aliada con EVOLUCIONAR."
+  },
+  {
+    "id": "nexus_combat_drone",
+    "name": "Drone de Combate",
+    "faction": "NEXUS",
+    "type": "unit",
+    "rarity": "common",
+    "cost": 3,
+    "attack": 3,
+    "health": 2,
+    "effects": [
+      {
+        "type": "buff",
+        "attack": 2,
+        "health": 0,
+        "target": "self"
+      }
+    ],
+    "abilities": [],
+    "keywords": [],
+    "text": "Sobrecarga de armamento: al entrar, obtiene +2 ATQ."
+  },
+  {
+    "id": "nexus_systems_engineer",
+    "name": "Ingeniero de Sistemas",
+    "faction": "NEXUS",
+    "type": "unit",
+    "rarity": "rare",
+    "cost": 3,
+    "attack": 2,
+    "health": 4,
+    "effects": [
+      {
+        "type": "buff",
+        "attack": 1,
+        "health": 1,
+        "target": "friendly_unit"
+      }
+    ],
+    "abilities": [],
+    "keywords": [],
+    "text": "Optimizacion: al entrar, una unidad aliada elegida obtiene +1 ATQ y +1 VIDA permanente."
+  },
+  {
+    "id": "nexus_data_guardian",
+    "name": "Guardian de Datos",
+    "faction": "NEXUS",
+    "type": "unit",
+    "rarity": "rare",
+    "cost": 4,
+    "attack": 3,
+    "health": 5,
+    "effects": [
+      {
+        "type": "shield",
+        "amount": 1,
+        "target": "friendly_unit"
+      }
+    ],
+    "abilities": [],
+    "keywords": [],
+    "text": "Firewall: al entrar, concede 1 de escudo a una unidad aliada elegida."
+  },
+  {
+    "id": "nexus_mechanical_replicator",
+    "name": "Replicador Mecanico",
+    "faction": "NEXUS",
+    "type": "unit",
+    "rarity": "rare",
+    "cost": 4,
+    "attack": 3,
+    "health": 4,
+    "effects": [
+      {
+        "type": "summon_token",
+        "token_id": "nexus_combat_drone_token",
+        "amount": 1
+      }
+    ],
+    "abilities": [],
+    "keywords": [],
+    "text": "Fabricacion: al entrar, invoca un Drone de Combate 2/1 sin habilidades."
+  },
+  {
+    "id": "nexus_intelligence_core",
+    "name": "Nucleo de Inteligencia",
+    "faction": "NEXUS",
+    "type": "unit",
+    "rarity": "epic",
+    "cost": 5,
+    "attack": 3,
+    "health": 5,
+    "effects": [],
+    "abilities": [],
+    "keywords": [],
+    "text": "Procesamiento: al comienzo de tu turno, si existe otra unidad NEXUS aliada, obtiene +1 ATQ permanente."
+  },
+  {
+    "id": "nexus_autonomous_sentinel",
+    "name": "Centinela Autonomo",
+    "faction": "NEXUS",
+    "type": "unit",
+    "rarity": "epic",
+    "cost": 6,
+    "attack": 5,
+    "health": 7,
+    "effects": [],
+    "abilities": [],
+    "keywords": [
+      "ADAPTATION"
+    ],
+    "text": "Adaptacion: la primera vez que participa en un combate y sobrevive, obtiene +1 ATQ permanente."
+  },
+  {
+    "id": "nexus_architect",
+    "name": "Arquitecto del Nexus",
+    "faction": "NEXUS",
+    "type": "unit",
+    "rarity": "epic",
+    "cost": 7,
+    "attack": 5,
+    "health": 6,
+    "effects": [
+      {
+        "type": "buff_all_faction",
+        "faction": "NEXUS",
+        "attack": 0,
+        "health": 1,
+        "include_self": true
+      }
+    ],
+    "abilities": [],
+    "keywords": [],
+    "text": "Sincronizacion: al entrar, todas las unidades NEXUS aliadas obtienen +1 VIDA maxima y actual permanente. Se incluye."
+  },
+  {
+    "id": "nexus_prime",
+    "name": "NEXUS PRIME",
+    "faction": "NEXUS",
+    "type": "unit",
+    "rarity": "legendary",
+    "cost": 8,
+    "attack": 7,
+    "health": 8,
+    "effects": [
+      {
+        "type": "optional_fusion",
+        "grant_extra_attack": true
+      }
+    ],
+    "abilities": [],
+    "keywords": [
+      "EVOLVE"
+    ],
+    "text": "Singularidad: al entrar, puede fusionarse opcionalmente con una unidad aliada con EVOLUCIONAR. Despues de la fusion obtiene +2 ATQ."
+  },
+  {
+    "id": "une_orbital_sniper",
+    "name": "Francotirador Orbital",
+    "faction": "UNE",
+    "type": "unit",
+    "rarity": "epic",
+    "cost": 5,
+    "attack": 5,
+    "health": 3,
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 2,
+        "target": "enemy_unit"
+      }
+    ],
+    "abilities": [],
+    "keywords": [],
+    "text": "Disparo de precision: al entrar, hace 2 de dano a una unidad enemiga elegida."
+  },
+  {
+    "id": "xenos_acid_spitter",
+    "name": "Escupidor Acido",
+    "faction": "XENOS",
+    "type": "unit",
+    "rarity": "common",
+    "cost": 3,
+    "attack": 3,
+    "health": 2,
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 2,
+        "target": "enemy_unit"
+      }
+    ],
+    "abilities": [],
+    "keywords": [],
+    "text": "Acido corrosivo: al entrar, hace 2 de dano a una unidad enemiga elegida."
+  },
+  {
+    "id": "xenos_hunter_predator",
+    "name": "Cazador Xenos",
+    "faction": "XENOS",
+    "type": "unit",
+    "rarity": "common",
+    "cost": 3,
+    "attack": 4,
+    "health": 2,
+    "effects": [],
+    "text": "Nacido para cazar.",
+    "keywords": [
+      "PREDATOR"
+    ],
+    "abilities": []
   }
 ]

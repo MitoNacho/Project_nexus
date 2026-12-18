@@ -6,6 +6,7 @@ const SaveSystemScript = preload("res://scripts/systems/save_system.gd")
 const MAX_DECK_SIZE := 30
 const MAX_COPIES := 2
 const MAX_LEGENDARY_COPIES := 1
+const DEV_TEST_DECK_TAG := "dev_test_deck_v1"
 
 var decks: Array = [] # each: {id,name,faction,cards:[card_id,...]}
 var selected_deck_id: String = ""
@@ -78,7 +79,7 @@ func get_selected_deck() -> Dictionary:
 	return get_deck(selected_deck_id)
 
 
-func validate_deck(deck: Dictionary, card_db, collection) -> Dictionary:
+func validate_deck(deck: Dictionary, card_db, collection, ignore_collection: bool = false) -> Dictionary:
 	var errors: Array = []
 	var card_ids = deck.get("cards", [])
 	var faction := str(deck.get("faction", ""))
@@ -87,6 +88,7 @@ func validate_deck(deck: Dictionary, card_db, collection) -> Dictionary:
 	var arr: Array = card_ids
 	if arr.size() != MAX_DECK_SIZE:
 		errors.append("deck_size_must_be_%d" % MAX_DECK_SIZE)
+	var dev_test_deck := str(deck.get("dev_tag", "")) == DEV_TEST_DECK_TAG
 	var counts: Dictionary = {}
 	for raw in arr:
 		var id := str(raw)
@@ -99,10 +101,10 @@ func validate_deck(deck: Dictionary, card_db, collection) -> Dictionary:
 		if card_faction != "NEUTRAL" and faction != "" and card_faction != faction:
 			errors.append("faction_mismatch:%s" % id)
 		var rarity := str(card.get("rarity", ""))
-		var max_copies := MAX_LEGENDARY_COPIES if rarity == "legendary" else MAX_COPIES
+		var max_copies := MAX_COPIES if dev_test_deck else (MAX_LEGENDARY_COPIES if rarity == "legendary" else MAX_COPIES)
 		if int(counts[id]) > max_copies:
 			errors.append("too_many_copies:%s" % id)
-		if collection != null:
+		if collection != null and not ignore_collection and not dev_test_deck:
 			if collection.get_count(id) < int(counts[id]):
 				errors.append("not_owned_enough:%s" % id)
 	return {"ok": errors.is_empty(), "errors": errors}

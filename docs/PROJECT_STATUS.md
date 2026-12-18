@@ -103,8 +103,13 @@
 ## Current state
 
 - Current state: **post-Level 1 maintenance** after Phase 15.2.
-- Last completed work: battlefield card art consistency fix on 2026-12-16,
-  verified with the complete regression suite and screenshot QA.
+- Last completed work: enlarged card presentation for Vanguard Scout and Scout
+  Drone on 2026-12-18, verified with the complete headless GDScript regression suite.
+- Card consultation presentation status: **PASSED** in headless tests (1034
+  passed, 1 pre-existing landscape-orientation failure). Both views reuse
+  `CardView` from real card data. No engine, rules, private-reveal flow, artwork,
+  collection, deck, pack, unlock, or developer-mode behavior changed; no GUI
+  playtest was performed.
 - Phase 15.2 status: **COMPLETED** on 2026-12-16 after full regression, Python
   simulation, UI flow, responsive landscape audit, runtime landscape captures,
   APK export, and manifest orientation verification.

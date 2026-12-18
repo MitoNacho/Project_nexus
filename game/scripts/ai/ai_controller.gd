@@ -7,6 +7,18 @@ func choose_action(engine, player_index: int, difficulty: String = "normal") -> 
 	var state = engine.state
 	if state.is_ended() or state.current_player_index != player_index:
 		return {"type": "end_turn"}
+	# Resolve pending engine choices deterministically (look_top_deck/fusion) so AI never blocks.
+	if not state.pending_choice.is_empty():
+		var pc: Dictionary = state.pending_choice
+		if int(pc.get("player_index", -1)) == player_index:
+			var t := str(pc.get("type", ""))
+			if t == "look_top_deck":
+				return {"type": "resolve_choice", "option": "keep_top"}
+			if t == "optional_fusion":
+				var cands: Array = pc.get("candidates", [])
+				if cands.is_empty():
+					return {"type": "resolve_choice", "skip": true}
+				return {"type": "resolve_choice", "target_instance_id": int(cands[0])}
 	var actions: Array = engine.get_legal_actions(player_index)
 	if actions.is_empty():
 		return {"type": "end_turn"}

@@ -8,6 +8,7 @@ extends Control
 
 const UIThemeScript = preload("res://scripts/ui/ui_theme.gd")
 const CardViewScene = preload("res://scenes/components/card_view.tscn")
+const CardViewScript = preload("res://scripts/ui/card_view.gd")
 const UnitViewScript = preload("res://scripts/ui/unit_view.gd")
 const CardDatabaseScript = preload("res://scripts/cards/card_database.gd")
 const CombatEngineScript = preload("res://scripts/core/combat_engine.gd")
@@ -43,6 +44,11 @@ var reward_granted: bool = false
 var visual_fx_enabled: bool = true
 
 var _settings
+var _choice_panel: PanelContainer
+var _choice_title: Label
+var _choice_body: Label
+var _choice_card_holder: CenterContainer
+var _choice_buttons_box: HBoxContainer
 var _busy: bool = false
 var _ai_run_token: int = 0
 var _end_banner_shown: bool = false
@@ -220,9 +226,57 @@ func _build_ui() -> void:
 	banner_layer.z_index = 40
 	add_child(banner_layer)
 
+	_build_choice_panel()
 	_build_log_panel()
 	get_viewport().size_changed.connect(_apply_battlefield_layout)
 	_apply_battlefield_layout()
+
+
+func _build_choice_panel() -> void:
+	# Built once. The panel is reused for every pending decision so a choice
+	# can always be presented and resolved (no orphaned nodes, no stuck game).
+	_choice_panel = PanelContainer.new()
+	_choice_panel.anchor_left = 0.15
+	_choice_panel.anchor_right = 0.85
+	_choice_panel.anchor_top = 0.28
+	_choice_panel.anchor_bottom = 0.72
+	_choice_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	_choice_panel.add_theme_stylebox_override("panel", UITheme.panel_style(
+		Color(0.03, 0.06, 0.12, 0.98), UITheme.COLOR_CYAN, 16, 3, 18))
+	var margin := MarginContainer.new()
+	for side in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 16)
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_choice_panel.add_child(margin)
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 12)
+	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	margin.add_child(vbox)
+
+	_choice_title = UITheme.make_label("DECISIÓN", 28, UITheme.COLOR_CYAN, true)
+	_choice_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_choice_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vbox.add_child(_choice_title)
+
+	_choice_body = UITheme.make_label("", 18, UITheme.COLOR_TEXT)
+	_choice_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_choice_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_choice_body.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vbox.add_child(_choice_body)
+
+	_choice_card_holder = CenterContainer.new()
+	_choice_card_holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_choice_card_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vbox.add_child(_choice_card_holder)
+
+	_choice_buttons_box = HBoxContainer.new()
+	_choice_buttons_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	_choice_buttons_box.add_theme_constant_override("separation", 10)
+	_choice_buttons_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vbox.add_child(_choice_buttons_box)
+
+	banner_layer.add_child(_choice_panel)
+	_choice_panel.visible = false
 
 
 func _apply_battlefield_layout() -> void:
@@ -849,8 +903,12 @@ func _start_new_game() -> void:
 	_clear_restart_confirm()
 	if banner_layer != null:
 		for c in banner_layer.get_children():
+			if c == _choice_panel:
+				continue # Reused decision panel: built once, never freed between matches.
 			banner_layer.remove_child(c)
 			c.queue_free()
+		if _choice_panel != null and is_instance_valid(_choice_panel):
+			_choice_panel.visible = false
 	if log_panel != null:
 		log_panel.hide()
 
@@ -1000,6 +1058,8 @@ func _update_ui() -> void:
 		if status_label:
 			status_label.text = status_text
 		return
+	_sync_pending_choice_ui()
+	_consume_private_reveals_for_player()
 
 	var p0 = engine.state.players[0]
 	var p1 = engine.state.players[1]
@@ -1330,6 +1390,10 @@ func _clear_box(box: Node) -> void:
 func _on_hand_card_pressed(index: int) -> void:
 	if _busy or _opening_deal_active or engine == null or engine.state.is_ended() or engine.state.current_player_index != 0:
 		return
+	if not engine.state.pending_choice.is_empty():
+		status_text = "Resuelve la decisión pendiente antes de jugar cartas."
+		_update_ui()
+		return
 	if index < 0 or index >= engine.state.players[0].hand.size():
 		return
 	var card: Dictionary = engine.state.players[0].hand[index]
@@ -1359,6 +1423,10 @@ func _on_hand_card_pressed(index: int) -> void:
 
 func _on_board_unit_pressed(board_index: int, is_player_side: bool) -> void:
 	if _busy or _opening_deal_active or engine == null or engine.state.is_ended() or engine.state.current_player_index != 0:
+		return
+	if not engine.state.pending_choice.is_empty():
+		status_text = "Resuelve la decisión pendiente antes de atacar."
+		_update_ui()
 		return
 
 	if is_player_side:
@@ -1714,8 +1782,22 @@ func _run_ai_turn(token: int) -> void:
 		if token != _ai_run_token:
 			return
 		safety -= 1
+		# Resolve pending choices/reveals deterministically for AI (no private info leak).
+		if not engine.state.pending_choice.is_empty() and int(engine.state.pending_choice.get("player_index", -1)) == 1:
+			var rc: Dictionary = engine.resolve_pending_choice_for_ai()
+			_log("IA resuelve una decisión de juego." if rc.get("ok", false) else "IA no pudo resolver una decisión.")
+			_update_ui()
+			await get_tree().create_timer(0.10).timeout
+			continue
+		if not engine.state.pending_reveals.is_empty():
+			engine.consume_pending_reveals_for_player(1)
 		var action: Dictionary = ai.choose_action(engine, 1, ai_difficulty)
 		var t := str(action.get("type", "end_turn"))
+		if t == "resolve_choice":
+			engine.resolve_pending_choice_for_ai()
+			_update_ui()
+			await get_tree().create_timer(0.10).timeout
+			continue
 		if t == "play_card":
 			var hand_idx := int(action.get("hand_index", -1))
 			if hand_idx < 0 or hand_idx >= engine.state.players[1].hand.size():
@@ -2286,21 +2368,195 @@ func _view_for(player_index: int, board_index: int) -> Control:
 	return null
 
 
+const MANUAL_TARGET_SPECS: Array[String] = [
+	"enemy_unit_or_commander", "enemy_unit", "enemy_commander",
+	"friendly_unit", "friendly_commander", "friendly_unit_or_commander",
+]
+
+
 func _card_needs_target(card: Dictionary) -> bool:
+	# Same classification as ActionValidator: self, AoE and "none" are resolved
+	# automatically by the engine and never open manual target selection.
 	for eff in card.get("effects", []):
-		var t := str((eff as Dictionary).get("target", "none"))
-		if t != "none" and t != "" and t != "all_enemy_units" and t != "all_units":
+		if typeof(eff) != TYPE_DICTIONARY:
+			continue
+		var spec := str((eff as Dictionary).get("target", ""))
+		if spec in MANUAL_TARGET_SPECS:
 			return true
 	return false
 
 
 func _selected_target_spec(card: Dictionary) -> String:
 	for eff in card.get("effects", []):
-		var t := str((eff as Dictionary).get("target", ""))
-		if t != "" and t != "none" and t != "all_enemy_units" and t != "all_units":
-			return t
+		if typeof(eff) != TYPE_DICTIONARY:
+			continue
+		var spec := str((eff as Dictionary).get("target", ""))
+		if spec in MANUAL_TARGET_SPECS:
+			return spec
 	return ""
 
+
+func _enlarged_card_scale() -> float:
+	# Both consultation panels use roughly 80-88% of the viewport and reserve
+	# room for the title and actions. Keep the real card proportions and cap the
+	# scale so the art and rules text stay readable without clipping.
+	var view := get_viewport_rect().size
+	var usable_w := maxf(240.0, view.x * 0.80 - 72.0)
+	var usable_h := maxf(300.0, view.y * 0.88 - 150.0)
+	var base: Vector2 = CardViewScript.BASE_SIZE
+	return clampf(minf(usable_w / base.x, usable_h / base.y), 1.2, 2.4)
+
+
+func _set_choice_panel_enlarged(enlarged: bool) -> void:
+	if _choice_panel == null:
+		return
+	if enlarged:
+		_choice_panel.anchor_left = 0.10
+		_choice_panel.anchor_right = 0.90
+		_choice_panel.anchor_top = 0.06
+		_choice_panel.anchor_bottom = 0.94
+	else:
+		_choice_panel.anchor_left = 0.15
+		_choice_panel.anchor_right = 0.85
+		_choice_panel.anchor_top = 0.28
+		_choice_panel.anchor_bottom = 0.72
+
+
+func _add_enlarged_card_view(parent: Node, card: Dictionary) -> Control:
+	# Independent read-only instance. CardView keeps rendering from the real
+	# card dictionary; no screenshot or alternate illustration is generated.
+	var view = CardViewScene.instantiate()
+	view.set_ui_scale(_enlarged_card_scale())
+	view.card_data = card.duplicate(true)
+	view.set_playable(false)
+	parent.add_child(view)
+	# CardView._ready() claims mouse input for hand interaction. This instance
+	# is consult-only and must not intercept the decision buttons.
+	view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return view
+
+
+func _clear_choice_card_view() -> void:
+	if _choice_card_holder == null:
+		return
+	for c in _choice_card_holder.get_children():
+		_choice_card_holder.remove_child(c)
+		c.queue_free()
+
+
+func _sync_pending_choice_ui() -> void:
+	if engine == null or _choice_panel == null:
+		return
+	_clear_choice_card_view()
+	var pc: Dictionary = engine.state.pending_choice
+	if pc.is_empty() or int(pc.get("player_index", -1)) != 0:
+		_choice_panel.visible = false
+		return
+	var t := str(pc.get("type", ""))
+	_set_choice_panel_enlarged(t == "look_top_deck")
+	_choice_panel.visible = true
+	for c in _choice_buttons_box.get_children():
+		_choice_buttons_box.remove_child(c)
+		c.queue_free()
+	_choice_title.text = "DECISIÓN"
+	if t == "look_top_deck":
+		# Use the card snapshotted by the engine when the choice was created.
+		# The identity is rendered by a real CardView, not by the body label.
+		var top: Dictionary = pc.get("card", {})
+		_choice_body.text = "Reconocimiento: carta superior de tu mazo"
+		if not top.is_empty():
+			_add_enlarged_card_view(_choice_card_holder, top)
+		_add_choice_button("MANTENER ARRIBA", func(): _resolve_choice({"option":"keep_top"}))
+		_add_choice_button("MOVER AL FONDO", func(): _resolve_choice({"option":"move_bottom"}), "secondary")
+	elif t == "optional_fusion":
+		_choice_body.text = "Evolución/Singularidad: elige una unidad aliada con EVOLUCIONAR para fusionar o cancela."
+		var cands: Array = pc.get("candidates", [])
+		for iid_v in cands:
+			var iid := int(iid_v)
+			var u: Dictionary = engine.board.get_unit_by_instance(0, iid)
+			if u.is_empty():
+				continue
+			var label := "%s (ATQ %d / VIDA %d)" % [str(u.get("name","Unidad")), int(u.get("attack",0)), int(u.get("health",0))]
+			_add_choice_button(label, _resolve_choice.bind({"target_instance_id": iid}))
+		_add_choice_button("NO FUSIONAR", func(): _resolve_choice({"skip": true}), "secondary")
+	else:
+		_choice_body.text = "Decisión pendiente."
+		_add_choice_button("CONTINUAR", func(): _resolve_choice({"skip": true}), "secondary")
+
+
+func _add_choice_button(text: String, cb: Callable, variant: String = "primary") -> void:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size = Vector2(220, 48)
+	b.focus_mode = Control.FOCUS_NONE
+	UITheme.style_button(b, variant)
+	b.pressed.connect(cb)
+	_choice_buttons_box.add_child(b)
+
+
+func _resolve_choice(choice: Dictionary) -> void:
+	if engine == null:
+		return
+	var res: Dictionary = engine.resolve_pending_choice(choice)
+	if not bool(res.get("ok", false)):
+		status_text = "No se pudo resolver la decisión: %s" % str(res.get("reason", ""))
+	_update_ui()
+	if engine != null and engine.state.pending_choice.is_empty() and not engine.state.is_ended() and engine.state.current_player_index == 1 and ai_enabled:
+		_maybe_run_ai()
+
+
+func _consume_private_reveals_for_player() -> void:
+	if engine == null:
+		return
+	var reveals: Array = engine.consume_pending_reveals_for_player(0)
+	for rev_v in reveals:
+		if typeof(rev_v) != TYPE_DICTIONARY:
+			continue
+		var rev: Dictionary = rev_v
+		if str(rev.get("type", "")) == "reveal_random_enemy_hand":
+			var card: Dictionary = rev.get("card", {})
+			_show_private_reveal("ESCANEO", "Carta revelada de la mano enemiga (solo tú la ves).", card)
+
+
+func _show_private_reveal(title: String, body: String, card: Dictionary = {}) -> void:
+	# Hotseat privacy gate: require explicit confirmation before showing private info.
+	# Use a blocking modal-like overlay panel.
+	if banner_layer == null:
+		return
+	var blocker := PanelContainer.new()
+	blocker.anchor_left = 0.15
+	blocker.anchor_right = 0.85
+	blocker.anchor_top = 0.2
+	blocker.anchor_bottom = 0.75
+	blocker.add_theme_stylebox_override("panel", UITheme.panel_style(Color(0.03,0.05,0.09,0.98), UITheme.COLOR_CYAN, 16, 2, 18))
+	banner_layer.add_child(blocker)
+	var m := MarginContainer.new()
+	for side in ["left","right","top","bottom"]: m.add_theme_constant_override("margin_"+side, 14)
+	blocker.add_child(m)
+	var vb := VBoxContainer.new(); vb.add_theme_constant_override("separation", 10); m.add_child(vb)
+	var t := UITheme.make_label(title, 28, UITheme.COLOR_CYAN, true); t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; vb.add_child(t)
+	var hint := UITheme.make_label("Solo jugador activo. Confirma que el rival no está mirando.", 16, UITheme.COLOR_TEXT); hint.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; vb.add_child(hint)
+	var body_label := UITheme.make_label("", 18, UITheme.COLOR_GOLD); body_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; body_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART; body_label.visible=false; vb.add_child(body_label)
+	# Empty and hidden until the privacy gate is confirmed: no card identity is
+	# rendered before the owner explicitly asks to see it.
+	var card_holder := CenterContainer.new(); card_holder.size_flags_vertical = Control.SIZE_EXPAND_FILL; card_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE; card_holder.visible = false; vb.add_child(card_holder)
+	var reveal_btn := Button.new(); reveal_btn.text = "MOSTRAR INFORMACIÓN"; reveal_btn.custom_minimum_size=Vector2(260,50); reveal_btn.focus_mode=Control.FOCUS_NONE; UITheme.style_button(reveal_btn, "primary"); vb.add_child(reveal_btn)
+	var close_btn := Button.new(); close_btn.text = "OCULTAR"; close_btn.custom_minimum_size=Vector2(220,46); close_btn.focus_mode=Control.FOCUS_NONE; UITheme.style_button(close_btn, "secondary"); close_btn.visible=false; vb.add_child(close_btn)
+	reveal_btn.pressed.connect(func():
+		body_label.text = body
+		body_label.visible = true
+		reveal_btn.visible = false
+		close_btn.visible = true
+		if not card.is_empty():
+			# Expand only after confirmation so the private card has room.
+			blocker.anchor_left = 0.10
+			blocker.anchor_right = 0.90
+			blocker.anchor_top = 0.06
+			blocker.anchor_bottom = 0.94
+			card_holder.visible = true
+			_add_enlarged_card_view(card_holder, card)
+	)
+	close_btn.pressed.connect(func(): blocker.queue_free())
 
 func _reason_text(reason: String) -> String:
 	match reason:

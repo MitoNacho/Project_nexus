@@ -44,6 +44,41 @@ func draw_starting_hand(player_index: int) -> void:
 		draw_card(player_index)
 
 
+func peek_top(player_index: int) -> Dictionary:
+	var deck: Array = _state.players[player_index].deck
+	if deck.is_empty():
+		return {}
+	return (deck.back() as Dictionary).duplicate(true)
+
+
+func move_top_to_bottom(player_index: int) -> bool:
+	var deck: Array = _state.players[player_index].deck
+	if deck.is_empty():
+		return false
+	var card: Dictionary = deck.pop_back()
+	deck.push_front(card)
+	_state.log_event("deck_top_to_bottom", {"player_index": player_index})
+	return true
+
+
+func add_to_bottom(player_index: int, card: Dictionary) -> void:
+	_state.players[player_index].deck.push_front(card.duplicate(true))
+
+
+func add_to_top(player_index: int, card: Dictionary) -> void:
+	_state.players[player_index].deck.append(card.duplicate(true))
+
+
+func remove_random_hand_card(player_index: int) -> Dictionary:
+	var hand: Array = _state.players[player_index].hand
+	if hand.is_empty():
+		return {}
+	var idx: int = _state.rng.randi_range(0, hand.size() - 1)
+	var card: Dictionary = hand[idx]
+	hand.remove_at(idx)
+	return card
+
+
 func _apply_fatigue(p) -> void:
 	p.fatigue_damage += 1
 	var dmg: int = p.fatigue_damage

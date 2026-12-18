@@ -38,6 +38,7 @@ func _init() -> void:
 	_run_suite("phase1_setup", _test_phase1_setup)
 	_run_suite("phase1_play_card", _test_phase1_play_card)
 	_run_suite("phase1_combat", _test_phase1_combat)
+	_run_suite("attack_cycle_regression", _test_attack_cycle_regression)
 	_run_suite("phase1_victory_fatigue", _test_phase1_victory_and_fatigue)
 	_run_suite("phase1_effects", _test_phase1_effects)
 	_run_suite("phase1_full_game_simulation", _test_phase1_full_game_simulation)
@@ -55,6 +56,8 @@ func _init() -> void:
 	await _run_suite_async("phase15_portrait_layout", _test_phase15_portrait_layout)
 	await _run_suite_async("phase15_2_landscape", _test_phase15_2_landscape)
 	await _run_suite_async("battlefield_art_consistency", _test_battlefield_art_consistency)
+	_run_suite("new_card_corrections", _test_new_card_corrections)
+	await _run_suite_async("new_card_ui_corrections", _test_new_card_ui_corrections)
 
 	print("")
 	print("=== RESULTS: %d passed, %d failed ===" % [_passed, _failed])
@@ -158,6 +161,31 @@ func _make_mixed_deck() -> Array[Dictionary]:
 
 func _new_engine() -> Object:
 	return CombatEngineScript.new()
+
+
+func _card_from_db(db, card_id: String) -> Dictionary:
+	for card_any in db.get_all_cards():
+		var card: Dictionary = card_any
+		if str(card.get("id", "")) == card_id:
+			return card.duplicate(true)
+	return {}
+
+
+func _collect_card_views(node: Node, out: Array) -> void:
+	if node.has_method("get_card_data"):
+		out.append(node)
+	for child in node.get_children():
+		_collect_card_views(child, out)
+
+
+func _find_button_with_text(node: Node, wanted: String) -> Button:
+	if node is Button and (node as Button).text == wanted:
+		return node
+	for child in node.get_children():
+		var found := _find_button_with_text(child, wanted)
+		if found != null:
+			return found
+	return null
 
 
 # ---------- smoke / baseline ----------
@@ -617,7 +645,7 @@ func _test_phase2_cards() -> void:
 	var db = db_script.new()
 	var res: Dictionary = db.load_from_file("res://data/cards/core_set.json")
 	_assert_true(res.get("ok", false), "core_set.json loads")
-	_assert_eq(int(res.get("count", 0)), 50, "catalog has 50 cards")
+	_assert_true(int(res.get("count", 0)) >= 77, "catalog has at least 77 cards after Phase 16 integration")
 	_assert_true(db.errors().is_empty(), "catalog has no validation errors")
 	_assert_true(db.has_card("une_soldier"), "contains une_soldier")
 	_assert_true(db.has_card("xenos_queen"), "contains xenos_queen")
@@ -625,9 +653,9 @@ func _test_phase2_cards() -> void:
 	_assert_true(db.has_card("neutral_war_machine"), "contains neutral_war_machine")
 
 	# Faction counts
-	_assert_eq(db.cards_by_faction("UNE").size(), 14, "UNE has 14 cards")
-	_assert_eq(db.cards_by_faction("XENOS").size(), 14, "XENOS has 14 cards")
-	_assert_eq(db.cards_by_faction("NEXUS").size(), 14, "NEXUS has 14 cards")
+	_assert_true(db.cards_by_faction("UNE").size() >= 23, "UNE has at least 23 cards after expansion")
+	_assert_true(db.cards_by_faction("XENOS").size() >= 22, "XENOS has at least 22 cards after expansion")
+	_assert_true(db.cards_by_faction("NEXUS").size() >= 23, "NEXUS has at least 23 cards after expansion")
 	_assert_eq(db.cards_by_faction("NEUTRAL").size(), 8, "NEUTRAL has 8 cards")
 
 	# Types
@@ -711,6 +739,10 @@ func _test_phase2_cards() -> void:
 
 
 func _play_simple_turn(engine: Object, pidx: int) -> void:
+	# Baseline player resolves pending decisions like the real UI/AI does,
+	# otherwise a look-top/fusion choice would block every subsequent action.
+	if not engine.state.pending_choice.is_empty():
+		engine.resolve_pending_choice_for_ai()
 	var played := true
 	while played:
 		played = false
@@ -1851,3 +1883,506 @@ func _has_scene_transition_cover() -> bool:
 		if child is CanvasLayer and (child as CanvasLayer).layer == 128:
 			return true
 	return false
+func _test_attack_cycle_regression() -> void:
+	print("  -- Attack cycle regression")
+	var attack_fx := [{"type": "damage", "amount": 1, "target": "enemy_commander"}]
+
+	# Freshly summoned unit cannot attack (summoning sickness).
+	var e1: Object = _new_engine()
+	e1.setup_game(_make_deck(_make_unit("s", 1, 2, 2), 30), _make_deck(_make_unit("x", 1, 1, 5), 30), 7001, 0)
+	e1.state.players[0].energy = 5
+	e1.state.players[0].hand.clear()
+	e1.state.players[0].hand.append(_make_unit("s", 1, 2, 2))
+	var play_r: Dictionary = e1.play_card(0, 0)
+	_assert_true(play_r.get("ok", false), "summon for attack-cycle test")
+	var sick: Dictionary = e1.attack(0, 0, {"type": "commander", "player_index": 1})
+	_assert_eq(sick.get("ok", true), false, "freshly summoned unit cannot attack")
+	_assert_eq(str(sick.get("reason", "")), "attacker_cannot_attack", "summoning sickness reason")
+	_assert_eq(int(e1.state.players[0].board[0].get("attacks_this_turn", -1)), 0, "invalid summon-sick attack does not consume state")
+	_assert_eq(int(e1.state.players[1].hp), 30, "invalid summon-sick attack deals no damage")
+
+	# Unit that has not attacked can attack if conditions are met.
+	e1.end_turn(0)
+	e1.end_turn(1)
+	_assert_eq(bool(e1.state.players[0].board[0].get("can_attack", false)), true, "own turn start restores attack availability")
+	var hp_before_face: int = e1.state.players[1].hp
+	var face: Dictionary = e1.attack(0, 0, {"type": "commander", "player_index": 1})
+	_assert_true(face.get("ok", false), "ready unit can attack commander")
+	_assert_eq(int(e1.state.players[1].hp), hp_before_face - 2, "commander attack deals damage once")
+
+	# Cannot attack commander twice same turn.
+	var face2: Dictionary = e1.attack(0, 0, {"type": "commander", "player_index": 1})
+	_assert_eq(face2.get("ok", true), false, "second commander attack rejected")
+	_assert_eq(str(face2.get("reason", "")), "attacker_cannot_attack", "second commander attack rejected by attack state")
+	_assert_eq(int(e1.state.players[1].hp), hp_before_face - 2, "second commander attack deals no extra damage")
+	_assert_eq(int(e1.state.players[0].board[0].get("attacks_this_turn", 0)), 1, "attacker marked as having attacked once")
+	_assert_eq(bool(e1.state.players[0].board[0].get("can_attack", true)), false, "attacker can_attack false after attack")
+
+	# Unit after attacking another unit cannot attack again.
+	var e2: Object = _new_engine()
+	e2.setup_game(_make_deck(_make_unit("a", 1, 2, 4), 30), _make_deck(_make_unit("b", 1, 1, 5), 30), 7002, 0)
+	e2.state.players[0].board.append({"instance_id": 9001, "card_id": "a", "name": "A", "attack": 2, "base_attack": 2, "health": 4, "max_health": 4, "base_max_health": 4, "can_attack": true, "attacks_this_turn": 0, "attacked_this_turn": false, "shield": 0, "effects": [], "keywords": [], "abilities": [], "triggers": []})
+	e2.state.players[1].board.append({"instance_id": 9002, "card_id": "b", "name": "B", "attack": 1, "base_attack": 1, "health": 5, "max_health": 5, "base_max_health": 5, "can_attack": false, "attacks_this_turn": 0, "attacked_this_turn": false, "shield": 0, "effects": [], "keywords": [], "abilities": [], "triggers": []})
+	var uatk: Dictionary = e2.attack(0, 0, {"type": "unit", "player_index": 1, "board_index": 0})
+	_assert_true(uatk.get("ok", false), "unit can attack enemy unit")
+	_assert_eq(int(e2.state.players[1].board[0].get("health", -1)), 3, "enemy unit took damage")
+	_assert_eq(int(e2.state.players[0].board[0].get("health", -1)), 3, "attacker took counter damage")
+	var uatk2: Dictionary = e2.attack(0, 0, {"type": "unit", "player_index": 1, "board_index": 0})
+	_assert_eq(uatk2.get("ok", true), false, "second unit attack rejected same turn")
+	_assert_eq(int(e2.state.players[1].board[0].get("health", -1)), 3, "rejected second attack applies no extra target damage")
+	_assert_eq(int(e2.state.players[0].board[0].get("health", -1)), 3, "rejected second attack applies no extra counter damage")
+	_assert_eq(bool(e2.state.players[0].board[0].get("can_attack", true)), false, "attacker cannot attack after unit combat")
+
+	# Invalid attack does not consume attack state or apply damage.
+	var e3: Object = _new_engine()
+	e3.setup_game(_make_deck(_make_unit("a", 1, 2, 4), 30), _make_deck(_make_unit("b", 1, 1, 5), 30), 7003, 0)
+	e3.state.players[0].board.append({"instance_id": 9010, "card_id": "a", "name": "A", "attack": 2, "base_attack": 2, "health": 4, "max_health": 4, "base_max_health": 4, "can_attack": true, "attacks_this_turn": 0, "attacked_this_turn": false, "shield": 0, "effects": [], "keywords": [], "abilities": [], "triggers": []})
+	var bad: Dictionary = e3.attack(0, 0, {"type": "commander", "player_index": 0})
+	_assert_eq(bad.get("ok", true), false, "invalid target attack rejected")
+	_assert_eq(int(e3.state.players[0].board[0].get("attacks_this_turn", -1)), 0, "invalid attack does not consume attacks_this_turn")
+	_assert_eq(bool(e3.state.players[0].board[0].get("can_attack", false)), true, "invalid attack keeps can_attack true")
+	_assert_eq(int(e3.state.players[1].hp), 30, "invalid attack deals no commander damage")
+	var good: Dictionary = e3.attack(0, 0, {"type": "commander", "player_index": 1})
+	_assert_true(good.get("ok", false), "unit can still attack after invalid attempt")
+	_assert_eq(int(e3.state.players[1].hp), 28, "valid attack works after invalid attempt")
+
+	# Turn boundary: own units reset on own turn start only; enemy turn does not reset them.
+	var e4: Object = _new_engine()
+	e4.setup_game(_make_deck(_make_unit("a", 1, 2, 4), 30), _make_deck(_make_unit("b", 1, 1, 5), 30), 7004, 0)
+	e4.state.players[0].board.append({"instance_id": 9020, "card_id": "a", "name": "A", "attack": 2, "base_attack": 2, "health": 4, "max_health": 4, "base_max_health": 4, "can_attack": true, "attacks_this_turn": 0, "attacked_this_turn": false, "shield": 0, "effects": [], "keywords": [], "abilities": [], "triggers": []})
+	e4.state.players[1].board.append({"instance_id": 9021, "card_id": "b", "name": "B", "attack": 1, "base_attack": 1, "health": 5, "max_health": 5, "base_max_health": 5, "can_attack": false, "attacks_this_turn": 0, "attacked_this_turn": false, "shield": 0, "effects": [], "keywords": [], "abilities": [], "triggers": []})
+	_assert_true(e4.attack(0, 0, {"type": "commander", "player_index": 1}).get("ok", false), "p0 attacks before passing turn")
+	e4.end_turn(0) # p1 turn starts
+	_assert_eq(bool(e4.state.players[0].board[0].get("can_attack", true)), false, "enemy turn start does not reset player's spent attacker")
+	_assert_eq(int(e4.state.players[0].board[0].get("attacks_this_turn", 0)), 1, "enemy turn start does not clear player's attack counter")
+	_assert_eq(bool(e4.state.players[1].board[0].get("can_attack", false)), true, "active player's units reset on own turn start")
+	e4.end_turn(1) # p0 turn starts
+	_assert_eq(bool(e4.state.players[0].board[0].get("can_attack", false)), true, "player unit attack availability resets on own next turn")
+	_assert_eq(int(e4.state.players[0].board[0].get("attacks_this_turn", -1)), 0, "player unit attacks_this_turn reset on own next turn")
+
+	# Unit dies after attacking: no inconsistent state / no extra action possible.
+	var e5: Object = _new_engine()
+	e5.setup_game(_make_deck(_make_unit("a", 1, 2, 1), 30), _make_deck(_make_unit("b", 1, 3, 5), 30), 7005, 0)
+	e5.state.players[0].board.append({"instance_id": 9030, "card_id": "a", "name": "A", "attack": 2, "base_attack": 2, "health": 1, "max_health": 1, "base_max_health": 1, "can_attack": true, "attacks_this_turn": 0, "attacked_this_turn": false, "shield": 0, "effects": [], "keywords": [], "abilities": [], "triggers": []})
+	e5.state.players[1].board.append({"instance_id": 9031, "card_id": "b", "name": "B", "attack": 3, "base_attack": 3, "health": 5, "max_health": 5, "base_max_health": 5, "can_attack": false, "attacks_this_turn": 0, "attacked_this_turn": false, "shield": 0, "effects": [], "keywords": [], "abilities": [], "triggers": []})
+	var lethal_trade: Dictionary = e5.attack(0, 0, {"type": "unit", "player_index": 1, "board_index": 0})
+	_assert_true(lethal_trade.get("ok", false), "attack resolves even if attacker dies")
+	_assert_eq(e5.state.players[0].board.size(), 0, "dead attacker removed cleanly")
+	var after_dead: Dictionary = e5.attack(0, 0, {"type": "commander", "player_index": 1})
+	_assert_eq(after_dead.get("ok", true), false, "cannot attack again after attacker died")
+	_assert_eq(int(e5.state.players[1].hp), 30, "dead attacker cannot deal commander damage")
+
+	# Multiple units keep independent attack state.
+	var e6: Object = _new_engine()
+	e6.setup_game(_make_deck(_make_unit("a", 1, 1, 3), 30), _make_deck(_make_unit("b", 1, 1, 5), 30), 7006, 0)
+	e6.state.players[0].board.append({"instance_id": 9040, "card_id": "a1", "name": "A1", "attack": 1, "base_attack": 1, "health": 3, "max_health": 3, "base_max_health": 3, "can_attack": true, "attacks_this_turn": 0, "attacked_this_turn": false, "shield": 0, "effects": [], "keywords": [], "abilities": [], "triggers": []})
+	e6.state.players[0].board.append({"instance_id": 9041, "card_id": "a2", "name": "A2", "attack": 2, "base_attack": 2, "health": 3, "max_health": 3, "base_max_health": 3, "can_attack": true, "attacks_this_turn": 0, "attacked_this_turn": false, "shield": 0, "effects": [], "keywords": [], "abilities": [], "triggers": []})
+	_assert_true(e6.attack(0, 0, {"type": "commander", "player_index": 1}).get("ok", false), "first unit attacks")
+	_assert_eq(e6.attack(0, 0, {"type": "commander", "player_index": 1}).get("ok", true), false, "first unit cannot attack again")
+	_assert_eq(bool(e6.state.players[0].board[1].get("can_attack", false)), true, "second unit still can attack")
+	_assert_true(e6.attack(0, 1, {"type": "commander", "player_index": 1}).get("ok", false), "second unit attacks independently")
+	_assert_eq(int(e6.state.players[1].hp), 27, "each unit dealt its own damage once")
+	_assert_eq(e6.attack(0, 1, {"type": "commander", "player_index": 1}).get("ok", true), false, "second unit also locked after attacking")
+
+	# New instance after leaving field gets fresh attack state.
+	var e7: Object = _new_engine()
+	e7.setup_game(_make_deck(_make_unit("a", 1, 1, 1), 30), _make_deck(_make_unit("b", 1, 1, 5), 30), 7007, 0)
+	e7.state.players[0].board.append({"instance_id": 9050, "card_id": "a", "name": "A", "attack": 1, "base_attack": 1, "health": 1, "max_health": 1, "base_max_health": 1, "can_attack": true, "attacks_this_turn": 1, "attacked_this_turn": true, "shield": 0, "effects": [], "keywords": [], "abilities": [], "triggers": []})
+	e7.board.remove_unit(0, 0)
+	var summon_r: Dictionary = e7.board.summon_unit(0, _make_unit("a_new", 1, 1, 1))
+	_assert_true(summon_r.get("ok", false), "new unit summoned after removal")
+	var new_unit: Dictionary = summon_r.get("unit", {})
+	_assert_eq(int(new_unit.get("attacks_this_turn", -1)), 0, "new instance starts with zero attacks")
+	_assert_eq(bool(new_unit.get("can_attack", true)), false, "new instance starts with summoning sickness")
+	_assert_eq(bool(new_unit.get("attacked_this_turn", true)), false, "new instance attacked_this_turn false")
+
+
+# ---------------------------------------------------------------------------
+# Manual-test corrections for the ten new cards (engine side)
+# ---------------------------------------------------------------------------
+
+func _test_new_card_corrections() -> void:
+	var db = CardDatabaseScript.new()
+	db.load_from_file("res://data/cards/core_set.json")
+	var larva := _card_from_db(db, "xenos_parasitic_larva")
+	var rifleman := _card_from_db(db, "une_assault_rifleman")
+	var war_machine := _card_from_db(db, "une_war_machine")
+	var hatchling := _card_from_db(db, "xenos_swarm_hatchling")
+	var scout_drone := _card_from_db(db, "nexus_scout_drone")
+	var combat_drone := _card_from_db(db, "nexus_combat_drone")
+	_assert_true(not larva.is_empty() and not rifleman.is_empty() and not war_machine.is_empty() \
+		and not hatchling.is_empty() and not scout_drone.is_empty() and not combat_drone.is_empty(), \
+		"new card corrections: catalog definitions load")
+
+	# 1. Larva Parasitaria: single normal token, no reproduction from the token.
+	var e1: Object = _new_engine()
+	e1.setup_game(_make_deck(larva, 30), _make_deck(_make_unit("enemy", 1, 1, 1), 30), 9101, 0)
+	var p1 = e1.state.players[0]
+	p1.energy = 10
+	p1.hand.clear()
+	p1.hand.append(larva.duplicate(true))
+	var play1: Dictionary = e1.play_card(0, 0, {})
+	_assert_true(play1.get("ok", false), "larva: original card can be played")
+	_assert_eq(p1.board.size(), 1, "larva: original summoned")
+	var original_iid: int = int(p1.board[0].get("instance_id", -1))
+	var original_abilities: Array = p1.board[0].get("abilities", [])
+	_assert_true(original_abilities.size() == 1 and str((original_abilities[0] as Dictionary).get("trigger", "")) == "ON_DEATH", \
+		"larva: original keeps its ON_DEATH ability")
+
+	e1.effects.apply_damage_to_unit(0, original_iid, 10, {})
+	e1.call("_cleanup_dead_and_process")
+	_assert_eq(p1.board.size(), 1, "larva: original death creates exactly one token")
+	var token: Dictionary = p1.board[0]
+	var token_iid: int = int(token.get("instance_id", -1))
+	_assert_true(token_iid != original_iid, "larva: token has a different instance id")
+	_assert_true(bool(token.get("is_token", false)), "larva: summoned unit is a token")
+	_assert_eq(str(token.get("card_id", "")), "xenos_parasitic_larva_token", "larva: token has independent identity")
+	_assert_eq(int(token.get("attack", 0)), 1, "larva: token is 1/1 (attack)")
+	_assert_eq(int(token.get("health", 0)), 1, "larva: token is 1/1 (health)")
+	_assert_true((token.get("abilities", []) as Array).is_empty(), "larva: token has no ON_DEATH ability")
+	_assert_true((token.get("effects", []) as Array).is_empty(), "larva: token has no card effects")
+
+	e1.effects.apply_damage_to_unit(0, token_iid, 10, {})
+	e1.call("_cleanup_dead_and_process")
+	_assert_eq(p1.board.size(), 0, "larva: token death removes it permanently without spawning another")
+
+	var tdef: Dictionary = e1.effects._token_def("xenos_parasitic_larva_token")
+	_assert_eq(str(tdef.get("id", "")), "xenos_parasitic_larva_token", "larva: token definition id is distinct")
+	_assert_true((tdef.get("abilities", []) as Array).is_empty(), "larva: token definition has no ON_DEATH")
+
+	var e1b: Object = _new_engine()
+	e1b.setup_game(_make_deck(larva, 30), _make_deck(_make_unit("enemy", 1, 1, 1), 30), 9102, 0)
+	for i in range(4):
+		e1b.board.summon_unit(0, _make_unit("dummy_%d" % i, 1, 1, 10))
+	var sr_larva: Dictionary = e1b.board.summon_unit(0, larva)
+	var full_iid: int = int((sr_larva.get("unit", {}) as Dictionary).get("instance_id", -1))
+	e1b.effects.apply_damage_to_unit(0, full_iid, 10, {})
+	e1b.call("_cleanup_dead_and_process")
+	_assert_eq(e1b.state.players[0].board.size(), 4, "larva: full board spawns no token")
+
+	# 2. Fusilero de Asalto: playable with and without another UNE ally.
+	var e2: Object = _new_engine()
+	e2.setup_game(_make_deck(rifleman, 30), _make_deck(_make_unit("enemy", 1, 1, 1), 30), 9201, 0)
+	e2.state.players[0].energy = 10
+	e2.state.players[0].hand.clear()
+	e2.state.players[0].hand.append(rifleman.duplicate(true))
+	_assert_true(e2.validator.can_play_card(0, 0, {}).get("ok", false), \
+		"rifleman: validator accepts play without manual target")
+	var r2: Dictionary = e2.play_card(0, 0, {})
+	_assert_true(r2.get("ok", false), "rifleman: playable with no UNE allies")
+	_assert_eq(int(e2.state.players[0].board[0].get("attack", 0)), 3, "rifleman: base attack kept when condition false")
+	_assert_eq(int(e2.state.players[0].board[0].get("temp_attack_bonus", 0)), 0, "rifleman: no bonus applied")
+	e2.end_turn(0)
+	e2.end_turn(1)
+	_assert_eq(int(e2.state.players[0].board[0].get("attack", 0)), 3, "rifleman: unchanged on next turn")
+
+	var e2b: Object = _new_engine()
+	e2b.setup_game(_make_deck(rifleman, 30), _make_deck(_make_unit("enemy", 1, 1, 1), 30), 9202, 0)
+	e2b.board.summon_unit(0, _make_unit("une_ally", 1, 1, 1, "UNE"))
+	e2b.state.players[0].energy = 10
+	e2b.state.players[0].hand.clear()
+	e2b.state.players[0].hand.append(rifleman.duplicate(true))
+	_assert_true(e2b.play_card(0, 0, {}).get("ok", false), "rifleman: playable with a UNE ally")
+	_assert_eq(int(e2b.state.players[0].board[1].get("attack", 0)), 4, "rifleman: gains +1 ATQ with another UNE ally")
+	_assert_eq(int(e2b.state.players[0].board[1].get("temp_attack_bonus", 0)), 1, "rifleman: bonus is temporary")
+	e2b.end_turn(0)
+	e2b.end_turn(1)
+	_assert_eq(int(e2b.state.players[0].board[1].get("attack", 0)), 3, "rifleman: bonus expires at turn end")
+
+	# 3. Maquina de Guerra: automatic AoE, no manual target, no double damage.
+	var e3: Object = _new_engine()
+	e3.setup_game(_make_deck(war_machine, 30), _make_deck(_make_unit("enemy", 1, 1, 1), 30), 9301, 0)
+	for i in range(3):
+		var foe: Dictionary = _make_unit("foe_%d" % i, 1, 1, 10, "XENOS")
+		foe["name"] = "Foe %d" % i
+		e3.board.summon_unit(1, foe)
+	e3.state.players[0].energy = 10
+	e3.state.players[0].hand.clear()
+	e3.state.players[0].hand.append(war_machine.duplicate(true))
+	_assert_true(e3.validator.can_play_card(0, 0, {}).get("ok", false), \
+		"war machine: validator accepts play without manual target")
+	var r3: Dictionary = e3.play_card(0, 0, {})
+	_assert_true(r3.get("ok", false), "war machine: playable directly")
+	for unit_any in e3.state.players[1].board:
+		_assert_eq(int((unit_any as Dictionary).get("health", -1)), 7, "war machine: each enemy unit took exactly 3")
+	_assert_eq(int(e3.state.players[1].hp), 27, "war machine: enemy commander took exactly 3")
+	var unit_damage_events: int = 0
+	var commander_damage_events: int = 0
+	for ev_any in r3.get("events", []):
+		var ev: Dictionary = ev_any
+		if str(ev.get("type", "")) == "damage_unit":
+			unit_damage_events += 1
+		if str(ev.get("type", "")) == "damage_commander":
+			commander_damage_events += 1
+	_assert_eq(unit_damage_events, 3, "war machine: one damage event per enemy unit")
+	_assert_eq(commander_damage_events, 1, "war machine: commander damaged once")
+
+	# 5. Cria del Enjambre: dynamic aura, computed from current board.
+	var e5: Object = _new_engine()
+	e5.setup_game(_make_deck(hatchling, 30), _make_deck(_make_unit("enemy", 1, 1, 1), 30), 9501, 0)
+	var h1: int = int((e5.board.summon_unit(0, hatchling).get("unit", {}) as Dictionary).get("instance_id", -1))
+	e5.call("recompute_auras")
+	_assert_eq(int(e5.board.get_unit_by_instance(0, h1).get("attack", 0)), 2, "hatchling: one has 2 ATQ")
+	var h2: int = int((e5.board.summon_unit(0, hatchling).get("unit", {}) as Dictionary).get("instance_id", -1))
+	e5.call("recompute_auras")
+	_assert_eq(int(e5.board.get_unit_by_instance(0, h1).get("attack", 0)), 3, "hatchling: two -> 3 ATQ each")
+	_assert_eq(int(e5.board.get_unit_by_instance(0, h2).get("attack", 0)), 3, "hatchling: second unit also 3 ATQ")
+	var h3: int = int((e5.board.summon_unit(0, hatchling).get("unit", {}) as Dictionary).get("instance_id", -1))
+	e5.call("recompute_auras")
+	_assert_eq(int(e5.board.get_unit_by_instance(0, h1).get("attack", 0)), 4, "hatchling: three -> 4 ATQ each")
+	_assert_eq(int(e5.board.get_unit_by_instance(0, h2).get("attack", 0)), 4, "hatchling: all units share dynamic aura")
+	for i in range(3):
+		e5.call("recompute_auras")
+	_assert_eq(int(e5.board.get_unit_by_instance(0, h1).get("attack", 0)), 4, "hatchling: repeated recompute does not accumulate")
+	e5.effects.apply_damage_to_unit(0, h3, 10, {})
+	e5.call("_cleanup_dead_and_process")
+	_assert_eq(int(e5.board.get_unit_by_instance(0, h1).get("attack", 0)), 3, "hatchling: aura shrinks when one dies")
+	e5.effects.apply_damage_to_unit(0, h2, 10, {})
+	e5.call("_cleanup_dead_and_process")
+	_assert_eq(int(e5.board.get_unit_by_instance(0, h1).get("attack", 0)), 2, "hatchling: survivor returns to 2 ATQ")
+
+	# 6. Drone Explorador: private reveal with the expected type, no public leak.
+	var e6: Object = _new_engine()
+	e6.setup_game(_make_deck(scout_drone, 30), _make_deck(_make_unit("enemy", 1, 1, 1), 30), 9601, 0)
+	var enemy_hand: Array = []
+	for card_id in ["secret_a", "secret_b"]:
+		var secret: Dictionary = _make_unit(card_id, 1, 1, 1, "NEXUS")
+		secret["name"] = card_id
+		enemy_hand.append(secret)
+	e6.state.players[1].hand.clear()
+	for card_any in enemy_hand:
+		e6.state.players[1].hand.append((card_any as Dictionary).duplicate(true))
+	e6.state.players[0].energy = 10
+	e6.state.players[0].hand.clear()
+	e6.state.players[0].hand.append(scout_drone.duplicate(true))
+	_assert_true(e6.play_card(0, 0, {}).get("ok", false), "scout drone: playable directly")
+	_assert_eq(e6.state.pending_reveals.size(), 1, "scout drone: one private reveal queued")
+	var reveal: Dictionary = e6.state.pending_reveals[0]
+	_assert_eq(str(reveal.get("type", "")), "reveal_random_enemy_hand", "scout drone: reveal has UI-expected type")
+	_assert_true(str((reveal.get("card", {}) as Dictionary).get("id", "")) in ["secret_a", "secret_b"], \
+		"scout drone: revealed card comes from enemy hand")
+	_assert_eq(e6.state.players[1].hand.size(), 2, "scout drone: enemy hand is unchanged")
+	var leaked: bool = false
+	for ev_any in e6.state.event_log:
+		if (ev_any as Dictionary).has("card"):
+			leaked = true
+	_assert_true(not leaked, "scout drone: no card identity in the public log")
+	_assert_eq(e6.consume_pending_reveals_for_player(0).size(), 1, "scout drone: owner consumes the reveal")
+	_assert_eq(e6.consume_pending_reveals_for_player(0).size(), 0, "scout drone: reveal consumed once")
+	_assert_eq(e6.consume_pending_reveals_for_player(1).size(), 0, "scout drone: opponent cannot consume it")
+
+	# 7. Drone de Combate: self buff without manual target.
+	var e7: Object = _new_engine()
+	e7.setup_game(_make_deck(combat_drone, 30), _make_deck(_make_unit("enemy", 1, 1, 1), 30), 9701, 0)
+	var other: Dictionary = _make_unit("other_nexus", 1, 1, 1, "NEXUS")
+	e7.board.summon_unit(0, other)
+	e7.state.players[0].energy = 10
+	e7.state.players[0].hand.clear()
+	e7.state.players[0].hand.append(combat_drone.duplicate(true))
+	_assert_true(e7.validator.can_play_card(0, 0, {}).get("ok", false), \
+		"combat drone: validator accepts play without manual target")
+	_assert_true(e7.play_card(0, 0, {}).get("ok", false), "combat drone: playable directly")
+	var buffed: Dictionary = {}
+	for unit_any in e7.state.players[0].board:
+		var u: Dictionary = unit_any
+		if str(u.get("card_id", "")) == "nexus_combat_drone":
+			buffed = u
+	_assert_eq(int(buffed.get("attack", 0)), 5, "combat drone: gains +2 ATQ on itself")
+	_assert_eq(int(e7.state.players[0].board[0].get("attack", 0)), 1, "combat drone: other unit unaffected")
+
+
+# ---------------------------------------------------------------------------
+# Manual-test corrections for the ten new cards (UI side)
+# ---------------------------------------------------------------------------
+
+func _test_new_card_ui_corrections() -> void:
+	var scene = load("res://scenes/combat.tscn")
+	var ui = scene.instantiate()
+	get_root().add_child(ui)
+	await create_timer(0.05).timeout
+
+	var panel: Control = ui.get("_choice_panel")
+	_assert_true(panel != null, "choice panel is created during UI construction")
+	_assert_true(panel != null and panel.get_parent() == ui.get("banner_layer"), \
+		"choice panel is attached to the UI tree")
+	_assert_true(panel != null and not panel.visible, "choice panel hidden while no decision is pending")
+
+	var db = CardDatabaseScript.new()
+	db.load_from_file("res://data/cards/core_set.json")
+	var rifleman := _card_from_db(db, "une_assault_rifleman")
+	var war_machine := _card_from_db(db, "une_war_machine")
+	var combat_drone := _card_from_db(db, "nexus_combat_drone")
+	var targeted := _card_from_db(db, "nexus_systems_engineer")
+	_assert_true(not ui.call("_card_needs_target", rifleman), "rifleman: UI does not request manual target")
+	_assert_true(not ui.call("_card_needs_target", war_machine), "war machine: UI does not request manual target")
+	_assert_true(not ui.call("_card_needs_target", combat_drone), "combat drone: UI does not request manual target")
+	_assert_true(bool(ui.call("_card_needs_target", targeted)), "targeted unit still requests manual target")
+
+	# 4. Vanguard Scout: panel shows the stored card and both choices resolve.
+	var top_card: Dictionary = {
+		"id": "probe_card", "name": "Carta Superior", "type": "unit",
+		"faction": "UNE", "cost": 1, "attack": 1, "health": 1,
+	}
+	ui.engine.state.players[0].deck.clear()
+	ui.engine.state.players[0].deck.append(top_card.duplicate(true))
+	ui.engine.state.players[0].deck.append(_make_unit("bottom_card", 1, 1, 1))
+	ui.engine.state.pending_choice = {
+		"type": "look_top_deck", "player_index": 0,
+		"card": top_card.duplicate(true), "options": ["keep_top", "move_bottom"],
+	}
+	ui.call("_sync_pending_choice_ui")
+	_assert_true(panel.visible, "scout: decision panel becomes visible")
+	var scout_views: Array = []
+	_collect_card_views(ui.get("_choice_card_holder"), scout_views)
+	_assert_eq(scout_views.size(), 1, "scout: enlarged CardView is shown")
+	if scout_views.size() > 0:
+		var shown: Dictionary = (scout_views[0] as Node).call("get_card_data")
+		_assert_eq(str(shown.get("id", "")), "probe_card", \
+			"scout: CardView uses the card stored in pending_choice")
+		_assert_true(float((scout_views[0] as Node).get("_scale")) > 1.5, \
+			"scout: CardView is enlarged")
+		var scout_face: Node = scout_views[0] as Node
+		_assert_true((scout_face.get("_art_rect") as TextureRect).texture != null, \
+			"scout: enlarged card renders its illustration")
+		_assert_eq((scout_face.get("_name_label") as Label).text, "Carta Superior", \
+			"scout: enlarged card renders the name")
+		_assert_eq((scout_face.get("_cost_label") as Label).text, "1", \
+			"scout: enlarged card renders the cost")
+		_assert_eq((scout_face.get("_atk_label") as Label).text, "1", \
+			"scout: enlarged card renders attack")
+		_assert_eq((scout_face.get("_hp_label") as Label).text, "1", \
+			"scout: enlarged card renders health")
+		_assert_true(not (scout_face.get("_ability_label") as Label).text.is_empty(), \
+			"scout: enlarged card renders rules text")
+	_assert_true(not str(ui.get("_choice_body").text).contains("Carta Superior"), \
+		"scout: card identity is rendered graphically, not in the body label")
+	var box: HBoxContainer = ui.get("_choice_buttons_box")
+	_assert_eq(box.get_child_count(), 2, "scout: two options are presented")
+	_assert_eq(str((box.get_child(0) as Button).text), "MANTENER ARRIBA", "scout: keep-top option")
+	_assert_eq(str((box.get_child(1) as Button).text), "MOVER AL FONDO", "scout: move-bottom option")
+	box.get_child(0).pressed.emit()
+	_assert_true(ui.engine.state.pending_choice.is_empty(), "scout: keep-top clears pending choice")
+	_assert_eq((ui.get("_choice_card_holder") as Node).get_child_count(), 0, \
+		"scout: enlarged CardView is cleared after the decision")
+	_assert_eq(str(ui.engine.state.players[0].deck[0].get("id", "")), "probe_card", \
+		"scout: keep-top leaves the card on top")
+
+	ui.engine.state.pending_choice = {
+		"type": "look_top_deck", "player_index": 0,
+		"card": top_card.duplicate(true), "options": ["keep_top", "move_bottom"],
+	}
+	ui.call("_sync_pending_choice_ui")
+	box.get_child(1).pressed.emit()
+	_assert_true(ui.engine.state.pending_choice.is_empty(), "scout: move-bottom clears pending choice")
+	_assert_eq(str(ui.engine.state.players[0].deck[0].get("id", "")), "bottom_card", \
+		"scout: move-bottom puts the card at the bottom")
+	_assert_eq(str(ui.engine.state.players[0].deck.back().get("id", "")), "probe_card", \
+		"scout: moved card is last in deck")
+
+	# 8. Unidad Sintetica: fusion candidates and cancel are always resolvable.
+	var synthetic := _card_from_db(db, "nexus_synthetic_unit")
+	var prime := _card_from_db(db, "nexus_prime")
+	var evolve_ally: Dictionary = _make_unit("evolve_ally", 1, 2, 4, "NEXUS")
+	evolve_ally["keywords"] = ["EVOLVE"]
+	evolve_ally["abilities"] = [{"trigger": "ON_DEATH", "type": "summon_token", \
+		"token_id": "xenos_parasitic_larva_token", "amount": 1}]
+	ui.engine.state.players[0].board.clear()
+	var src_r: Dictionary = ui.engine.board.summon_unit(0, synthetic)
+	var ally_r: Dictionary = ui.engine.board.summon_unit(0, evolve_ally)
+	var src_iid: int = int((src_r.get("unit", {}) as Dictionary).get("instance_id", -1))
+	var ally_iid: int = int((ally_r.get("unit", {}) as Dictionary).get("instance_id", -1))
+	ui.engine.call("recompute_auras")
+	ui.engine.state.pending_choice = {
+		"type": "optional_fusion", "player_index": 0,
+		"source_instance_id": src_iid, "candidates": [ally_iid],
+		"grant_extra_attack": false,
+	}
+	ui.call("_sync_pending_choice_ui")
+	_assert_true(panel.visible, "fusion: decision panel becomes visible")
+	_assert_eq((ui.get("_choice_card_holder") as Node).get_child_count(), 0, \
+		"fusion: no enlarged card is shown for a unit choice")
+	_assert_eq(box.get_child_count(), 2, "fusion: one candidate plus cancel")
+	_assert_eq(str((box.get_child(1) as Button).text), "NO FUSIONAR", "fusion: cancel option is shown")
+	box.get_child(1).pressed.emit()
+	_assert_true(ui.engine.state.pending_choice.is_empty(), "fusion: cancel clears pending choice")
+	_assert_eq(ui.engine.state.players[0].board.size(), 2, "fusion: cancel leaves both units in play")
+
+	var ally2_r: Dictionary = ui.engine.board.summon_unit(0, prime)
+	var ally2_iid: int = int((ally2_r.get("unit", {}) as Dictionary).get("instance_id", -1))
+	ui.engine.state.pending_choice = {
+		"type": "optional_fusion", "player_index": 0,
+		"source_instance_id": src_iid, "candidates": [ally_iid, ally2_iid],
+		"grant_extra_attack": false,
+	}
+	ui.call("_sync_pending_choice_ui")
+	_assert_eq(box.get_child_count(), 3, "fusion: two candidates plus cancel")
+	box.get_child(0).pressed.emit()
+	_assert_true(ui.engine.state.pending_choice.is_empty(), "fusion: choosing a candidate clears pending choice")
+	_assert_true(ui.engine.board.get_unit_by_instance(0, ally_iid).is_empty(), \
+		"fusion: the button targets the first listed candidate")
+	_assert_true(not ui.engine.board.get_unit_by_instance(0, ally2_iid).is_empty(), \
+		"fusion: the other candidate remains on board")
+	var tokens_after_fusion: int = 0
+	for unit_any in ui.engine.state.players[0].board:
+		if bool((unit_any as Dictionary).get("is_token", false)):
+			tokens_after_fusion += 1
+	_assert_eq(tokens_after_fusion, 0, "fusion: absorbed unit does not trigger ON_DEATH")
+	var fused: Dictionary = ui.engine.board.get_unit_by_instance(0, src_iid)
+	_assert_eq(int(fused.get("attack", 0)), 4, "fusion: ATQ = main + absorbed")
+	_assert_eq(int(fused.get("max_health", 0)), 7, "fusion: max VIDA = main + absorbed")
+	_assert_eq(int(fused.get("health", 0)), 7, "fusion: current VIDA is capped by new max")
+
+	# 5 (presentation): unit view mirrors the effective aura attack.
+	var hatchling := _card_from_db(db, "xenos_swarm_hatchling")
+	ui.engine.state.players[0].board.clear()
+	ui.engine.board.summon_unit(0, hatchling)
+	ui.engine.board.summon_unit(0, hatchling)
+	ui.engine.call("recompute_auras")
+	ui.call("_update_ui")
+	await create_timer(0.02).timeout
+	var views: Array = ui.get("_player_views")
+	_assert_eq(int((views[0].get("_atk_label") as Label).text), 3, \
+		"hatchling: unit view shows effective attack 3 with two hatchlings")
+
+	# 6 (presentation): private reveal is shown only after the privacy gate.
+	ui.engine.state.pending_reveals.clear()
+	ui.engine.state.pending_reveals.append({
+		"type": "reveal_random_enemy_hand", "player_index": 0,
+		"card": {"id": "secret", "name": "Carta Secreta"},
+	})
+	var banners_before: int = ui.get("banner_layer").get_child_count()
+	ui.call("_consume_private_reveals_for_player")
+	_assert_eq(ui.engine.state.pending_reveals.size(), 0, "scout: private reveal consumed once by UI")
+	_assert_eq(ui.get("banner_layer").get_child_count(), banners_before + 1, \
+		"scout: privacy overlay is shown to the owner")
+	var blocker: Node = ui.get("banner_layer").get_child(ui.get("banner_layer").get_child_count() - 1)
+	var hidden_views: Array = []
+	_collect_card_views(blocker, hidden_views)
+	_assert_eq(hidden_views.size(), 0, "scout: revealed card stays hidden until privacy is confirmed")
+	var show_btn := _find_button_with_text(blocker, "MOSTRAR INFORMACIÓN")
+	_assert_true(show_btn != null, "scout: privacy confirmation button is present")
+	if show_btn != null:
+		show_btn.pressed.emit()
+		await create_timer(0.02).timeout
+		var shown_views: Array = []
+		_collect_card_views(blocker, shown_views)
+		_assert_eq(shown_views.size(), 1, "scout: enlarged CardView is shown after confirmation")
+		if shown_views.size() > 0:
+			var revealed: Dictionary = (shown_views[0] as Node).call("get_card_data")
+			_assert_eq(str(revealed.get("id", "")), "secret", "scout: revealed card comes from the private payload")
+			_assert_true(float((shown_views[0] as Node).get("_scale")) > 1.5, "scout: revealed card is enlarged")
+			var reveal_face: Node = shown_views[0] as Node
+			_assert_true((reveal_face.get("_art_rect") as TextureRect).texture != null, \
+				"scout: revealed card renders its illustration")
+			_assert_eq((reveal_face.get("_name_label") as Label).text, "Carta Secreta", \
+				"scout: revealed card renders the private card name")
+		var hide_btn := _find_button_with_text(blocker, "OCULTAR")
+		_assert_true(hide_btn != null, "scout: close button is present")
+		if hide_btn != null:
+			hide_btn.pressed.emit()
+			await create_timer(0.02).timeout
+			_assert_eq(ui.get("banner_layer").get_child_count(), banners_before, \
+				"scout: overlay closes and the match continues")
+
+	ui.queue_free()
+	await create_timer(0.02).timeout
