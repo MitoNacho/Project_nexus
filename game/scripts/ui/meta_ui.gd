@@ -1018,7 +1018,7 @@ func _build_decks_panel() -> Control:
 	right.add_theme_constant_override("separation", 8)
 	_deck_panel_layout.add_child(_make_deck_column_frame(right, UITheme.COLOR_GREEN))
 	right.add_child(_section_title("AÑADIR DESDE COLECCIÓN", UITheme.COLOR_CYAN))
-	var hint := UITheme.make_label("Solo cartas poseídas de la facción o neutrales.", 16, UITheme.COLOR_TEXT_FAINT)
+	var hint := UITheme.make_label("Toca una carta para verla ampliada. Usa + para añadirla al mazo.", 16, UITheme.COLOR_TEXT_FAINT)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	right.add_child(hint)
 	var scroll := ScrollContainer.new()
@@ -1235,6 +1235,11 @@ func _refresh_deck_catalog() -> void:
 		var is_dev_test := str(deck.get("dev_tag", "")) == DEV_TEST_DECK_TAG
 		var max_copies: int = 2 if is_dev_test else (1 if str(card.get("rarity", "")) == "legendary" else 2)
 		var limit: int = mini(available, max_copies)
+		var row := HBoxContainer.new()
+		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_theme_constant_override("separation", 4)
+		deck_catalog_box.add_child(row)
+
 		var btn := Button.new()
 		btn.custom_minimum_size = Vector2(0, 58)
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1245,13 +1250,23 @@ func _refresh_deck_catalog() -> void:
 		btn.text = "%s   ·   %d CE   ·   %s" % [str(card.get("name", cid)), int(card.get("cost", 0)), availability]
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		btn.add_theme_font_size_override("font_size", UITheme.scale_font_size(18))
+		btn.tooltip_text = "Toca para ver la carta ampliada"
 		UITheme.style_button(btn, "secondary")
-		var full: bool = used >= max_copies or cards.size() >= 30
-		btn.disabled = full
-		if not full:
-			btn.pressed.connect(_on_add_to_deck.bind(cid))
-		deck_catalog_box.add_child(btn)
+		btn.pressed.connect(_on_deck_catalog_card_pressed.bind(cid))
+		row.add_child(btn)
 
+		var add_btn := Button.new()
+		add_btn.text = "+"
+		add_btn.custom_minimum_size = Vector2(56, 58)
+		add_btn.focus_mode = Control.FOCUS_NONE
+		add_btn.tooltip_text = "Añadir al mazo"
+		add_btn.add_theme_font_size_override("font_size", UITheme.scale_font_size(24))
+		UITheme.style_button(add_btn, "primary")
+		var full: bool = used >= max_copies or cards.size() >= 30
+		add_btn.disabled = full
+		if not full:
+			add_btn.pressed.connect(_on_add_to_deck.bind(cid))
+		row.add_child(add_btn)
 
 func _on_new_deck() -> void:
 	var n: int = decks.list_decks().size() + 1
@@ -1316,6 +1331,13 @@ func _on_autocomplete_deck() -> void:
 	decks.save_state()
 	_refresh_decks(str(deck.get("id", "")))
 	_set_status("Mazo completado automáticamente con 30 cartas.", UITheme.COLOR_GREEN)
+
+
+func _on_deck_catalog_card_pressed(card_id: String) -> void:
+	var card: Dictionary = db.get_card(card_id)
+	if card.is_empty():
+		return
+	_open_card_overlay(card)
 
 
 func _on_add_to_deck(card_id: String) -> void:

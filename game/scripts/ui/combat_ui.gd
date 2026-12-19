@@ -174,8 +174,8 @@ func _build_ui() -> void:
 
 	var bg := TextureRect.new()
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	if ResourceLoader.exists("res://assets/backgrounds/arena_orbit.svg"):
-		bg.texture = load("res://assets/backgrounds/arena_orbit.svg")
+	if ResourceLoader.exists("res://assets/backgrounds/arena_orbit.webp"):
+		bg.texture = load("res://assets/backgrounds/arena_orbit.webp")
 	elif ResourceLoader.exists("res://assets/backgrounds/board_bg.png"):
 		bg.texture = load("res://assets/backgrounds/board_bg.png")
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
