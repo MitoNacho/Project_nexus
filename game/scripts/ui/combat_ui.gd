@@ -23,6 +23,8 @@ const CommanderHullScript = preload("res://scripts/ui/commander_hull.gd")
 const CommanderPanelScript = preload("res://scripts/ui/commander_panel.gd")
 const SfxScript = preload("res://scripts/audio/sfx.gd")
 
+const TOUCH_MOUSE_SUPPRESS_MS := 500
+
 const COMMANDERS := {
 	"UNE": {"name": "ALMIRANTE VOSS", "tagline": "Flota de la Unión Terrestre"},
 	"XENOS": {"name": "REINA KHARA", "tagline": "Enjambre biológico"},
@@ -153,6 +155,12 @@ var _very_short_layout: bool = false
 var _hand_card_scale: float = 1.37
 var _last_rendered_hand_scale: float = -1.0
 var _battlefield_unit_height: float = 180.0
+var _player_commander_pointer: int = -1
+var _enemy_commander_pointer: int = -1
+var _player_commander_pointer_from_touch: bool = false
+var _enemy_commander_pointer_from_touch: bool = false
+var _player_touch_release_ms: int = -TOUCH_MOUSE_SUPPRESS_MS * 2
+var _enemy_touch_release_ms: int = -TOUCH_MOUSE_SUPPRESS_MS * 2
 
 
 func _ready() -> void:
@@ -1467,11 +1475,46 @@ func _on_board_unit_pressed(board_index: int, is_player_side: bool) -> void:
 
 func _on_commander_gui_input(event: InputEvent, is_player_side: bool) -> void:
 	var pressed := false
+	var pointer_id := 0
+	var from_touch := false
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		pressed = mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT
 	elif event is InputEventScreenTouch:
-		pressed = (event as InputEventScreenTouch).pressed
+		var st := event as InputEventScreenTouch
+		pointer_id = st.index + 1
+		pressed = st.pressed
+		from_touch = true
+	else:
+		return
+	var active_pointer := _player_commander_pointer if is_player_side else _enemy_commander_pointer
+	var pointer_from_touch := _player_commander_pointer_from_touch if is_player_side else _enemy_commander_pointer_from_touch
+	var release_ms := _player_touch_release_ms if is_player_side else _enemy_touch_release_ms
+	# Ignore mouse events synthesized from an active touch pointer.
+	if event is InputEventMouseButton:
+		var since_touch := Time.get_ticks_msec() - release_ms
+		if pointer_from_touch or since_touch < TOUCH_MOUSE_SUPPRESS_MS:
+			return
+	if pressed:
+		if active_pointer >= 0 and active_pointer != pointer_id:
+			return
+		if is_player_side:
+			_player_commander_pointer = pointer_id
+			_player_commander_pointer_from_touch = from_touch
+		else:
+			_enemy_commander_pointer = pointer_id
+			_enemy_commander_pointer_from_touch = from_touch
+	elif active_pointer == pointer_id:
+		if is_player_side:
+			_player_commander_pointer = -1
+			_player_commander_pointer_from_touch = false
+			if from_touch:
+				_player_touch_release_ms = Time.get_ticks_msec()
+		else:
+			_enemy_commander_pointer = -1
+			_enemy_commander_pointer_from_touch = false
+			if from_touch:
+				_enemy_touch_release_ms = Time.get_ticks_msec()
 	if not pressed:
 		return
 	if _busy or _opening_deal_active or engine == null or engine.state.is_ended() or engine.state.current_player_index != 0:

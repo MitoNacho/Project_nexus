@@ -1,5 +1,28 @@
 # Project Nexus — Project Status
 
+## Web HTML5/WebAssembly export (2026-12-19)
+
+- **Status:** TESTING (implementation and desktop-browser validation complete; Safari on iPhone not tested)
+- Added the `Web` export preset using the no-threads variant and disabled the cross-origin-isolation header workaround; Windows and Android presets were not modified.
+- Export target is `build/web/index.html`; the custom shell lives at `game/web_shell.html` because `.gitignore` excludes `export/` and `build/`.
+- The shell keeps the logical `720x1280` canvas and `canvas_items` + `expand` behavior, reserves safe areas, and shows a landscape-orientation notice on portrait mobile viewports.
+- Touch and mouse input were deduplicated in `CardView`, `UnitView`, `CommanderPanel`, `combat_ui.gd`, and `UIOverlay._scrim()` using an active-pointer source plus a 500 ms post-release suppression window; mouse-only input and long press remain functional. No gameplay rules changed.
+- Export completed with exit code 0. Generated HTML has no `$GODOT_*` placeholders, no Windows paths, `GODOT_THREADS_ENABLED=false`, and `ensureCrossOriginIsolationHeaders=false`.
+- Local HTTP serving returned 200 for all export files; Chrome headless started the engine without JS errors and toggled the rotation notice correctly on viewport changes.
+- Temporary touch-deduplication probe: 6 passed, 0 failed; deleted before final export. `game/tests/run_tests.gd`: 1034 passed, 1 failed (pre-existing catalog touch-row assertion). UI flow: 17 passed, 0 failed. Layout audit: 9 pre-existing `[SMALL]` findings.
+- **SAFARI IOS / PENDIENTE DE PRUEBA EN IPHONE:** no Mac, Xcode, iPhone, or Safari iOS was available. IndexedDB persistence, real touch handling, audio autoplay, and physical rotation remain unverified on iPhone.
+- No commit, deployment, or publication was created. See `docs/WEB_EXPORT_GUIDE.md` and `docs/WEB_COMPATIBILITY_AUDIT.md`.
+
+## Android configuration audit (2026-12-19)
+
+- **Status:** TESTING (configuration and manifest checks pass; device testing not performed)
+- Added the explicit handheld landscape setting to `game/project.godot`; the Android export preset and Windows configuration were otherwise unchanged.
+- Regenerated the Android debug APK at `build/android/ProjectNexus.apk`.
+- `aapt2` confirms `com.projectnexus.level1`, ARM64 native code and `android:screenOrientation=0`.
+- Full GDScript suite: 1034 passed, 1 failed on both executions after the change; the deck-catalog touch-row failure was already recorded in the previous status section.
+- Layout audit: 9 pre-existing `[SMALL]` findings on a collection `CheckButton`; no overflow or collapse.
+- No connected device or emulator was available, so installation and runtime behavior on Android remain unverified.
+
 ## Battlefield card art consistency fix (2026-12-16)
 
 - Fixed the reported card-image mismatch: `BoardManager.summon_unit` kept only a
@@ -254,6 +277,7 @@
 | 15.2 Android landscape and combat board fit | COMPLETED | Global landscape lock, reallocated wide board rows, 48 px touch targets, four physical landscape sizes plus expanded logical canvas checks; 817 GDScript tests, 12 Python tests, 17 UI-flow checks, 0 layout issues, 19 baseline and 36 landscape screenshot checks, and verified landscape APK manifest. |
 | 13.9 Cinematic depth pass | COMPLETED | Faction/rarity card ornamentation, layered battlefield backdrop and holographic deploy pads, card-to-board deployment travel, commander damage/heal/shield feedback, attack beams, `Sfx` hook points with the select cue wired, dominant-faction derivation, and 19 screenshot checks including hand, commander and attack frames; 480 GDScript tests, 12 Python tests, 17 UI-flow checks, and 0 layout issues passed. |
 | Post-15.2 art consistency fix | COMPLETED | Deployed units keep the source card identity for art; hand, field and inspect views resolve the same texture; 835 GDScript tests, 12 Python tests, 17 UI-flow checks, 0 layout issues, 19 baseline and 36 landscape screenshot checks passed. |
+| 16.0 Web HTML5/WebAssembly export | TESTING | No-threads Web preset and custom mobile shell exported to `build/web/`; HTTP/Chrome desktop smoke passed; 1034 GDScript tests with 1 pre-existing failure, 17 UI-flow checks, 9 pre-existing layout notices; Safari/iPhone pending. |
 
 ## Screenshots and technical notes
 
@@ -287,12 +311,15 @@ names in the same folder. Phase 15.2 landscape captures use
   sound design remains future work and every cue is silent until a file exists.
 - Pack reveal and battlefield visuals were checked through runtime screenshots;
   physical mobile device testing is still not available.
+- The Web export was validated in a desktop Chromium browser over HTTP, not in
+  Safari iOS. `user://` persistence (IndexedDB), real touch input, audio autoplay,
+  and physical rotation on an iPhone remain **PENDIENTE DE PRUEBA EN IPHONE**.
 
 ## Next
 
 Phase 15.2 and the post-closure art consistency fix are closed. Level 1 has no
 further planned implementation phase; any future work should be scoped as a new
 phase after the project owner's design decisions. Physical Android verification
-remains the only open QA task. Visual
+and Safari-on-iPhone verification remain the open QA tasks. Visual
 references supplied by the project owner live in
 `docs/reference/` (documentation only, never exported).

@@ -8,6 +8,7 @@ signal card_inspect_requested(card_data: Dictionary)
 
 const BASE_SIZE := Vector2(176, 272)
 const LONG_PRESS_SECONDS := 0.45
+const TOUCH_MOUSE_SUPPRESS_MS := 500
 # Angular NEXUS frame proportions (all multiplied by the card UI scale).
 const FRAME_CHAMFER := 12.0
 const FRAME_INSET := 1.0
@@ -44,6 +45,9 @@ var _hovered: bool = false
 var _owned: int = -1
 var _press_started: float = -1.0
 var _long_press_fired: bool = false
+var _active_pointer_index: int = -1
+var _active_pointer_from_touch: bool = false
+var _last_touch_release_ms: int = -TOUCH_MOUSE_SUPPRESS_MS * 2
 var _base_style: StyleBoxFlat
 var _faction: String = "NEUTRAL"
 var _rarity: String = "common"
@@ -639,6 +643,9 @@ func _on_mouse_exited() -> void:
 
 
 func _on_gui_input(event: InputEvent) -> void:
+	var pressed := false
+	var pointer_id := 0
+	var from_touch := false
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_RIGHT and mb.pressed:
@@ -646,28 +653,41 @@ func _on_gui_input(event: InputEvent) -> void:
 			return
 		if mb.button_index != MOUSE_BUTTON_LEFT:
 			return
-		if mb.pressed:
-			_press_started = Time.get_ticks_msec() / 1000.0
-			_long_press_fired = false
-		else:
-			var held := Time.get_ticks_msec() / 1000.0 - _press_started
-			if held >= LONG_PRESS_SECONDS or _long_press_fired:
-				_long_press_fired = true
-				card_inspect_requested.emit(card_data)
-			else:
-				card_pressed.emit(card_index)
+		pressed = mb.pressed
 	elif event is InputEventScreenTouch:
 		var st := event as InputEventScreenTouch
-		if st.pressed:
-			_press_started = Time.get_ticks_msec() / 1000.0
-			_long_press_fired = false
-		else:
-			var held2 := Time.get_ticks_msec() / 1000.0 - _press_started
-			if held2 >= LONG_PRESS_SECONDS or _long_press_fired:
-				_long_press_fired = true
-				card_inspect_requested.emit(card_data)
-			else:
-				card_pressed.emit(card_index)
+		pointer_id = st.index + 1
+		pressed = st.pressed
+		from_touch = true
+	else:
+		return
+	# Some browsers synthesize mouse events from touch events. Ignore the
+	# synthetic mouse sequence while a touch pointer is active and briefly
+	# after it is released.
+	if event is InputEventMouseButton:
+		var since_touch := Time.get_ticks_msec() - _last_touch_release_ms
+		if _active_pointer_from_touch or since_touch < TOUCH_MOUSE_SUPPRESS_MS:
+			return
+	if pressed:
+		if _active_pointer_index >= 0 and _active_pointer_index != pointer_id:
+			return
+		_active_pointer_index = pointer_id
+		_active_pointer_from_touch = from_touch
+		_press_started = Time.get_ticks_msec() / 1000.0
+		_long_press_fired = false
+		return
+	if _active_pointer_index != pointer_id:
+		return
+	_active_pointer_index = -1
+	_active_pointer_from_touch = false
+	if from_touch:
+		_last_touch_release_ms = Time.get_ticks_msec()
+	var held := Time.get_ticks_msec() / 1000.0 - _press_started
+	if held >= LONG_PRESS_SECONDS or _long_press_fired:
+		_long_press_fired = true
+		card_inspect_requested.emit(card_data)
+	else:
+		card_pressed.emit(card_index)
 
 
 func _start_legendary_glow() -> void:

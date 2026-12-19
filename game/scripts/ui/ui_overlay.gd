@@ -187,9 +187,26 @@ static func _scrim(root: Control) -> Control:
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dim.color = Color(0.01, 0.02, 0.05, 0.84)
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	var close_state := {"pointer": -1}
 	dim.gui_input.connect(func(ev):
-		if ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed:
-			layer.queue_free())
+		var pointer_id := 0
+		var pressed := false
+		if ev is InputEventMouseButton:
+			var mb := ev as InputEventMouseButton
+			pressed = mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT
+		elif ev is InputEventScreenTouch:
+			var st := ev as InputEventScreenTouch
+			pointer_id = st.index + 1
+			pressed = st.pressed
+		else:
+			return
+		if ev is InputEventMouseButton and int(close_state["pointer"]) >= 0:
+			return
+		if pressed:
+			close_state["pointer"] = pointer_id
+			layer.queue_free()
+		elif int(close_state["pointer"]) == pointer_id:
+			close_state["pointer"] = -1)
 	layer.add_child(dim)
 	return layer
 

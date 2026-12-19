@@ -1,5 +1,38 @@
 # CHANGELOG - Project Nexus
 
+## [2026-12-19] - Exportación Web HTML5/WebAssembly
+
+### Added
+- Nuevo preset `Web` en `game/export_presets.cfg`, sin hilos y sin dependencia de COOP/COEP, con salida en `build/web/index.html`.
+- Carcasa propia `game/web_shell.html` con `viewport-fit=cover`, safe areas, `touch-action: none`, carga con barra de progreso y aviso de rotación para viewports verticales de móvil.
+- Guía de exportación y publicación en `docs/WEB_EXPORT_GUIDE.md`.
+- Auditoría previa y addendum de resultado en `docs/WEB_COMPATIBILITY_AUDIT.md`.
+
+### Changed
+- `CardView`, `UnitView`, `CommanderPanel` y el callback de comandantes en `combat_ui.gd` ignoran el ratón sintetizado mientras hay un puntero táctil activo y durante 500 ms tras su liberación, conservando clic, pulsación larga y clic derecho.
+- `UIOverlay._scrim()` acepta `InputEventScreenTouch` además de `InputEventMouseButton` para cerrar avisos con un toque.
+
+### Validation
+- Exportación Release completada con `EXITCODE=0`; `build/web/` contiene `index.html`, `index.js`, `index.wasm`, `index.pck`, `index.png`, `index.icon.png`, `index.apple-touch-icon.png` e `index.audio.worklet.js`.
+- `index.html` sin marcadores `$GODOT_*`, sin rutas absolutas de Windows, `GODOT_THREADS_ENABLED=false` y `ensureCrossOriginIsolationHeaders=false`.
+- Servidor HTTP local: todos los archivos devueltos con `200`; `index.wasm` con `Content-type: application/wasm`.
+- Chrome headless sobre HTTP local: motor Godot iniciado, overlay de carga retirado, sin errores JS; aviso de rotación oculto en horizontal y visible en vertical.
+- `game/tests/run_tests.gd`: 1034 passed, 1 failed; fallo preexistente de fila táctil del catálogo.
+- Sonda headless temporal de deduplicación: 6 passed, 0 failed; toque+ratón sintetizado y ratón aislado producen una sola pulsación. Sonda eliminada antes de la exportación final.
+- `game/tools_ui_flow_check.gd`: 17 passed, 0 failed. Auditoría de layout: 9 avisos `[SMALL]` preexistentes.
+- **SAFARI IOS / PENDIENTE DE PRUEBA EN IPHONE**: no hay dispositivo ni Safari iOS disponible; persistencia, táctil real y rotación física siguen sin verificar en iPhone.
+
+## [2026-12-19] - Auditoría de configuración Android
+### Changed
+- Añadido `display/window/handheld/orientation=0` en `game/project.godot` para fijar la orientación horizontal en dispositivos portátiles, conservando el canvas lógico 720×1280 y el estiramiento `canvas_items` + `expand`.
+
+### Validation
+- Regenerado `build/android/ProjectNexus.apk` (50,431,222 bytes) en modo debug desde el código actual.
+- `aapt2` confirma paquete `com.projectnexus.level1`, código nativo `arm64-v8a` y `android:screenOrientation=0`.
+- `game/tests/run_tests.gd`: 1034 passed, 1 failed; el fallo del catálogo de mazos ya estaba presente en la entrada anterior.
+- Auditoría de layout: 9 avisos `[SMALL]` preexistentes en un `CheckButton` de colección; sin desbordamientos.
+- No se probó instalación ni funcionamiento en dispositivo o emulador.
+
 ## [2026-12-18] - Visualización ampliada de cartas consultadas
 ### Changed
 - Explorador de Vanguardia muestra la carta superior del mazo con una instancia independiente y ampliada de `CardView`, conservando ilustración, marco de facción, nombre, coste, estadísticas, rareza y texto.

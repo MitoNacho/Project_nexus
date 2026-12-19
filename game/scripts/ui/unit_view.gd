@@ -11,6 +11,7 @@ signal inspect_requested(card: Dictionary)
 
 const LONG_PRESS_SECONDS := 0.4
 const VIEW_SIZE := Vector2(160, 180)
+const TOUCH_MOUSE_SUPPRESS_MS := 500
 
 var card_data: Dictionary = {}
 var board_index: int = -1
@@ -21,6 +22,9 @@ var _targetable: bool = false
 var _dimmed: bool = false
 var _press_started: float = -1.0
 var _long_press_fired: bool = false
+var _active_pointer_index: int = -1
+var _active_pointer_from_touch: bool = false
+var _last_touch_release_ms: int = -TOUCH_MOUSE_SUPPRESS_MS * 2
 var _pulse: float = 0.0
 
 var _style: StyleBoxFlat
@@ -274,6 +278,8 @@ func set_dimmed(value: bool) -> void:
 
 func _on_gui_input(event: InputEvent) -> void:
 	var is_pressed := false
+	var pointer_id := 0
+	var from_touch := false
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_RIGHT and mb.pressed:
@@ -283,14 +289,31 @@ func _on_gui_input(event: InputEvent) -> void:
 			return
 		is_pressed = mb.pressed
 	elif event is InputEventScreenTouch:
-		is_pressed = (event as InputEventScreenTouch).pressed
+		var st := event as InputEventScreenTouch
+		pointer_id = st.index + 1
+		is_pressed = st.pressed
+		from_touch = true
 	else:
 		return
 
+	if event is InputEventMouseButton:
+		var since_touch := Time.get_ticks_msec() - _last_touch_release_ms
+		if _active_pointer_from_touch or since_touch < TOUCH_MOUSE_SUPPRESS_MS:
+			return
 	if is_pressed:
+		if _active_pointer_index >= 0 and _active_pointer_index != pointer_id:
+			return
+		_active_pointer_index = pointer_id
+		_active_pointer_from_touch = from_touch
 		_press_started = Time.get_ticks_msec() / 1000.0
 		_long_press_fired = false
 		return
+	if _active_pointer_index != pointer_id:
+		return
+	_active_pointer_index = -1
+	_active_pointer_from_touch = false
+	if from_touch:
+		_last_touch_release_ms = Time.get_ticks_msec()
 	var held := Time.get_ticks_msec() / 1000.0 - _press_started
 	if held >= LONG_PRESS_SECONDS or _long_press_fired:
 		_long_press_fired = true

@@ -7,6 +7,7 @@ extends PanelContainer
 ## source of truth; this component only mirrors state and plays visual FX.
 
 const UIThemeScript = preload("res://scripts/ui/ui_theme.gd")
+const TOUCH_MOUSE_SUPPRESS_MS := 500
 
 signal commander_pressed(is_player_side: bool)
 
@@ -29,6 +30,9 @@ var _last_shield: int = -1
 var _flash_t: float = 0.0
 var _heal_t: float = 0.0
 var _shield_t: float = 0.0
+var _active_pointer_index: int = -1
+var _active_pointer_from_touch: bool = false
+var _last_touch_release_ms: int = -TOUCH_MOUSE_SUPPRESS_MS * 2
 
 # Exposed nodes for combat_ui compatibility / FX anchors.
 var portrait_frame: PanelContainer
@@ -338,13 +342,34 @@ func _refresh_energy_cores(energy: int, max_energy: int) -> void:
 
 func _on_gui_input(event: InputEvent) -> void:
 	var pressed := false
+	var pointer_id := 0
+	var from_touch := false
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		pressed = mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT
 	elif event is InputEventScreenTouch:
-		pressed = (event as InputEventScreenTouch).pressed
+		var st := event as InputEventScreenTouch
+		pointer_id = st.index + 1
+		pressed = st.pressed
+		from_touch = true
+	else:
+		return
+	# Ignore mouse events synthesized from an active touch pointer.
+	if event is InputEventMouseButton:
+		var since_touch := Time.get_ticks_msec() - _last_touch_release_ms
+		if _active_pointer_from_touch or since_touch < TOUCH_MOUSE_SUPPRESS_MS:
+			return
 	if pressed:
+		if _active_pointer_index >= 0 and _active_pointer_index != pointer_id:
+			return
+		_active_pointer_index = pointer_id
+		_active_pointer_from_touch = from_touch
 		commander_pressed.emit(is_player_side)
+	elif _active_pointer_index == pointer_id:
+		_active_pointer_index = -1
+		_active_pointer_from_touch = false
+		if from_touch:
+			_last_touch_release_ms = Time.get_ticks_msec()
 
 func _process(delta: float) -> void:
 	_phase += delta

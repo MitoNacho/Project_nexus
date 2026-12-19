@@ -1,5 +1,75 @@
 # Test Report — Project Nexus
 
+## Web HTML5/WebAssembly export — 2026-12-19
+
+Validation labels used in this section:
+
+- **VALIDADO EN WINDOWS:** export generation and Godot headless checks executed on Windows.
+- **NAVEGADOR ESCRITORIO:** served over local HTTP and exercised in headless Chrome with WebGL 2.0.
+- **SAFARI IOS:** not executed; no Safari/iOS environment was available.
+- **PENDIENTE DE PRUEBA EN IPHONE:** requires a physical iPhone or equivalent Safari iOS setup.
+
+| Check | Result | Evidence |
+|---|---|---|
+| Release export | **PASS — VALIDADO EN WINDOWS** | `Godot_v4.3-stable_win64_console.exe --headless --path game --export-release "Web" build/web/index.html`; exit code 0. |
+| Artifact set | **PASS — VALIDADO EN WINDOWS** | `build/web/index.html` (7,855 B), `index.js` (331,495 B), `index.wasm` (35,376,909 B), `index.pck` (26,034,448 B), `index.png`, `index.icon.png`, `index.apple-touch-icon.png`, `index.audio.worklet.js`. |
+| Generated HTML integrity | **PASS — VALIDADO EN WINDOWS** | 0 `$GODOT_*` placeholders, 0 `C:\` / `C:/` paths, relative asset names only, `GODOT_THREADS_ENABLED = false`, `ensureCrossOriginIsolationHeaders:false`, no service worker. |
+| Local HTTP serving | **PASS — NAVEGADOR ESCRITORIO** | `python -m http.server 8765 --bind 127.0.0.1 --directory build/web`; all HEAD/GET requests returned 200. `index.wasm` served as `application/wasm`, `index.js` as `application/javascript`, `index.pck` as `application/octet-stream`. |
+| Engine startup | **PASS — NAVEGADOR ESCRITORIO** | Chrome headless with SwiftShader/WebGL 2.0 and CDP inspection: loading overlay removed, `status-notice` empty, canvas present, only Godot/WebGL informational console logs. |
+| Rotation notice | **PASS — NAVEGADOR ESCRITORIO** | CDP viewport override: 844x390 landscape → overlay hidden; 390x844 portrait → overlay visible with `is-visible`. Safari physical rotation remains **PENDIENTE DE PRUEBA EN IPHONE**. |
+| Touch/mouse deduplication probe | **PASS — 6 passed, 0 failed — VALIDADO EN WINDOWS** | Temporal headless probe over `CardView`, `UnitView`, and `CommanderPanel`: touch+synthesized mouse produces one press, mouse-only still produces one press. Probe deleted before the final export. |
+| Full GDScript suite | **FAIL — 1034 passed, 1 failed, baseline unchanged** | `game/tests/run_tests.gd`; the failure is the pre-existing `catalog choices use larger touch rows` assertion in `phase15_portrait_layout`. The pre-existing `remove_unit` / JSON parse diagnostics remain documented below and are not assertion failures. |
+| UI interaction flow | **PASS — 17 passed, 0 failed** | `game/tools_ui_flow_check.gd`. |
+| Responsive layout audit | **FAIL — 9 `[SMALL]` findings, baseline unchanged** | `game/tools_layout_audit.gd`; collection `CheckButton` at 338x44 versus the 48 px target. No overflow or collapse. |
+| Safari iOS runtime | **PENDIENTE DE PRUEBA EN IPHONE** | No Mac, Xcode, iPhone, or Safari iOS available. IndexedDB persistence, touch deduplication on a real screen, audio autoplay, safe areas with Safari chrome, and physical rotation were not exercised. |
+
+The export uses the no-threads Web template, so it does not require
+`SharedArrayBuffer`, COOP, or COEP headers. The custom shell in
+`game/web_shell.html` is the source of the generated `build/web/index.html`;
+editing the generated file directly would be overwritten by a new export.
+No Windows or Android preset was changed, and no gameplay, card, AI, economy,
+or progression rule was changed. No commit, deployment, or publication was made.
+
+## Android configuration audit — 2026-12-19
+
+Targeted configuration validation passed using Godot 4.3 stable headless:
+`project_config` confirmed `display/window/handheld/orientation=0`, existence of
+an Android export preset, and `screen/orientation=0` in that preset. The project
+kept the 720×1280 logical canvas and `canvas_items` + `expand` stretch.
+
+A fresh Android debug APK was produced with:
+`Godot_v4.3-stable_win64_console.exe --headless --path game --export-debug "Android" ../build/android/ProjectNexus.apk`.
+The export completed and signed the APK successfully. The artifact is
+`build/android/ProjectNexus.apk` (50,431,222 bytes). `aapt2 dump badging`
+reported package `com.projectnexus.level1`, versionCode 1/versionName 0.1.0,
+native code `arm64-v8a`, landscape implied feature, and support for small,
+normal, large and xlarge screens. `aapt2 dump xmltree` reported
+`android:screenOrientation=0` for the launch activity `com.godot.game.GodotApp`.
+
+The full `game/tests/run_tests.gd` suite executed twice after the configuration
+change and both runs reported 1034 passed and 1 failed. The single failure is
+the mobile deck-catalog touch-row assertion ("catalog choices use larger touch
+rows") in `phase15_portrait_layout`; it is unrelated to the Android export
+configuration and remains unresolved. The previous section in this document
+also recorded 1034 passed, 1 failed, so this is not a regression introduced by
+the orientation setting.
+
+The responsive-layout audit (`game/tools_layout_audit.gd`) was executed at the
+default sizes, including landscape-derived logical viewports. It reported 9
+`[SMALL]` issues, all on an `@CheckButton@105` control in the collection screen
+(338×44 at a 48 px target); no overflow or collapse was reported. This is also
+unrelated to the Android export configuration and remained out of scope for
+this audit.
+
+No Android device or emulator was connected (`adb devices -l` listed none), so
+installation, launch, touch input and actual landscape rendering on a phone or
+emulator remain unverified.
+
+| Check | Result | Evidence |
+|---|---|---|
+| GDScript full regression | **FAIL — 1034 passed, 1 failed on both executions** | `game/tests/run_tests.gd`; deck-catalog touch-row assertion |
+| Responsive/touch layout | **FAIL — 9 `[SMALL]` findings** | `game/tools_layout_audit.gd`; collection `CheckButton` height 44 px vs 48 px target |
+
 ## Visualización ampliada de cartas consultadas — 2026-12-18
 
 | Check | Result | Evidence |
